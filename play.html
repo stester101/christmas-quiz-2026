@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2C302C">
+<title>quiz · captain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* captain's phone: one screen, big taps, no scrolling */
+:root{--ink:#373C37;--ink-deep:#232825;--panel:#3A403B;--paper:#F3F3F1;--stone:#CCCCC7;--muted:#A9ABA4;--lime:#D4FF52;--coral:#F0787D;--line:rgba(243,243,241,.14);
+  --display:"Onest",Arial,sans-serif;--body:"Cabin",system-ui,sans-serif;--mono:"DM Mono",ui-monospace,monospace;
+  --spring:cubic-bezier(.3,1.3,.5,1);--out:cubic-bezier(.2,.8,.2,1);--c:var(--lime)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:radial-gradient(120% 80% at 50% 0%,#2E3A3A,var(--ink-deep) 70%) var(--ink-deep);color:var(--paper);font-family:var(--body);overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;padding:max(12px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.top{display:flex;align-items:center;gap:10px;min-height:40px}
+.brand{font-family:var(--display);font-weight:600;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none;transition:background .4s}
+.dot.ok{background:#3CB371;box-shadow:0 0 0 3px rgba(60,179,113,.22)}
+.grow{flex:1}
+.tchip{display:inline-flex;align-items:center;gap:7px;font-family:var(--display);font-weight:600;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.tchip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+main{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:16px;padding-top:8px}
+h1{font-family:var(--display);font-weight:500;font-size:clamp(28px,8vw,40px);letter-spacing:-.03em;line-height:1.05;margin:0}
+h1 em{font-style:normal;color:var(--lime)}
+.lead{color:var(--stone);font-size:16px;line-height:1.45;margin:0}
+.small{color:var(--muted);font-size:13px;margin:0}
+.big{width:100%;border:0;border-radius:18px 5px 18px 18px;background:var(--lime);color:#232723;font-family:var(--display);font-weight:600;font-size:20px;padding:18px;transition:transform .35s var(--spring),opacity .3s}
+.big:active{transform:scale(.97)}
+.big:disabled{opacity:.35}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--stone);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600}
+/* room code */
+.code{display:flex;gap:10px;justify-content:center}
+.code input{width:100%;font-family:var(--mono);font-size:44px;letter-spacing:.35em;text-align:center;text-transform:uppercase;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:16px;color:var(--paper);padding:14px 0 14px .35em;outline:none}
+.code input:focus{border-color:var(--lime)}
+/* team pick */
+.teams{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0}
+.team{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 10%,rgba(0,0,0,.2));border-radius:16px 4px 16px 16px;padding:16px;font-family:var(--display);font-weight:600;font-size:20px;transition:transform .35s var(--spring)}
+.team:active{transform:scale(.98)}
+.team i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+/* waiting */
+.card{border-radius:24px 6px 24px 24px;background:linear-gradient(180deg,#FCFCF9,#E8E8E1);color:#262A26;padding:24px;border-top:8px solid var(--c);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.card b{display:block;font-family:var(--display);font-weight:600;font-size:clamp(30px,9vw,44px);letter-spacing:-.03em;line-height:1.05}
+.card span{display:block;margin-top:8px;color:#5f645c;font-size:15px}
+.pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lime);margin-right:8px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25;transform:scale(.7)}}
+/* buzzer */
+.buzzwrap{flex:1;min-height:0;display:grid;place-items:center}
+.buzz{width:min(78vw,52vh);aspect-ratio:1;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 45%,color-mix(in srgb,var(--c) 70%,#000));color:#1f231f;font-family:var(--display);font-weight:700;font-size:clamp(40px,13vw,64px);letter-spacing:-.02em;box-shadow:0 14px 0 color-mix(in srgb,var(--c) 45%,#000),0 30px 60px rgba(0,0,0,.45);transition:transform .12s ease-out,box-shadow .12s ease-out,filter .3s}
+.buzz:active{transform:translateY(10px);box-shadow:0 4px 0 color-mix(in srgb,var(--c) 45%,#000),0 14px 30px rgba(0,0,0,.4)}
+.buzz:disabled{filter:grayscale(1) brightness(.6)}
+.buzz.done{animation:hit .6s var(--spring)}
+@keyframes hit{0%{transform:scale(.9)}60%{transform:scale(1.06)}100%{transform:none}}
+.state{text-align:center;font-family:var(--display);font-weight:600;font-size:22px;min-height:1.4em}
+/* multiple choice */
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;min-height:0;max-height:62vh}
+.ch{border:1px solid var(--line);background:rgba(0,0,0,.22);border-radius:20px 5px 20px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-family:var(--display);font-weight:600;font-size:clamp(40px,14vw,64px);transition:transform .3s var(--spring),background .3s,border-color .3s}
+.ch small{font-family:var(--body);font-size:15px;font-weight:600;color:var(--stone);padding:0 8px;text-align:center}
+.ch:active{transform:scale(.96)}
+.ch.sel{background:var(--c);color:#1f231f;border-color:var(--c)}
+.ch.sel small{color:#2f332f}
+/* keypad */
+.numshow{font-family:var(--mono);font-size:clamp(36px,12vw,56px);text-align:center;min-height:1.3em;border-bottom:2px solid var(--line);padding-bottom:6px;letter-spacing:.04em}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.key{border:1px solid var(--line);background:rgba(0,0,0,.22);border-radius:14px;padding:14px 0;font-family:var(--display);font-weight:600;font-size:26px;transition:transform .2s var(--spring)}
+.key:active{transform:scale(.94);background:rgba(255,255,255,.08)}
+/* text */
+.txt{width:100%;font-family:var(--display);font-size:24px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:16px;color:var(--paper);padding:16px;outline:none;user-select:text;-webkit-user-select:text}
+.txt:focus{border-color:var(--lime)}
+.count{text-align:right}
+/* map */
+.mapbox{flex:1;min-height:0;border-radius:18px;overflow:hidden;background:#1d2b33;border:1px solid var(--line);position:relative;touch-action:none}
+.mapbox svg{display:block;width:100%;height:100%}
+.mapbox .land{fill:#3E5148;stroke:#22312b;stroke-width:.6}
+.mapbox .sea{fill:#1d2b33}
+.maphint{position:absolute;left:10px;top:10px;font-size:13px;color:var(--stone);background:rgba(0,0,0,.4);padding:4px 10px;border-radius:999px;pointer-events:none}
+.sent{display:flex;align-items:center;gap:8px;justify-content:center;color:var(--lime);font-family:var(--display);font-weight:600;font-size:16px;min-height:24px}
+.err{color:var(--coral);font-size:14px;margin:0}
+.fade{animation:fade .45s var(--out)}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top">
+  <span class="brand"><span class="dot" id="dot" title="connection"></span>christmas quiz</span>
+  <span class="grow"></span>
+  <button class="tchip" id="tchip" hidden aria-label="change team"><i></i><span></span></button>
+</div>
+<main id="main" aria-live="polite"></main>
+
+<script type="module">
+import { ready, R, set, onValue, onDisconnect, serverTimestamp, remove, onConnected, MAPS } from "./quiz-link.js";
+const $ = id => document.getElementById(id), main = $("main");
+const store = { get(k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch (e) {} } };
+const clean = s => String(s || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+let code = clean(new URLSearchParams(location.search).get("r") || store.get("cq_room"));
+let uid = null, teams = null, team = null, prompt = { kind: "idle", id: 0 }, connected = false;
+let presRef = null, buzzUnsub = null, buzzOrder = [], sent = {}, draft = {}, lastKey = "";
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const vibe = ms => { try { navigator.vibrate && navigator.vibrate(ms) } catch (e) {} };
+
+/* ---------- connect ---------- */
+onConnected(c => { connected = c; $("dot").classList.toggle("ok", c); if (c && team != null) markPresent(); });
+async function connect(c) {
+  code = clean(c); store.set("cq_room", code);
+  history.replaceState(null, "", "?r=" + code);
+  main.replaceChildren(el("p", "lead", "connecting…"));
+  try { uid = (await ready()).uid; } catch (e) { return joinScreen("couldn't connect. check your signal and try again."); }
+  const saved = store.get("cq_team_" + code); team = saved == null ? null : +saved;
+  onValue(R(code, "teams"), s => { teams = s.val(); if (team != null && !(teams && teams[team])) chooseTeam(null); render(true); });
+  onValue(R(code, "prompt"), s => {
+    const p = s.val() || { kind: "idle", id: 0 };
+    if (p.id !== prompt.id) { draft = {}; watchBuzz(p); }
+    prompt = p; render(false);
+  });
+}
+function markPresent() {
+  if (!uid || team == null) return;
+  if (presRef) remove(presRef).catch(() => {});
+  presRef = R(code, "presence/" + team + "/" + uid);
+  set(presRef, true).catch(() => {}); onDisconnect(presRef).remove();
+}
+function chooseTeam(k) {
+  if (presRef) { remove(presRef).catch(() => {}); presRef = null; }
+  team = k; store.set("cq_team_" + code, k == null ? null : String(k));
+  if (k != null) markPresent();
+  render(true);
+}
+function watchBuzz(p) {
+  if (buzzUnsub) { buzzUnsub(); buzzUnsub = null; } buzzOrder = [];
+  if (p.kind !== "buzzer") return;
+  buzzUnsub = onValue(R(code, "buzz/" + p.id), s => { const v = s.val() || {}; buzzOrder = Object.entries(v).sort((a, b) => a[1] - b[1]).map(e => +e[0]); render(false); });
+}
+
+/* ---------- screens ---------- */
+function joinScreen(msg) {
+  $("tchip").hidden = true;
+  const f = el("form", "fade"); f.style.cssText = "display:flex;flex-direction:column;gap:16px";
+  const h = el("h1"); h.innerHTML = "join the <em>quiz</em>";
+  const inp = el("input"); inp.maxLength = 4; inp.autocomplete = "off"; inp.setAttribute("autocapitalize", "characters"); inp.placeholder = "ABCD"; inp.value = code || ""; inp.setAttribute("aria-label", "room code");
+  const box = el("div", "code"); box.append(inp);
+  const go = el("button", "big", "join"); go.type = "submit";
+  f.append(h, el("p", "lead", "type the 4-letter room code shown on the TV."), box, go);
+  if (msg) f.append(el("p", "err", msg));
+  f.onsubmit = e => { e.preventDefault(); const c = clean(inp.value); if (c.length === 4) connect(c); else inp.focus(); };
+  inp.oninput = () => { inp.value = clean(inp.value); };
+  main.replaceChildren(f); setTimeout(() => inp.focus(), 50);
+}
+function render(force) {
+  const key = [team, teams && teams.length, prompt.id, prompt.kind, prompt.open, (prompt.locked || []).join(","), buzzOrder.join(","), sent[prompt.id] != null].join("|");
+  if (!force && key === lastKey) return; lastKey = key;
+  const chip = $("tchip");
+  if (team != null && teams && teams[team]) { chip.hidden = false; chip.style.setProperty("--c", teams[team].color); chip.querySelector("span").textContent = teams[team].name; document.body.style.setProperty("--c", teams[team].color); }
+  else chip.hidden = true;
+  if (!teams || !teams.length) return waiting("waiting for the teams to be drawn", "this page updates by itself. keep it open.");
+  if (team == null) return pickScreen();
+  const p = prompt;
+  if (p.kind === "buzzer") return buzzScreen(p);
+  if (p.kind === "choice") return choiceScreen(p);
+  if (p.kind === "number") return numberScreen(p);
+  if (p.kind === "text") return textScreen(p);
+  if (p.kind === "map") return mapScreen(p);
+  waiting(null, "sit tight. the next question will pop up here.");
+}
+function waiting(title, sub) {
+  const wrap = el("div", "fade"); wrap.style.cssText = "display:flex;flex-direction:column;gap:18px";
+  if (team != null && teams && teams[team]) {
+    const c = el("div", "card"); c.style.setProperty("--c", teams[team].color);
+    c.append(el("b", null, teams[team].name), el("span", null, "you're the captain's phone for this team"));
+    wrap.append(c);
+  } else if (title) { const h = el("h1"); h.textContent = title; wrap.append(h); }
+  const s = el("p", "lead"); const d = el("span", "pulse"); s.append(d, document.createTextNode(sub)); wrap.append(s);
+  main.replaceChildren(wrap);
+}
+function pickScreen() {
+  const wrap = el("div", "fade"); wrap.style.cssText = "display:flex;flex-direction:column;gap:14px;min-height:0";
+  const h = el("h1"); h.innerHTML = "which <em>team</em> are you?";
+  const list = el("div", "teams");
+  teams.forEach((t, k) => { const b = el("button", "team"); b.style.setProperty("--c", t.color); b.append(el("i"), document.createTextNode(t.name)); b.onclick = () => { vibe(20); chooseTeam(k); }; list.append(b); });
+  wrap.append(h, el("p", "lead", "only the team captain needs to join."), list);
+  main.replaceChildren(wrap);
+}
+$("tchip").onclick = () => { if (confirmSwitch()) chooseTeam(null); };
+function confirmSwitch() { const c = $("tchip"); if (c.dataset.arm) { delete c.dataset.arm; c.querySelector("span").textContent = teams[team].name; return true; } c.dataset.arm = "1"; c.querySelector("span").textContent = "tap again to switch team"; setTimeout(() => { if (c.dataset.arm) { delete c.dataset.arm; if (team != null && teams && teams[team]) c.querySelector("span").textContent = teams[team].name; } }, 2500); return false; }
+function head(p, fallback) { const h = el("h1"); h.textContent = p.title || fallback; return h; }
+function sentLine(text) { const s = el("div", "sent"); if (text) s.textContent = text; return s; }
+function submit(v, label) {
+  const pid = prompt.id;
+  set(R(code, "answers/" + pid + "/" + team), { v, t: serverTimestamp() })
+    .then(() => { sent[pid] = v; render(true); vibe(30); })
+    .catch(() => { const s = main.querySelector(".sent"); if (s) { s.textContent = "didn't send. tap again."; s.style.color = "var(--coral)"; } });
+}
+
+function buzzScreen(p) {
+  const locked = (p.locked || []).includes(team), pos = buzzOrder.indexOf(team), mine = pos >= 0;
+  const wrap = el("div", "buzzwrap");
+  const b = el("button", "buzz" + (mine ? " done" : ""), mine ? (pos === 0 ? "1st!" : ordinal(pos + 1)) : "BUZZ");
+  b.disabled = locked || !p.open || mine;
+  b.onpointerdown = e => { if (b.disabled) return; e.preventDefault(); b.disabled = true; vibe(60); set(R(code, "buzz/" + p.id + "/" + team), serverTimestamp()).catch(() => { b.disabled = false; }); };
+  wrap.append(b);
+  const st = el("div", "state", locked ? "locked out for this one" : !p.open ? "buzzers closed" : mine ? (pos === 0 ? "you're first. answer out loud!" : "buzzed. wait for the host") : "tap as soon as you know it");
+  if (locked) st.style.color = "var(--coral)"; else if (mine && pos === 0) st.style.color = "var(--lime)";
+  main.replaceChildren(head(p, "buzz in!"), wrap, st);
+}
+const ordinal = n => n === 1 ? "1st" : n === 2 ? "2nd" : n === 3 ? "3rd" : n + "th";
+function choiceScreen(p) {
+  const opts = p.options || ["A", "B", "C", "D"], letters = "ABCDEFGH", mine = sent[p.id];
+  const grid = el("div", "choices");
+  opts.forEach((o, i) => { const L = letters[i]; const b = el("button", "ch" + (mine === L ? " sel" : "")); b.append(document.createTextNode(L)); if (o && o !== L) b.append(el("small", null, o)); b.disabled = !p.open; b.onclick = () => submit(L); grid.append(b); });
+  main.replaceChildren(head(p, "pick an answer"), grid, sentLine(mine ? (p.open ? "locked in: " + mine + " · tap another to change" : "answers closed · you picked " + mine) : (p.open ? "" : "answers closed")));
+}
+function numberScreen(p) {
+  const mine = sent[p.id]; if (draft.num == null) draft.num = mine != null ? String(mine) : "";
+  const show = el("div", "numshow", draft.num || " ");
+  const keys = el("div", "keys");
+  ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "."].forEach(k => {
+    const b = el("button", "key", k); b.disabled = !p.open;
+    b.onclick = () => { vibe(10); if (k === "⌫") draft.num = draft.num.slice(0, -1); else if (draft.num.length < 12 && !(k === "." && draft.num.includes("."))) draft.num += k; show.textContent = draft.num || " "; go.disabled = !draft.num || !p.open; };
+    keys.append(b);
+  });
+  const go = el("button", "big", mine != null ? "update answer" : "send"); go.disabled = !draft.num || !p.open;
+  go.onclick = () => submit(Number(draft.num));
+  main.replaceChildren(head(p, "enter a number"), show, keys, go, sentLine(mine != null ? (p.open ? "sent: " + mine : "answers closed · you sent " + mine) : (p.open ? "" : "answers closed")));
+}
+function textScreen(p) {
+  const mine = sent[p.id];
+  const inp = el("input", "txt"); inp.maxLength = 40; inp.placeholder = "your answer"; inp.value = draft.txt != null ? draft.txt : (mine || ""); inp.disabled = !p.open; inp.autocomplete = "off"; inp.setAttribute("aria-label", "your answer");
+  const cnt = el("p", "small count", inp.value.length + "/40");
+  const go = el("button", "big", mine != null ? "update answer" : "send"); go.disabled = !inp.value.trim() || !p.open;
+  inp.oninput = () => { draft.txt = inp.value; cnt.textContent = inp.value.length + "/40"; go.disabled = !inp.value.trim() || !p.open; };
+  const send = () => { const v = inp.value.trim().replace(/\s+/g, " "); if (v) { draft.txt = v; submit(v); inp.blur(); } };
+  go.onclick = send; inp.onkeydown = e => { if (e.key === "Enter") send(); };
+  main.replaceChildren(head(p, "type your answer"), inp, cnt, go, sentLine(mine != null ? (p.open ? "sent: " + mine : "answers closed · you sent " + mine) : (p.open ? "" : "answers closed")));
+}
+
+/* ---------- map ---------- */
+let geo = null;
+async function loadGeo() {
+  if (geo) return geo;
+  const [d3, topo, world] = await Promise.all([
+    import("https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/+esm"),
+    import("https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm"),
+    fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json").then(r => r.json())
+  ]);
+  geo = { d3, land: topo.feature(world, world.objects.countries) };
+  return geo;
+}
+function mapScreen(p) {
+  const mine = sent[p.id];
+  const box = el("div", "mapbox"); box.append(el("span", "maphint", p.open ? "tap to drop your pin" : "answers closed"));
+  const go = el("button", "big", mine ? "move pin + update" : "lock in pin"); go.disabled = true;
+  main.replaceChildren(head(p, "pin it on the map"), box, go, sentLine(mine ? (p.open ? "pin sent" : "answers closed · pin sent") : (p.open ? "" : "answers closed")));
+  loadGeo().then(({ d3, land }) => {
+    const W = box.clientWidth, H = box.clientHeight, ns = "http://www.w3.org/2000/svg", m = MAPS[p.map] || MAPS.world;
+    const proj = m.box ? d3.geoMercator().fitExtent([[8, 8], [W - 8, H - 8]], { type: "MultiPoint", coordinates: m.box }) : d3.geoNaturalEarth1().fitExtent([[8, 8], [W - 8, H - 8]], { type: "Sphere" });
+    const path = d3.geoPath(proj);
+    const svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    const sea = document.createElementNS(ns, "rect"); sea.setAttribute("class", "sea"); sea.setAttribute("width", W); sea.setAttribute("height", H); svg.append(sea);
+    const g = document.createElementNS(ns, "path"); g.setAttribute("class", "land"); g.setAttribute("d", path(land) || ""); svg.append(g);
+    const pin = document.createElementNS(ns, "g"); pin.innerHTML = '<circle r="16" fill="var(--c)" opacity=".25"/><circle r="7" fill="var(--c)" stroke="#1f231f" stroke-width="2"/>'; pin.style.display = "none"; svg.append(pin);
+    let pick = mine && mine.lat != null ? { lat: mine.lat, lon: mine.lon } : null;
+    const place = () => { if (!pick) return; const xy = proj([pick.lon, pick.lat]); if (!xy) return; pin.style.display = ""; pin.setAttribute("transform", "translate(" + xy[0] + " " + xy[1] + ")"); };
+    place();
+    if (p.open) svg.addEventListener("pointerdown", e => {
+      const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+      const ll = proj.invert([x, y]); if (!ll || !isFinite(ll[0])) return;
+      pick = { lat: +ll[1].toFixed(4), lon: +ll[0].toFixed(4) }; place(); vibe(15); go.disabled = false;
+    });
+    go.onclick = () => { if (pick) submit(pick); };
+    box.append(svg);
+  }).catch(() => { box.replaceChildren(el("p", "err", "map didn't load. check your signal.")); });
+}
+
+if (code.length === 4) connect(code); else joinScreen();
+</script>
+</body>
+</html>

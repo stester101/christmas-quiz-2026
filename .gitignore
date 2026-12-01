@@ -6,3 +6,4 @@ deck/
 quiz-host.html
 quiz-display.html
 node_modules/
+.claude/

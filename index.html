@@ -370,6 +370,42 @@ details.backup summary{cursor:pointer;color:var(--muted);font-size:13px}
 .cback small{display:block;margin-top:.3em;font-family:var(--body);font-weight:600;font-size:var(--sf,14px);color:#686C65;white-space:nowrap}
 .cfront{font-size:var(--qf,2.6em)!important}
 .lite #sky *,.lite .glt{animation-play-state:paused!important}
+/* ---- phones: host panel ---- */
+.pdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--muted);margin-right:6px;vertical-align:1px}
+.pdot.ok{background:#3CB371;box-shadow:0 0 0 3px rgba(60,179,113,.2)}.pdot.bad{background:var(--coral)}
+.prow{display:flex;gap:14px;align-items:center}
+.pqr{width:132px;height:132px;image-rendering:pixelated;background:#fff;border-radius:10px;padding:4px;flex:none}
+.pcol{display:flex;flex-direction:column;gap:8px;min-width:0}.pcol code{word-break:break-all;font-size:12px}
+.pteams{display:flex;flex-wrap:wrap;gap:6px}
+.pteam{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.pteam i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.pteam.on{color:var(--paper);border-color:var(--c)}.pteam.on i{background:#3CB371}
+.plist{display:flex;flex-direction:column;gap:6px}
+.pitem{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.pitem.out{opacity:.5}
+.btn.on{border-color:var(--lime);color:var(--lime)}
+/* ---- phones: tv join screen + live panel ---- */
+#tvjoin{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(10,14,12,.55);backdrop-filter:blur(6px)}
+#tvjoin[hidden],#tvlive[hidden]{display:none}
+.jcard{display:flex;gap:clamp(20px,3vw,56px);align-items:center;background:linear-gradient(180deg,#FCFCF9,#E8E8E1);color:#262A26;border-radius:28px 8px 28px 28px;padding:clamp(20px,3vw,48px);box-shadow:0 30px 80px rgba(0,0,0,.5);max-width:min(1150px,90vw)}
+.jcard img{width:clamp(180px,22vw,380px);height:auto;image-rendering:pixelated;border-radius:12px;background:#fff;flex:none}
+.jtext{min-width:0}
+.jtext h2{font-family:var(--display);font-weight:600;font-size:clamp(28px,3.4vw,64px);letter-spacing:-.03em;margin:0 0 .35em;line-height:1}
+.jtext p{font-family:var(--body);font-size:clamp(14px,1.3vw,24px);margin:.15em 0;color:#4a4f49}
+.jtext .jurl{font-family:var(--mono);color:#262A26;word-break:break-all}
+.jcode{font-family:var(--mono);font-size:clamp(28px,3vw,56px);letter-spacing:.2em;color:#262A26;background:#D4FF52;border-radius:12px;padding:.08em .4em;display:inline-block;margin:.2em 0}
+.jteams{display:flex;flex-wrap:wrap;gap:.4em;margin-top:.8em}
+.jteams span{display:inline-flex;align-items:center;gap:.4em;font-family:var(--display);font-weight:600;font-size:clamp(13px,1.1vw,20px);padding:.3em .7em;border-radius:999px;background:#E2E2DB;color:#6a6e66}
+.jteams span i{width:.6em;height:.6em;border-radius:50%;background:#b9bcb4}
+.jteams span.on{background:color-mix(in srgb,var(--c) 35%,#fff);color:#262A26}
+.jteams span.on i{background:#2E9E5E;box-shadow:0 0 0 3px rgba(46,158,94,.25)}
+#tvlive{position:fixed;right:max(16px,3vw);bottom:max(16px,4vh);z-index:25;background:rgba(30,34,32,.92);border:1px solid var(--line);border-radius:18px 4px 18px 18px;padding:14px 18px;min-width:240px;max-width:30vw;font-family:var(--display);color:var(--paper);box-shadow:0 16px 40px rgba(0,0,0,.45)}
+#tvlive h4{margin:0 0 8px;font-size:clamp(14px,1.2vw,22px);font-weight:600;color:var(--lime)}
+#tvlive .lt{display:flex;align-items:center;gap:8px;font-size:clamp(14px,1.15vw,21px);padding:3px 0}
+#tvlive .lt i{width:.6em;height:.6em;border-radius:50%;background:var(--c);flex:none}
+#tvlive .lt.out{opacity:.4}
+#tvlive .lt.first{font-weight:700;color:var(--lime)}
+#tvlive .lt b{font-family:var(--mono);font-weight:500;color:var(--muted);width:1.4em}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
 
@@ -384,6 +420,10 @@ details.backup summary{cursor:pointer;color:var(--muted);font-size:13px}
   </div>
   <p class="tip">tv screen: open this same link in a second window, add <code>#tv</code> to the end (or press "use this window as the tv" there), then drag that window onto the tv and press <code>f</code> for full screen. both windows must be in the same browser on this chromebook.</p>
   <main id="hmain"></main>
+  <details class="backup phones" open>
+    <summary>phones</summary>
+    <div class="panel" id="phonesPanel" style="margin-top:10px"><p class="sub">connecting…</p></div>
+  </details>
   <details class="backup">
     <summary>backup and reset</summary>
     <div class="panel" style="margin-top:10px">
@@ -404,6 +444,8 @@ details.backup summary{cursor:pointer;color:var(--muted);font-size:13px}
   <div class="tvbody" id="tvbody"></div>
   <div class="cast" id="cast" aria-hidden="true"></div>
   <div id="dim" aria-hidden="true"></div><div id="capcall" aria-hidden="true"></div>
+  <div id="tvjoin" hidden></div>
+  <div id="tvlive" hidden aria-live="polite"></div>
   <div class="tvhelp">f full screen · h host view</div>
 </div>
 <div id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
@@ -1351,8 +1393,35 @@ function snowStart(){
   if(!reduce)(function loop(t){if(view==="tv")draw(t);requestAnimationFrame(loop)})(0);
 }
 
+/* ---------- tv: join screen + live buzz/answer panel (data comes from the host's phone link) ---------- */
+function tvLive(){
+  const L=S.live,j=$("tvjoin"),lv=$("tvlive");if(!j||!lv)return;
+  const teams=S.teams||[],col=k=>TEAM_COLS[k%TEAM_COLS.length],on=(L&&L.online)||{};
+  if(L&&L.showJoin&&S.room&&window.joinURL&&window.qrImg){
+    const url=window.joinURL(S.room);
+    if(j.dataset.code!==S.room){j.dataset.code=S.room;j.innerHTML='<div class="jcard"><img alt="scan to join" src="'+window.qrImg(url,10)+'"><div class="jtext"><h2>captains, grab your phone</h2><p>scan the code, or go to</p><p class="jurl">'+esc(url.replace(/^https?:\/\//,"").replace(/\?.*/,""))+'</p><p>and enter room</p><span class="jcode">'+esc(S.room)+'</span><div class="jteams" id="jteams"></div></div></div>'}
+    const jt=$("jteams");if(jt)jt.innerHTML=teams.length?teams.map((t,k)=>'<span class="'+(on[k]?'on':'')+'" style="--c:'+col(k)+'"><i></i>'+esc(t.name)+'</span>').join(""):'<span>teams appear here once they are drawn</span>';
+    if(j.hidden){j.hidden=false;if(!reduceMotion())j.firstChild.animate([{opacity:0,transform:"translateY(20px) scale(.96)"},{opacity:1,transform:"none"}],{duration:600,easing:"cubic-bezier(.2,.8,.2,1)"})}
+  }else j.hidden=true;
+  const p=L&&L.prompt;
+  if(!p||p.kind==="idle"||!teams.length){lv.hidden=true;return}
+  let h="";
+  if(p.kind==="buzzer"){
+    const lk=p.locked||[];
+    h='<h4>'+(p.open?'buzzers open':'buzzers closed')+'</h4>'+((L.buzz||[]).length?L.buzz.map((b,i)=>'<div class="lt'+(i===0&&!lk.includes(b.team)?' first':'')+(lk.includes(b.team)?' out':'')+'" style="--c:'+col(b.team)+'"><b>'+(i+1)+'</b><i></i>'+esc((teams[b.team]||{}).name||"")+'</div>').join(""):'<div class="lt"><span>first to buzz…</span></div>');
+  }else{
+    const got=Object.keys(L.answers||{}).length;
+    h='<h4>answers in: '+got+' of '+teams.length+'</h4>'+teams.map((t,k)=>'<div class="lt'+((L.answers||{})[k]?'':' out')+'" style="--c:'+col(k)+'"><i></i>'+esc(t.name)+((L.answers||{})[k]?' ✓':'')+'</div>').join("");
+  }
+  lv.innerHTML=h;
+  if(lv.hidden){lv.hidden=false;if(!reduceMotion())lv.animate([{opacity:0,transform:"translateY(16px)"},{opacity:1,transform:"none"}],{duration:450,easing:"cubic-bezier(.2,.8,.2,1)"})}
+}
+const _renderTv=renderTv;renderTv=function(){_renderTv();tvLive()};
+
 setView();
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script type="module" src="./phones-host.js"></script>
 
 </body>
 </html>
