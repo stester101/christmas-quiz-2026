@@ -90,7 +90,16 @@ function patchPrompt(extra) {
   Object.assign(p, extra); if (code) update(R(code, "prompt"), extra);
   commit();
 }
-window.Phones = { setPrompt, closePrompt, patchPrompt, lockTeam, clearBuzz };
+// send one team's answer back: it's deleted and their phone asks them to answer again
+function sendBack(team) {
+  const p = live().prompt; if (!p || !code) return;
+  remove(R(code, "answers/" + p.id + "/" + team));
+  const back = Object.assign({}, p.back || {}); back[team] = (back[team] || 0) + 1;
+  p.back = back; update(R(code, "prompt"), { back });
+  delete (snap.answers[String(p.id)] || {})[team];
+  commit();
+}
+window.Phones = { setPrompt, closePrompt, patchPrompt, lockTeam, clearBuzz, sendBack };
 
 /* ---------- host panel ---------- */
 const esc2 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -131,7 +140,7 @@ function renderPhones() {
   } else if (p.kind !== "idle") {
     const got = Object.keys(L.answers).length;
     h += '<p class="sub">' + got + ' of ' + nTeams + ' answered' + (p.open ? '' : ' · closed') + '</p><div class="plist">' +
-      Object.entries(L.answers).map(([k, a]) => '<div class="pitem"><b>' + esc2(teamName(k)) + '</b><span class="grow"></span>' + esc2(fmtAns(a)) + '</div>').join("") + '</div>';
+      Object.entries(L.answers).map(([k, a]) => '<div class="pitem"><b>' + esc2(teamName(k)) + '</b><span class="grow"></span>' + esc2(fmtAns(a)) + (p.open ? '<button class="btn sm" data-ph="back" data-t="' + k + '">send back</button>' : '') + '</div>').join("") + '</div>';
   }
   el.innerHTML = h;
 }
@@ -153,6 +162,7 @@ document.addEventListener("click", e => {
   else if (a === "idle") setPrompt("idle");
   else if (a === "lock") lockTeam(+b.dataset.t);
   else if (a === "rebuzz") clearBuzz();
+  else if (a === "back") sendBack(+b.dataset.t);
 });
 
 window.addEventListener("hashchange", () => { if (view === "host") start(); });

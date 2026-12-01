@@ -92,6 +92,18 @@ h1 em{font-style:normal;color:var(--lime)}
 .maphint{position:absolute;left:10px;top:10px;z-index:1;font-size:13px;color:var(--stone);background:rgba(0,0,0,.4);padding:4px 10px;border-radius:999px;pointer-events:none}
 .sent{display:flex;align-items:center;gap:8px;justify-content:center;color:var(--lime);font-family:var(--display);font-weight:600;font-size:16px;min-height:24px}
 .err{color:var(--coral);font-size:14px;margin:0}
+.kicker{margin:0;font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--lime)}
+.result{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:14px;background:rgba(212,255,82,.12);border:1px solid rgba(212,255,82,.35);animation:fade .45s var(--out)}
+.result span{font-size:15px;color:var(--stone)}
+.result b{font-family:var(--display);font-size:20px;color:var(--lime)}
+.buzzwrap.withclues{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px}
+.buzzwrap.withclues .buzz{width:min(52vw,30vh)}
+.clues{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
+.clues li{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--line);font-size:15px;line-height:1.35}
+.clues li b{font-family:var(--mono);color:var(--muted);flex:none;width:1.2em}
+.clues li.now{border-color:var(--lime);animation:fade .45s var(--out)}
+.clues li.now b{color:var(--lime)}
+.sent.back{color:#1f231f;background:var(--coral);border-radius:12px;padding:10px 14px;font-size:15px;text-align:center;animation:fade .45s var(--out)}
 .fade{animation:fade .45s var(--out)}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -112,7 +124,7 @@ const store = { get(k) { try { return localStorage.getItem(k) } catch (e) { retu
 const clean = s => String(s || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 let code = clean(new URLSearchParams(location.search).get("r") || store.get("cq_room"));
 let uid = null, teams = null, team = null, prompt = { kind: "idle", id: 0 }, connected = false;
-let presRef = null, buzzUnsub = null, buzzOrder = [], sent = {}, draft = {}, lastKey = "";
+let presRef = null, buzzUnsub = null, buzzOrder = [], sent = {}, draft = {}, lastKey = "", handledBack = {}, sentBack = null, firstPromptSeen = false;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const vibe = ms => { try { navigator.vibrate && navigator.vibrate(ms) } catch (e) {} };
 
@@ -128,6 +140,10 @@ async function connect(c) {
   onValue(R(code, "prompt"), s => {
     const p = s.val() || { kind: "idle", id: 0 };
     if (p.id !== prompt.id) { draft = {}; watchBuzz(p); }
+    // the host sent our answer back: forget it and ask again
+    const n = (p.back && team != null && p.back[team]) || 0;
+    if (!firstPromptSeen) { firstPromptSeen = true; handledBack[p.id] = n; } // a reload shouldn't replay an old send-back
+    if (n > (handledBack[p.id] || 0)) { handledBack[p.id] = n; delete sent[p.id]; draft = {}; sentBack = p.id; vibe([40, 60, 40]); }
     prompt = p; render(false);
   });
 }
@@ -164,7 +180,7 @@ function joinScreen(msg) {
   main.replaceChildren(f); setTimeout(() => inp.focus(), 50);
 }
 function render(force) {
-  const key = [team, teams && teams.length, prompt.id, prompt.kind, prompt.open, (prompt.locked || []).join(","), buzzOrder.join(","), sent[prompt.id] != null, prompt.reveal ? 1 : 0, (prompt.options || []).length].join("|");
+  const key = [team, teams && teams.length, prompt.id, prompt.kind, prompt.open, (prompt.locked || []).join(","), buzzOrder.join(","), sent[prompt.id] != null, prompt.reveal ? 1 : 0, (prompt.options || []).length, handledBack[prompt.id] || 0, (prompt.clues || []).length, prompt.answer || "", JSON.stringify(prompt.pts || {}), prompt.round || ""].join("|");
   if (!force && key === lastKey) return; lastKey = key;
   const chip = $("tchip");
   if (team != null && teams && teams[team]) { chip.hidden = false; chip.style.setProperty("--c", teams[team].color); chip.querySelector("span").textContent = teams[team].name; document.body.style.setProperty("--c", teams[team].color); }
@@ -177,7 +193,16 @@ function render(force) {
   if (p.kind === "number") return numberScreen(p);
   if (p.kind === "text") return textScreen(p);
   if (p.kind === "map") return mapScreen(p);
+  if (p.round) return roundCard(p);
   waiting(null, "sit tight. the next question will pop up here.");
+}
+function roundCard(p) {
+  const wrap = el("div", "fade"); wrap.style.cssText = "display:flex;flex-direction:column;gap:16px";
+  const c = el("div", "card"); c.style.setProperty("--c", teams[team].color);
+  c.append(el("span", null, p.round), el("b", null, p.rules || ""));
+  c.querySelector("b").style.fontSize = "clamp(20px,6vw,26px)"; c.querySelector("b").style.letterSpacing = "-.01em";
+  const s = el("p", "lead"); s.append(el("span", "pulse"), document.createTextNode("the first question will pop up here."));
+  wrap.append(c, s); main.replaceChildren(wrap);
 }
 function waiting(title, sub) {
   const wrap = el("div", "fade"); wrap.style.cssText = "display:flex;flex-direction:column;gap:18px";
@@ -200,21 +225,40 @@ function pickScreen() {
 $("tchip").onclick = () => { if (confirmSwitch()) chooseTeam(null); };
 function confirmSwitch() { const c = $("tchip"); if (c.dataset.arm) { delete c.dataset.arm; c.querySelector("span").textContent = teams[team].name; return true; } c.dataset.arm = "1"; c.querySelector("span").textContent = "tap again to switch team"; setTimeout(() => { if (c.dataset.arm) { delete c.dataset.arm; if (team != null && teams && teams[team]) c.querySelector("span").textContent = teams[team].name; } }, 2500); return false; }
 function head(p, fallback) {
-  const h = el("h1"); h.textContent = p.title || fallback;
-  if (!p.sub) return h;
-  const w = el("div"); w.style.cssText = "display:flex;flex-direction:column;gap:6px"; w.append(h, el("p", "lead factline", p.sub.replace("____", "_____"))); return w;
+  const w = el("div"); w.style.cssText = "display:flex;flex-direction:column;gap:6px";
+  if (p.round) w.append(el("p", "kicker", p.round + (p.n ? " · " + p.n : "")));
+  const h = el("h1"); h.textContent = p.title || fallback; w.append(h);
+  if (p.sub) w.append(el("p", "lead factline", p.sub.replace("____", "_____")));
+  if (p.answer != null || p.pts) w.append(resultLine(p));
+  return w;
 }
-function sentLine(text) { const s = el("div", "sent"); if (text) s.textContent = text; return s; }
+// after the reveal: the answer and what this team scored
+function resultLine(p) {
+  const r = el("div", "result"), mine = p.pts && team != null ? p.pts[team] : 0;
+  if (p.answer != null) r.append(el("span", null, "answer: " + p.answer));
+  r.append(el("b", null, mine ? "+" + mine + " for your team" : "no points this time"));
+  return r;
+}
+function sentLine(text) {
+  const s = el("div", "sent");
+  if (!text && sentBack === prompt.id && prompt.open) { s.textContent = "the host sent your answer back. please answer again."; s.classList.add("back"); }
+  else if (text) s.textContent = text;
+  return s;
+}
 function submit(v, label) {
   const pid = prompt.id;
   set(R(code, "answers/" + pid + "/" + team), { v, t: serverTimestamp() })
-    .then(() => { sent[pid] = v; render(true); vibe(30); })
+    .then(() => { sent[pid] = v; if (sentBack === pid) sentBack = null; render(true); vibe(30); })
     .catch(() => { const s = main.querySelector(".sent"); if (s) { s.textContent = "didn't send. tap again."; s.style.color = "var(--coral)"; } });
 }
 
 function buzzScreen(p) {
   const locked = (p.locked || []).includes(team), pos = buzzOrder.indexOf(team), mine = pos >= 0;
-  const wrap = el("div", "buzzwrap");
+  const wrap = el("div", "buzzwrap" + (p.clues ? " withclues" : ""));
+  if (p.clues) { // clue ladder: the clues so far, newest at the bottom
+    const cl = el("ol", "clues"); p.clues.forEach((c, i) => { const li = el("li", i === p.clues.length - 1 ? "now" : null); li.append(el("b", null, String(5 - i)), el("span", null, c)); cl.append(li); });
+    wrap.append(cl);
+  }
   const b = el("button", "buzz" + (mine ? " done" : ""), mine ? (pos === 0 ? "1st!" : ordinal(pos + 1)) : "BUZZ");
   b.disabled = locked || !p.open || mine;
   b.onpointerdown = e => { if (b.disabled) return; e.preventDefault(); b.disabled = true; vibe(60); set(R(code, "buzz/" + p.id + "/" + team), serverTimestamp()).catch(() => { b.disabled = false; }); };

@@ -18,26 +18,31 @@ const shuffle2 = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { 
 /* ---------- round types: how to read pasted lines, defaults, and how each question runs ---------- */
 export const TYPES = {
   map: {
+    rules: "drop a pin. closest pin gets 3 points, then 2, then 1.",
     title: "pin the map", unit: "places", dur: 25, help: "place | map | lat, long   (map is uk, europe or world)",
     example: "Cardiff | uk | 51.48, -3.18\nParis | europe | 48.86, 2.35",
     parse(c) { const ll = (c[2] || "").split(/[,\s]+/).filter(Boolean).map(Number), map = (c[1] || "").toLowerCase(); if (!c[0] || ll.length < 2 || !ll.every(isFinite) || !["uk", "europe", "world"].includes(map)) return null; return { q: c[0], map, lat: ll[0], lon: ll[1] }; }
   },
   unique: {
+    rules: "type an answer no other team will think of. unique answers score 2.",
     title: "be unique", unit: "prompts", dur: 30, help: "one prompt per line",
     example: "Name a planet\nName a type of cheese",
     parse(c) { return c[0] ? { q: c[0] } : null; }
   },
   bluff: {
+    rules: "write a believable fake answer, then spot the real one. 2 for finding it, 1 for every team you fool.",
     title: "bluffage", unit: "facts", dur: 60, help: "fact with ____ for the blank | the real answer",
     example: "A group of owls is called a ____ | parliament",
     parse(c) { return c[0] && c[1] && c[0].includes("_") ? { q: c[0].replace(/_{2,}/, "____"), a: c[1] } : null; }
   },
   clue: {
+    rules: "the clues get easier. buzz early for more points: 5 down to 1. wrong answers lock you out.",
     title: "clue ladder", unit: "ladders", dur: 0, help: "answer | clue 1 (hardest) | clue 2 | clue 3 | clue 4 | clue 5 (easiest)",
     example: "the Moon | I have almost no atmosphere | I control the tides | 12 people have walked on me | I orbit the Earth | I'm full once a month",
     parse(c) { const clues = c.slice(1).filter(Boolean); return c[0] && clues.length >= 2 ? { a: c[0], clues: clues.slice(0, 5) } : null; }
   },
   pixel: {
+    rules: "the picture sharpens on the TV. buzz early for more points: 5 down to 1.",
     title: "pixel reveal", unit: "pictures", dur: 25, help: "answer | picture web address (https://...)",
     example: "the answer | https://example.com/picture.jpg",
     parse(c) { return c[0] && /^https:\/\//.test(c[1] || "") ? { a: c[0], img: c[1] } : null; }
@@ -65,10 +70,12 @@ function ask() {
   if (q.i + 1 >= r.items.length) return finish();
   q.i++; q.stage = "ask"; q.t0 = Date.now(); q.pause = 0; q.clue = 0;
   const it = item();
-  if (r.type === "map") P2().setPrompt("map", { map: it.map, title: "where is " + it.q + "?" });
-  else if (r.type === "unique") P2().setPrompt("text", { title: it.q, sub: "only answers no other team gives will score" });
-  else if (r.type === "bluff") P2().setPrompt("text", { title: "write a fake answer", sub: it.q, keep: true });
-  else P2().setPrompt("buzzer", { title: "buzz when you know it" });
+  const m = meta();
+  if (r.type === "map") P2().setPrompt("map", Object.assign(m, { map: it.map, title: "where is " + it.q + "?" }));
+  else if (r.type === "unique") P2().setPrompt("text", Object.assign(m, { title: it.q, sub: "only answers no other team gives will score" }));
+  else if (r.type === "bluff") P2().setPrompt("text", Object.assign(m, { title: "write a fake answer", sub: it.q, keep: true }));
+  else if (r.type === "clue") P2().setPrompt("buzzer", Object.assign(m, { title: "who or what am I?", clues: it.clues.slice(0, 1), worth: 5 }));
+  else P2().setPrompt("buzzer", Object.assign(m, { title: "what's in the picture?", sub: "watch the TV: it gets sharper. buzz early for more points." }));
   q.results[key()] = { scored: false, pts: {} };
   save(); renderHost();
 }
@@ -97,7 +104,7 @@ function closeAsk() {
     });
     R.options = shuffle2(opts); R.votes = {};
     q.stage = "vote"; q.t0 = Date.now();
-    P2().setPrompt("choice", { title: "which one is real?", sub: it.q, options: R.options.map(o => o.text), noSelf: true });
+    P2().setPrompt("choice", Object.assign(meta(), { title: "which one is real?", sub: it.q, options: R.options.map(o => o.text), noSelf: true }));
   }
   save(); renderHost();
 }
@@ -120,7 +127,9 @@ function reveal() {
   if (r.type === "clue" || r.type === "pixel") P2().closePrompt();
   q.stage = "reveal";
   if (!R.scored) { Object.entries(R.pts).forEach(([k, p]) => { q.scores[k] = (q.scores[k] || 0) + p; }); R.scored = true; }
-  if (r.type === "map") P2().patchPrompt({ reveal: { lat: it.lat, lon: it.lon, name: it.q } });
+  // phones show the answer and what their team scored
+  const answer = r.type === "map" ? it.q : r.type === "unique" ? null : it.a;
+  P2().patchPrompt(Object.assign({ pts: R.pts || {}, answer, open: false }, r.type === "map" ? { reveal: { lat: it.lat, lon: it.lon, name: it.q } } : {}));
   save(); renderHost();
 }
 function judge(ok) { // buzzer rounds: the first team still in the race got it right or wrong
@@ -129,12 +138,13 @@ function judge(ok) { // buzzer rounds: the first team still in the race got it r
   else { P2().lockTeam(b); if (q.pause) { q.t0 += Date.now() - q.pause; q.pause = 0; } save(); renderHost(); }
 }
 function firstBuzz() { const L = S.live || {}, lk = (L.prompt && L.prompt.locked) || []; const b = (L.buzz || []).find(x => !lk.includes(x.team)); return b ? b.team : null; }
-function finish() { const q = Q(); q.stage = "done"; P2().setPrompt("idle"); save(); renderHost(); }
-function startRound(r) { const q = Q(); q.r = r; q.i = -1; q.stage = "intro"; P2().setPrompt("idle"); save(); renderHost(); }
+function finish() { const q = Q(), r = round(); q.stage = "done"; P2().setPrompt("idle", { round: "round " + (q.r + 1) + " · " + r.title, rules: "round over. check the TV for the scores." }); save(); renderHost(); }
+function startRound(k) { const q = Q(); q.r = k; q.i = -1; q.stage = "intro"; const r = round(); P2().setPrompt("idle", { round: "round " + (k + 1) + " · " + r.title, rules: TYPES[r.type].rules }); save(); renderHost(); }
+function meta() { const q = Q(), r = round(); return { round: "round " + (q.r + 1) + " · " + r.title, n: (q.i + 1) + " / " + r.items.length }; }
 function primary() {
   const q = Q(), r = round(); if (!r) return;
   if (q.stage === "intro" || q.stage === "reveal") ask();
-  else if (q.stage === "ask") { if (r.type === "clue") { if ((q.clue || 0) < item().clues.length - 1) { q.clue = (q.clue || 0) + 1; save(); renderHost(); } else reveal(); } else if (r.type === "pixel") reveal(); else closeAsk(); }
+  else if (q.stage === "ask") { if (r.type === "clue") { if ((q.clue || 0) < item().clues.length - 1) { q.clue = (q.clue || 0) + 1; P2().patchPrompt({ clues: item().clues.slice(0, q.clue + 1), worth: Math.max(1, 5 - q.clue) }); save(); renderHost(); } else reveal(); } else if (r.type === "pixel") reveal(); else closeAsk(); }
   else if (q.stage === "closed" || q.stage === "vote") reveal();
 }
 function primaryLabel() {
@@ -164,12 +174,30 @@ setInterval(() => {
     const e = document.getElementById("qleft"); if (e) e.textContent = "worth " + pointsNow();
     return;
   }
+  liveList(q, r);
   if (!dur) return;
   const left = Math.ceil((q.t0 + dur * 1000 - Date.now()) / 1000);
   const el = document.getElementById("qleft"); if (el) el.textContent = Math.max(0, left) + "s left";
   const got = Object.keys(liveAns()).length, ga = document.getElementById("qgot"); if (ga) ga.textContent = got + " of " + teamsN() + " in";
   if (left <= 0) { if (q.stage === "vote") reveal(); else closeAsk(); }
 }, 250);
+
+// answers as they arrive, each with "send back" so a team can answer again (typo, nonsense, fake = the truth...)
+let liveSig = "";
+function liveList(q, r) {
+  const box = document.getElementById("qlive"); if (!box) return;
+  const it = item(), R = res(), A = liveAns();
+  const sig = q.stage + JSON.stringify(A); if (sig === liveSig && box.childElementCount) return; liveSig = sig;
+  const show = a => {
+    const v = a && a.v; if (v == null) return "";
+    if (typeof v === "object" && "lat" in v) return Math.round(miles(v, it)).toLocaleString() + " mi away";
+    if (q.stage === "vote" && R && R.options) { const o = R.options[String(v).charCodeAt(0) - 65]; return v + ": " + (o ? o.text : ""); }
+    const t = String(v), clash = r.type === "bluff" && norm(t) === norm(it.a);
+    return "“" + t + "”" + (clash ? " · that's the real answer!" : "");
+  };
+  const ks = Object.keys(A);
+  box.innerHTML = ks.length ? ks.map(k => '<div class="pitem"><b>' + esc3(tname(k)) + '</b><span>' + esc3(show(A[k])) + '</span><span class="grow"></span><button class="btn sm" data-q="back" data-k="' + k + '">send back</button></div>').join("") : '<p class="sub">answers appear here as they come in.</p>';
+}
 
 /* ---------- host screen ---------- */
 function html() {
@@ -207,6 +235,7 @@ function nowHTML(q, r) {
     if (r.type === "clue") h += qitem("answer", it.a, "clue " + ((q.clue || 0) + 1) + " of " + it.clues.length + ": " + it.clues[q.clue || 0]);
     if (r.type === "pixel") h += qitem("answer", it.a, "");
     if (q.stage === "ask" || q.stage === "vote") h += '<p class="sub"><span id="qleft"></span> <span id="qgot"></span></p>';
+    if ((q.stage === "ask" || q.stage === "vote") && r.type !== "clue" && r.type !== "pixel") h += '<div class="plist" id="qlive"></div>';
     // buzzer rounds: judge the first team in
     if ((r.type === "clue" || r.type === "pixel") && q.stage === "ask") {
       const b = firstBuzz();
@@ -250,6 +279,7 @@ document.addEventListener("click", e => {
   else if (a === "del") { if (b.dataset.arm) { q.rounds.splice(+b.dataset.r, 1); if (q.r >= q.rounds.length) q.r = 0; q.i = -1; q.stage = "intro"; save(); renderHost(); } else { b.dataset.arm = 1; b.textContent = "tap again"; } }
   else if (a === "zero") { if (b.dataset.arm) { q.scores = {}; Object.values(q.results).forEach(x => x.scored = false); save(); renderHost(); } else { b.dataset.arm = 1; b.textContent = "tap again to reset"; } }
   else if (a === "load") addRound(document.getElementById("qtext").value);
+  else if (a === "back") { P2().sendBack && P2().sendBack(+b.dataset.k); liveSig = ""; }
   else if (a === "right") judge(true);
   else if (a === "wrong") judge(false);
   else if (a === "bad" && R) { R.bad[b.dataset.k] = !R.bad[b.dataset.k]; uniqueScore(R); save(); renderHost(); }
