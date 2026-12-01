@@ -1,0 +1,8 @@
+# private: guest lists, questions and answers, planning notes. never pushed (the repo is public)
+private/
+deck/
+*.md
+!README.md
+quiz-host.html
+quiz-display.html
+node_modules/
