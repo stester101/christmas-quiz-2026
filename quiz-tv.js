@@ -106,7 +106,7 @@ function drawMap(q, it) {
     });
     if (truth) {
       const g = document.createElementNS(ns, "g"); g.setAttribute("transform", "translate(" + truth[0] + " " + truth[1] + ")");
-      g.innerHTML = '<circle class="qtruthring" r="10"/><path class="qstar" d="M0 -16l4.7 9.5 10.5 1.5-7.6 7.4 1.8 10.4L0 27.9l-9.4 4.9 1.8-10.4-7.6-7.4 10.5-1.5z" transform="translate(0 -8)"/>';
+      g.innerHTML = '<circle class="qtruthring" r="10"/><path class="qstar" d="M0 -15L4.4 -6.1 14.3 -4.6 7.1 2.3 8.8 12.1 0 7.5 -8.8 12.1 -7.1 2.3 -14.3 -4.6 -4.4 -6.1Z"/>';
       pins.append(g);
       if (!rm()) g.animate([{ transform: "translate(" + truth[0] + "px," + truth[1] + "px) scale(0)", opacity: 0 }, { transform: "translate(" + truth[0] + "px," + truth[1] + "px) scale(1.4)", opacity: 1, offset: .6 }, { transform: "translate(" + truth[0] + "px," + truth[1] + "px) scale(1)", opacity: 1 }], { duration: 700, delay: 300 + order.length * 220, easing: "cubic-bezier(.3,1.3,.5,1)", fill: "backwards" });
     }
