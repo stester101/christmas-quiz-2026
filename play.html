@@ -64,6 +64,14 @@ h1 em{font-style:normal;color:var(--lime)}
 .ch:active{transform:scale(.96)}
 .ch.sel{background:var(--c);color:#1f231f;border-color:var(--c)}
 .ch.sel small{color:#2f332f}
+.ch b{font-weight:600}
+.choices.list{display:flex;flex-direction:column;gap:10px;max-height:none;overflow:auto}
+.choices.list .ch{flex-direction:row;justify-content:flex-start;gap:14px;padding:14px 16px;font-size:22px;text-align:left}
+.choices.list .ch b{font-family:var(--mono);font-size:18px;width:1.2em;color:var(--lime)}
+.choices.list .ch small{font-family:var(--display);font-size:18px;color:var(--paper);text-align:left;padding:0}
+.choices.list .ch.sel b,.choices.list .ch.sel small{color:#1f231f}
+.ch.own{opacity:.35}
+.factline{font-family:var(--display);font-size:18px;color:var(--stone)}
 /* keypad */
 .numshow{font-family:var(--mono);font-size:clamp(36px,12vw,56px);text-align:center;min-height:1.3em;border-bottom:2px solid var(--line);padding-bottom:6px;letter-spacing:.04em}
 .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -153,7 +161,7 @@ function joinScreen(msg) {
   main.replaceChildren(f); setTimeout(() => inp.focus(), 50);
 }
 function render(force) {
-  const key = [team, teams && teams.length, prompt.id, prompt.kind, prompt.open, (prompt.locked || []).join(","), buzzOrder.join(","), sent[prompt.id] != null].join("|");
+  const key = [team, teams && teams.length, prompt.id, prompt.kind, prompt.open, (prompt.locked || []).join(","), buzzOrder.join(","), sent[prompt.id] != null, prompt.reveal ? 1 : 0, (prompt.options || []).length].join("|");
   if (!force && key === lastKey) return; lastKey = key;
   const chip = $("tchip");
   if (team != null && teams && teams[team]) { chip.hidden = false; chip.style.setProperty("--c", teams[team].color); chip.querySelector("span").textContent = teams[team].name; document.body.style.setProperty("--c", teams[team].color); }
@@ -188,7 +196,11 @@ function pickScreen() {
 }
 $("tchip").onclick = () => { if (confirmSwitch()) chooseTeam(null); };
 function confirmSwitch() { const c = $("tchip"); if (c.dataset.arm) { delete c.dataset.arm; c.querySelector("span").textContent = teams[team].name; return true; } c.dataset.arm = "1"; c.querySelector("span").textContent = "tap again to switch team"; setTimeout(() => { if (c.dataset.arm) { delete c.dataset.arm; if (team != null && teams && teams[team]) c.querySelector("span").textContent = teams[team].name; } }, 2500); return false; }
-function head(p, fallback) { const h = el("h1"); h.textContent = p.title || fallback; return h; }
+function head(p, fallback) {
+  const h = el("h1"); h.textContent = p.title || fallback;
+  if (!p.sub) return h;
+  const w = el("div"); w.style.cssText = "display:flex;flex-direction:column;gap:6px"; w.append(h, el("p", "lead factline", p.sub.replace("____", "_____"))); return w;
+}
 function sentLine(text) { const s = el("div", "sent"); if (text) s.textContent = text; return s; }
 function submit(v, label) {
   const pid = prompt.id;
@@ -209,10 +221,18 @@ function buzzScreen(p) {
   main.replaceChildren(head(p, "buzz in!"), wrap, st);
 }
 const ordinal = n => n === 1 ? "1st" : n === 2 ? "2nd" : n === 3 ? "3rd" : n + "th";
+const nrm = s => String(s || "").toLowerCase().replace(/^(the|a|an)\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();
 function choiceScreen(p) {
-  const opts = p.options || ["A", "B", "C", "D"], letters = "ABCDEFGH", mine = sent[p.id];
-  const grid = el("div", "choices");
-  opts.forEach((o, i) => { const L = letters[i]; const b = el("button", "ch" + (mine === L ? " sel" : "")); b.append(document.createTextNode(L)); if (o && o !== L) b.append(el("small", null, o)); b.disabled = !p.open; b.onclick = () => submit(L); grid.append(b); });
+  const opts = p.options || ["A", "B", "C", "D"], letters = "ABCDEFGHIJ", mine = sent[p.id];
+  const long = opts.some((o, i) => o && o !== letters[i]);
+  const grid = el("div", long ? "choices list" : "choices");
+  const own = p.noSelf ? nrm(store.get("cq_fake_" + code)) : null;
+  opts.forEach((o, i) => {
+    const L = letters[i], isOwn = own && nrm(o) === own;
+    const b = el("button", "ch" + (mine === L ? " sel" : "") + (isOwn ? " own" : ""));
+    b.append(el("b", null, L)); if (o && o !== L) b.append(el("small", null, isOwn ? o + " (your fake)" : o));
+    b.disabled = !p.open || isOwn; b.onclick = () => submit(L); grid.append(b);
+  });
   main.replaceChildren(head(p, "pick an answer"), grid, sentLine(mine ? (p.open ? "locked in: " + mine + " · tap another to change" : "answers closed · you picked " + mine) : (p.open ? "" : "answers closed")));
 }
 function numberScreen(p) {
@@ -234,12 +254,13 @@ function textScreen(p) {
   const cnt = el("p", "small count", inp.value.length + "/40");
   const go = el("button", "big", mine != null ? "update answer" : "send"); go.disabled = !inp.value.trim() || !p.open;
   inp.oninput = () => { draft.txt = inp.value; cnt.textContent = inp.value.length + "/40"; go.disabled = !inp.value.trim() || !p.open; };
-  const send = () => { const v = inp.value.trim().replace(/\s+/g, " "); if (v) { draft.txt = v; submit(v); inp.blur(); } };
+  const send = () => { const v = inp.value.trim().replace(/\s+/g, " "); if (v) { draft.txt = v; if (p.keep) store.set("cq_fake_" + code, v); submit(v); inp.blur(); } };
   go.onclick = send; inp.onkeydown = e => { if (e.key === "Enter") send(); };
   main.replaceChildren(head(p, "type your answer"), inp, cnt, go, sentLine(mine != null ? (p.open ? "sent: " + mine : "answers closed · you sent " + mine) : (p.open ? "" : "answers closed")));
 }
 
 /* ---------- map ---------- */
+function milesTo(a, b) { const R = 3958.8, r = x => x * Math.PI / 180, dLa = r(b.lat - a.lat), dLo = r(b.lon - a.lon); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(h))); }
 let geo = null;
 async function loadGeo() {
   if (geo) return geo;
@@ -267,6 +288,13 @@ function mapScreen(p) {
     let pick = mine && mine.lat != null ? { lat: mine.lat, lon: mine.lon } : null;
     const place = () => { if (!pick) return; const xy = proj([pick.lon, pick.lat]); if (!xy) return; pin.style.display = ""; pin.setAttribute("transform", "translate(" + xy[0] + " " + xy[1] + ")"); };
     place();
+    if (p.reveal) { // after the reveal: show the real spot and how far off this team was
+      const t = proj([p.reveal.lon, p.reveal.lat]);
+      if (t) { const g = document.createElementNS(ns, "g"); g.setAttribute("transform", "translate(" + t[0] + " " + t[1] + ")"); g.innerHTML = '<circle r="14" fill="#fff" opacity=".25"/><circle r="7" fill="#fff" stroke="#1f231f" stroke-width="2"/>'; svg.append(g);
+        if (pick) { const a = proj([pick.lon, pick.lat]); if (a) { const l = document.createElementNS(ns, "line"); l.setAttribute("x1", a[0]); l.setAttribute("y1", a[1]); l.setAttribute("x2", t[0]); l.setAttribute("y2", t[1]); l.setAttribute("stroke", "#fff"); l.setAttribute("stroke-dasharray", "5 5"); l.setAttribute("stroke-width", "2"); svg.insertBefore(l, pin); } } }
+      const s = main.querySelector(".sent");
+      if (s) s.textContent = pick ? p.reveal.name + ": you were " + Math.round(milesTo(pick, p.reveal)).toLocaleString() + " miles off" : "the answer was " + p.reveal.name;
+    }
     if (p.open) svg.addEventListener("pointerdown", e => {
       const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
       const ll = proj.invert([x, y]); if (!ll || !isFinite(ll[0])) return;

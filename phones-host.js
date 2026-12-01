@@ -85,6 +85,13 @@ function clearBuzz() {
   p.locked = []; p.open = true; commit();
 }
 
+function patchPrompt(extra) {
+  const p = live().prompt; if (!p) return;
+  Object.assign(p, extra); if (code) update(R(code, "prompt"), extra);
+  commit();
+}
+window.Phones = { setPrompt, closePrompt, patchPrompt, lockTeam, clearBuzz };
+
 /* ---------- host panel ---------- */
 const esc2 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function teamName(k) { return (S.teams && S.teams[k] && S.teams[k].name) || ("team " + (+k + 1)); }
