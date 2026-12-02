@@ -126,6 +126,7 @@ h1 em{font-style:normal;color:var(--lime)}
 .clues li.now b{color:var(--lime)}
 .sent.back{color:#1f231f;background:var(--coral);border-radius:12px;padding:12px 14px;font-size:18px;text-align:center;animation:fade .45s var(--out)}
 .fade{animation:fade .45s var(--out)}
+.offline.brk{background:#D4FF52}
 .offline{flex:none;background:var(--coral);color:#1f231f;font-family:var(--display);font-weight:600;font-size:16px;text-align:center;padding:10px 12px;border-radius:12px;margin-top:6px}
 .pill{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;font-family:var(--display);font-weight:700;font-size:20px;overflow-wrap:anywhere}
 .pill.pen{background:var(--lime);color:#1f231f}.pill.phone{background:var(--paper);color:#1f231f}
@@ -143,6 +144,7 @@ h1 em{font-style:normal;color:var(--lime)}
   <button class="tchip" id="tchip" hidden aria-label="change team"><i></i><span></span></button>
 </div>
 <div class="offline" id="offline" role="alert" hidden>no connection. trying to reconnect…</div>
+<div class="offline brk" id="brk" role="status" hidden></div>
 <main id="main" aria-live="polite"></main>
 
 <script type="module">
@@ -234,6 +236,7 @@ function render(force) {
   try { draw(); } catch (e) { console.error(e); main.replaceChildren(el("p", "err", "something went wrong. reload the page.")); }
 }
 function draw() {
+  const bk = $("brk"); bk.hidden = !prompt.brk; if (prompt.brk) bk.textContent = "break time. back at about " + new Date(prompt.brk).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + ".";
   const chip = $("tchip");
   if (team != null && teams && teams[team]) { chip.hidden = false; chip.style.setProperty("--c", teams[team].color); if (!chip.dataset.arm) chip.querySelector("span").textContent = teams[team].name; document.body.style.setProperty("--c", teams[team].color); }
   else chip.hidden = true;

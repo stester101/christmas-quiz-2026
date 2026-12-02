@@ -9,6 +9,7 @@ const col = k => TEAM_COLS[(+k || 0) % TEAM_COLS.length];
 const tn = k => (S.teams && S.teams[k] && S.teams[k].name) || "team " + (+k + 1);
 const rm = () => typeof reduceMotion === "function" && reduceMotion();
 const ps = u => window.Pics ? Pics.src(u) : /^pic:/.test(u || "") ? "" : (u || "");
+const pic = it => ps(it.img) ? '<img class="qboxpic" alt="" src="' + e(ps(it.img)) + '" onerror="this.remove()">' : '';
 const isNum = v => v != null && v !== "" && isFinite(+v);
 const OUT = "cubic-bezier(.2,.8,.2,1)", SPR = "cubic-bezier(.3,1.3,.5,1)";
 let sig = "", raf = 0, geo = null, img = null, imgSrc = "", gen = 0, still = false;
@@ -133,20 +134,20 @@ function askHTML(q, r, it, R) {
   if (PAPER(t)) {
     const prev = !rev && t === "paper" && q.i > 0 && r.items[q.i - 1] ? r.items[q.i - 1].q : "";
     if (t === "tune") return '<div class="qcenter"><div class="tvbox"><p class="qkick">song ' + (q.i + 1) + ' of ' + n + pips(n, q.i) + '</p><div class="qeq' + (rm() ? ' still' : '') + '">' + Array.from({ length: 9 }, (_, i) => '<i style="--d:' + (.5 + (i * 37 % 9) / 12).toFixed(2) + 's"></i>').join("") + '</div><p class="qrules">write the song and the artist on your sheet.</p></div></div>';
-    return '<div class="qcenter"><div class="tvbox"><p class="qkick">question ' + (q.i + 1) + ' of ' + n + pips(n, q.i) + '</p><h1 class="qq big' + qsize(it.q) + '">' + e(it.q) + '</h1><p class="qsub">write your answer on your team\'s sheet.</p></div>' + (prev ? '<p class="tvprev">previous: ' + e(prev) + '</p>' : '') + '</div>';
+    return '<div class="qcenter"><div class="tvbox"><p class="qkick">question ' + (q.i + 1) + ' of ' + n + pips(n, q.i) + '</p>' + pic(it) + '<h1 class="qq big' + qsize(it.q) + '">' + e(it.q) + '</h1><p class="qsub">write your answer on your team\'s sheet.</p></div>' + (prev ? '<p class="tvprev">previous: ' + e(prev) + '</p>' : '') + '</div>';
   }
   const sub = txt => '<p class="qsub">' + e(wait(q, txt)) + '</p>';
   const rvq = rev ? " rv" : "";
   if (t === "price") return '<div class="qpricewrap">' + (ps(it.img) ? '<div class="qpimg"><img alt="" src="' + e(ps(it.img)) + '" onerror="this.parentNode.style.display=\'none\'"></div>' : '') + '<div class="qpinfo"><div class="tvbox"><p class="qkick">how much?</p><h1 class="qq' + rvq + '">' + e(it.q) + '</h1>' + (rev ? '' : sub("enter a price on the captain's phone. go over and you're bust.")) + '</div>' + (rev ? '<div id="qpr"></div>' : '') + '</div></div>' + chips();
-  if (t === "closest") return '<div class="qpricewrap"><div class="qpinfo"><div class="tvbox"><p class="qkick">closest wins</p><h1 class="qq' + rvq + '">' + e(it.q) + '</h1>' + (rev ? '' : sub("enter a number on the captain's phone" + (it.u ? " (in " + e(it.u) + ")" : "") + ". closest wins.")) + '</div>' + (rev ? '<div id="qpr"></div>' : '') + '</div></div>' + chips();
+  if (t === "closest") return '<div class="qpricewrap">' + (ps(it.img) ? '<div class="qpimg"><img alt="" src="' + e(ps(it.img)) + '" onerror="this.parentNode.style.display=\'none\'"></div>' : '') + '<div class="qpinfo"><div class="tvbox"><p class="qkick">closest wins</p><h1 class="qq' + rvq + '">' + e(it.q) + '</h1>' + (rev ? '' : sub("enter a number on the captain's phone" + (it.u ? " (in " + e(it.u) + ")" : "") + ". closest wins.")) + '</div>' + (rev ? '<div id="qpr"></div>' : '') + '</div></div>' + chips();
   if (t === "elf") return '<div class="qcenter qelfq"><div class="tvbox"><div class="qelfbig">' + ELF_SVG + '</div><h1 class="qq' + rvq + '">how many times did you <em>spot the elf</em>?</h1>' + (rev ? '' : sub("enter your count on the captain's phone.")) + '</div>' + (rev ? '<div id="qelfr"></div>' : '') + '</div>' + chips();
   if (t === "first") {
     const w = firstWinner(it, R);
     return '<div class="qcenter qfirst"><div class="tvbox"><p class="qkick">which came first?</p></div><div class="qab">' + [[it.a, it.ya], [it.b, it.yb]].map((x, i) => '<div class="qabcol"><div class="qabc' + (rev && w >= 0 ? (i === w ? ' win' : ' lose') : '') + '"><b>' + "AB"[i] + '</b><span>' + e(x[0]) + '</span><em>' + (rev ? e(x[1]) : '') + '</em></div><div class="qvotes" data-i="' + i + '"></div></div>').join('<i class="qor">or</i>') + '</div>' + (rev ? '' : '<div class="tvbox"><p class="qsub">' + e(wait(q, "tap A or B on the captain's phone.")) + '</p></div>') + '</div>' + chips();
   }
   if (t === "map") return '<div class="tvbox"><h1 class="qq' + rvq + '"><span>where is</span> ' + e(it.q) + '?</h1></div><div class="qmapwrap"><div class="qmap" id="qmap"></div><div class="qrank" id="qrank"></div></div>' + chips();
-  if (t === "unique") return '<div class="tvbox"><p class="qkick">be unique</p><h1 class="qq big' + (rev ? " rv" : "") + qsize(it.q) + '">' + e(it.q) + '</h1>' + (rev ? '' : sub("type an answer no other team will think of, on the captain's phone")) + '</div>' + (rev ? '<div class="qcards" id="qcards"></div>' : '') + chips();
-  if (t === "bluff") return '<div class="tvbox"><p class="qkick">' + (st === "ask" ? 'write a believable fake' : st === "vote" ? 'which one is real?' : 'the real answer was...') + '</p><h1 class="qq fact' + rvq + '">' + blankify(it.q) + '</h1>' + (st === "ask" || st === "closed" && !R.options ? sub("write a believable fake answer on the captain's phone") : '') + '</div>' + (st === "ask" ? '' : '<div class="qopts" id="qopts"></div>') + chips();
+  if (t === "unique") return '<div class="tvbox"><p class="qkick">be unique</p>' + (rev ? '' : pic(it)) + '<h1 class="qq big' + (rev ? " rv" : "") + qsize(it.q) + '">' + e(it.q) + '</h1>' + (rev ? '' : sub("type an answer no other team will think of, on the captain's phone")) + '</div>' + (rev ? '<div class="qcards" id="qcards"></div>' : '') + chips();
+  if (t === "bluff") return '<div class="tvbox"><p class="qkick">' + (st === "ask" ? 'write a believable fake' : st === "vote" ? 'which one is real?' : 'the real answer was...') + '</p>' + (st === "ask" ? pic(it) : '') + '<h1 class="qq fact' + rvq + '">' + blankify(it.q) + '</h1>' + (st === "ask" || st === "closed" && !R.options ? sub("write a believable fake answer on the captain's phone") : '') + '</div>' + (st === "ask" ? '' : '<div class="qopts" id="qopts"></div>') + chips();
   if (t === "clue") return clueHTML(q, r, it, R);
   if (t === "pixel") return '<div class="qpixwrap"><canvas id="qpix"></canvas>' + (rev ? '<div class="qanswer over" id="qans"></div>' : '<div class="qworth" id="qworth"></div>') + '</div>';
   return '';

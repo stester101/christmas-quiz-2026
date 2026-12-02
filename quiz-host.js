@@ -23,7 +23,7 @@ export const TYPES = {
   paper: {
     title: "general knowledge", how: "pen and paper", unit: "questions", dur: 30, perItem: 40,
     rules: "write your answers on your team's sheet. answers are revealed at the end of the round.",
-    fields: [{ k: "q", label: "question", wide: 1 }, { k: "a", label: "answer" }, { k: "note", label: "host note (only you see it)" }],
+    fields: [{ k: "q", label: "question", wide: 1 }, { k: "a", label: "answer" }, { k: "note", label: "host note (only you see it)" }, { k: "img", label: "picture on the tv (optional): upload one or paste a link", kind: "url", wide: 1 }],
     help: "question | answer | host note (optional)", example: "What is the capital of Australia? | Canberra",
     parse(c) { return c[0] && c[1] ? { q: c[0], a: c[1], note: c[2] || "" } : null; }
   },
@@ -37,7 +37,7 @@ export const TYPES = {
   unique: {
     title: "be unique", how: "phones · type an answer", unit: "prompts", dur: 30, perItem: 50,
     rules: "type an answer no other team will think of. unique answers score 2.",
-    fields: [{ k: "q", label: "prompt", wide: 1 }],
+    fields: [{ k: "q", label: "prompt", wide: 1 }, { k: "img", label: "picture on the tv (optional): upload one or paste a link", kind: "url", wide: 1 }],
     help: "one prompt per line", example: "Name a planet",
     parse(c) { return c[0] ? { q: c[0] } : null; }
   },
@@ -65,14 +65,14 @@ export const TYPES = {
   closest: {
     title: "closest wins", how: "phones · enter a number", unit: "questions", dur: 30, perItem: 50,
     rules: "nobody knows these, so just guess. closest gets 3, then 2, then 1. spot on gets 2 extra.",
-    fields: [{ k: "q", label: "question", wide: 1 }, { k: "a", label: "answer", kind: "num" }, { k: "u", label: "unit (optional, e.g. miles)" }],
+    fields: [{ k: "q", label: "question", wide: 1 }, { k: "a", label: "answer", kind: "num" }, { k: "u", label: "unit (optional, e.g. miles)" }, { k: "img", label: "picture on the tv (optional): upload one or paste a link", kind: "url", wide: 1 }],
     help: "question | answer | unit (optional)", example: "How many of these are there? | 100 | steps",
     parse(c) { const a = num(c[1]); return c[0] && a != null ? { q: c[0], a, u: c[2] || "" } : null; }
   },
   bluff: {
     title: "bluffage", how: "phones · write a fake, then vote", unit: "facts", dur: 60, perItem: 110,
     rules: "write a believable fake answer, then spot the real one. 2 for finding it, 1 for every team you fool (up to 3).",
-    fields: [{ k: "q", label: "fact (use ____ for the blank)", wide: 1 }, { k: "a", label: "real answer" }],
+    fields: [{ k: "q", label: "fact (use ____ for the blank)", wide: 1 }, { k: "a", label: "real answer" }, { k: "img", label: "picture on the tv (optional): upload one or paste a link", kind: "url", wide: 1 }],
     help: "fact with ____ for the blank | the real answer", example: "A group of owls is called a ____ | parliament",
     parse(c) { return c[0] && c[1] && c[0].includes("_") ? { q: c[0].replace(/_{2,}/, "____"), a: c[1] } : null; }
   },
@@ -97,6 +97,16 @@ export const TYPES = {
     parse() { return null; }
   }
 };
+// one pasted or loaded line -> item. a picture link or upload can sit in any cell for the rounds that take an optional picture
+export const PICQ = ["paper", "unique", "closest", "bluff"];
+const ISPIC = v => /^(https:\/\/|pic:)/.test(v || "");
+export function parseItem(type, c) {
+  const T = TYPES[type]; if (!T) return null;
+  let img = "";
+  if (PICQ.includes(type)) { const k = c.findIndex(ISPIC); if (k >= 0) { img = c[k]; c = c.filter((x, j) => j !== k); } }
+  const it = T.parse(c); if (it && PICQ.includes(type)) it.img = img;
+  return it;
+}
 /* ---------- points: balanced defaults, each round can change its own in the builder ---------- */
 export const SCORE = {
   paper: { each: 2 }, tune: { each: 1 }, unique: { each: 2 }, first: { each: 1 },
@@ -119,7 +129,8 @@ export function rulesText(r) {
     case "first": return "two things: tap the one that came first. " + pl(s.each) + " for every right answer.";
     case "map": return "drop a pin. closest pin gets " + placesText(p) + ".";
     case "price": return "guess the price. closest without going over wins " + placesText(p) + ". go over and you're bust" + (s.rescue ? " (if everyone goes over, the closest still gets 1)" : "") + ".";
-    case "closest": return "nobody knows these, so just guess. closest gets " + placesText(p) + "." + (s.bonus ? " spot on gets " + s.bonus + " extra." : "");
+    case "closest": if (r.tb) return "tie-breaker for " + r.tb.map(k => tname(k)).join(" and ") + ". closest answer wins the night.";
+      return "nobody knows these, so just guess. closest gets " + placesText(p) + "." + (s.bonus ? " spot on gets " + s.bonus + " extra." : "");
     case "elf": return "an elf has been hiding on the TV all night. how many times did you spot it? closest gets " + placesText(p) + ".";
     case "bluff": return "write a believable fake answer, then spot the real one. " + s.find + " for finding it, " + s.fool + " for every team you fool (up to " + s.fool * s.cap + ").";
     case "clue": { const l = ladderOf(r); return "the clues get easier. buzz early for more points: " + l[0] + " down to " + l[l.length - 1] + ". wrong answers lock you out."; }
@@ -166,7 +177,7 @@ const key = () => Q().r + ":" + Q().i;
 const res = () => Q().results[key()];
 const teamsN = () => (S.teams || []).length;
 const tname = k => (S.teams && S.teams[k] && S.teams[k].name) || "team " + (+k + 1);
-const P2 = () => window.Phones || { setPrompt() {}, closePrompt() {}, patchPrompt() {}, lockTeam() {}, clearBuzz() {}, sendBack() {} };
+const P2 = () => window.Phones || { setPrompt() {}, closePrompt() {}, patchPrompt() {}, lockTeam() {}, clearBuzz() {}, sendBack() {}, hostAnswer() {} };
 const liveAns = () => (S.live && S.live.answers) || {};
 const ansText = a => a && typeof a.v === "string" ? a.v.trim().replace(/\s+/g, " ") : null;
 const phonesDown = () => !!Q().phonesDown;
@@ -218,6 +229,62 @@ function maybeElf() {
   if (!E.on || E.shown >= E.target) return;
   let left = 0; q.rounds.forEach((x, k) => { if (x.type === "elf") return; if (k > q.r) left += items(x).length; else if (k === q.r) left += Math.max(0, items(x).length - q.i); });
   if (Math.random() < (E.target - E.shown) / Math.max(1, left)) { E.shown++; E.now = { id: Date.now(), spot: Math.floor(Math.random() * 8), at: Date.now() + 5000 + Math.floor(Math.random() * 4000) }; }
+}
+
+/* ---------- break: a countdown over the tv at any moment. timers pause and pick up where they were ---------- */
+function setBreak(on, mins) {
+  const q = Q(), now = Date.now();
+  if (on) { elfOff(); q.brk = { on: true, start: now, until: now + (mins || 10) * 60000 }; P2().patchPrompt({ brk: q.brk.until }); }
+  else if (q.brk && q.brk.on) {
+    const gap = now - q.brk.start;
+    if (q.stage === "ask" || q.stage === "vote") { q.t0 += gap; if (q.pause) q.pause += gap; }
+    if (q.started) q.started += gap;
+    q.brk = null; P2().patchPrompt({ brk: null });
+  }
+  save(); renderHost();
+}
+function addBreak(mins) { const q = Q(); if (!q.brk || !q.brk.on) return; q.brk.until = Math.max(Date.now(), q.brk.until) + mins * 60000; P2().patchPrompt({ brk: q.brk.until }); save(); renderHost(); }
+/* ---------- practice question: no points, just proves every phone works ---------- */
+function setPractice(on) {
+  const q = Q();
+  if (on) {
+    if (S.phase === "quiz" && ["ask", "closed", "vote", "mark", "score"].includes(q.stage)) return;
+    q.prac = { on: true, id: Date.now() };
+    P2().setPrompt("choice", { round: "practice", title: "practice: tap one", sub: "no points. this just checks your phone works.", options: ["mince pies", "christmas pudding"], big: true });
+  } else if (q.prac) {
+    q.prac = null;
+    if (S.phase === "quiz" && q.stage === "intro" && round()) return startRound(q.r);
+    P2().setPrompt("idle", { rules: "practice over. watch the TV." });
+  }
+  save(); renderHost();
+}
+/* ---------- tie-breaker: level at the top after the last round -> one closest-wins question just for them ---------- */
+const DEF_TIE = { q: "How many minutes are there in the whole of December?", a: 44640, u: "minutes" };
+const tieQ = () => Q().tieq || DEF_TIE;
+function tiedTop() {
+  const n = teamsN(), s = Q().scores; if (n < 2) return [];
+  const all = Array.from({ length: n }, (_, k) => s[k] || 0), top = Math.max(...all), ks = all.map((v, k) => v === top ? k : -1).filter(k => k >= 0);
+  return ks.length > 1 ? ks : [];
+}
+function runTie() {
+  const q = Q(), t = tieQ(), ks = tiedTop(), a = num(t.a); if (!ks.length || !String(t.q || "").trim() || a == null) return false;
+  q.rounds.push({ type: "closest", title: "tie-breaker", dur: 30, tb: ks, items: [{ q: String(t.q).trim(), a, u: t.u || "" }], score: { places: "1", bonus: 0 } });
+  q.tieq = { q: "", a: "", u: "" }; // a second tie-breaker needs a new question
+  startRound(q.rounds.length - 1); return true;
+}
+const tieFields = () => { const t = tieQ(); return '<div class="tief"><label class="bf wide"><span>tie-breaker question</span><input data-tie="q" value="' + esc3(t.q) + '" placeholder="a number nobody will know exactly"></label><label class="bf"><span>answer (a number)</span><input data-tie="a" type="number" step="any" value="' + esc3(t.a) + '"></label><label class="bf"><span>unit (optional)</span><input data-tie="u" value="' + esc3(t.u) + '"></label></div>'; };
+/* ---------- the final results as a spreadsheet file ---------- */
+function resultsCSV() {
+  const q = Q(), T = S.teams || [], cell = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const per = q.rounds.map((r, k) => { const p = {}; Object.entries(q.results).forEach(([id, R]) => { if (+id.split(":")[0] === k && R.scored) Object.entries(R.pts || {}).forEach(([t, v]) => { p[t] = (p[t] || 0) + (+v || 0); }); }); return p; });
+  const order = T.map((t, k) => k).sort((a, b) => (q.scores[b] || 0) - (q.scores[a] || 0));
+  const rows = [["place", "team"].concat(q.rounds.map((r, k) => (k + 1) + ". " + r.title), ["adjusted by hand", "total"])];
+  let place = 0;
+  order.forEach((k, i) => { const tot = q.scores[k] || 0; if (i === 0 || tot !== (q.scores[order[i - 1]] || 0)) place = i + 1; const each = per.map(p => p[k] || 0); rows.push([place, tname(k)].concat(each, [tot - each.reduce((s, v) => s + v, 0), tot])); });
+  return rows.map(r => r.map(cell).join(",")).join(String.fromCharCode(13, 10));
+}
+function saveResults() {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([String.fromCharCode(0xFEFF) + resultsCSV()], { type: "text/csv" })); a.download = "quiz-results.csv"; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 
 /* ---------- stages ---------- */
@@ -313,7 +380,7 @@ function closeAsk() {
   } else if (NUMQ(r.type)) {
     P2().closePrompt(); q.stage = "closed";
     const truth = r.type === "elf" ? q.elf.shown : r.type === "closest" ? +it.a : it.price, ans = {};
-    Object.entries(liveAns()).forEach(([k, a]) => { const v = num(a && a.v); if (v != null) ans[k] = v; });
+    Object.entries(liveAns()).forEach(([k, a]) => { if (r.tb && !r.tb.includes(+k)) return; const v = num(a && a.v); if (v != null) ans[k] = v; });
     const ok = Object.keys(ans).filter(k => r.type !== "price" || ans[k] <= truth);
     const dist = k => Math.abs(truth - ans[k]), order = ok.sort((a, b) => dist(a) - dist(b)), s = sc(r);
     R.pts = ranked(order, dist, placesOf(s.places));
@@ -427,6 +494,7 @@ setInterval(() => { const el = document.getElementById("elfwarn"); if (!el) retu
 setInterval(() => {
   if (view !== "host") return;
   const q = Q(), r = round(); if (!r || !(q.stage === "ask" || q.stage === "vote")) return;
+  if (q.brk && q.brk.on) return;
   if (BUZZ(r.type) && q.stage === "ask") {
     const b = firstBuzz();
     if (b != null && !q.pause) { q.pause = Date.now(); save(); renderHost(); }
@@ -448,7 +516,16 @@ let liveSig = "";
 function liveList(q, r) {
   const box = document.getElementById("qlive"); if (!box) return;
   const it = item(), R = res(), A = liveAns();
-  const sig = q.stage + JSON.stringify(A); if (sig === liveSig && box.childElementCount) return; liveSig = sig;
+  const pr = (S.live && S.live.prompt) || {}, kind = pr.kind, open = !!pr.open;
+  const sig = q.stage + kind + open + teamsN() + JSON.stringify(A); if (sig === liveSig && box.childElementCount) return; liveSig = sig;
+  const keep = {}; box.querySelectorAll("input[data-ty]").forEach(i => { if (i.value) keep[i.dataset.ty] = i.value; });
+  const foc = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.ty : null;
+  const entry = k => {
+    if (!open) return '<span class="sub">no answer</span>';
+    if (kind === "choice") { const n = q.stage === "vote" && R && R.options ? R.options.length : 2; return '<span class="tyrow"><span class="sub">no phone? tap for them</span>' + Array.from({ length: n }, (_, i) => '<button class="btn sm" data-q="tyc" data-k="' + k + '" data-v="' + String.fromCharCode(65 + i) + '">' + String.fromCharCode(65 + i) + '</button>').join("") + '</span>'; }
+    if (kind === "text" || kind === "number") return '<span class="tyrow"><input data-ty="' + k + '"' + (kind === "number" ? ' type="number" step="any" inputmode="decimal"' : ' maxlength="40"') + ' placeholder="no phone? type their answer" aria-label="answer for ' + esc3(tname(k)) + '"><button class="btn sm" data-q="ty" data-k="' + k + '">enter</button></span>';
+    return '<span class="sub">no pin yet</span>';
+  };
   const show = a => {
     const v = a && a.v; if (v == null) return "";
     if (typeof v === "object" && "lat" in v) return Math.round(miles(v, it)).toLocaleString() + " mi away";
@@ -459,8 +536,10 @@ function liveList(q, r) {
     const t = String(v), clash = r.type === "bluff" && norm(t) === norm(it.a);
     return "“" + t + "”" + (clash ? " · that's the real answer!" : "");
   };
-  const ks = Object.keys(A);
-  box.innerHTML = ks.length ? ks.map(k => '<div class="pitem"><b>' + esc3(tname(k)) + '</b><span>' + esc3(show(A[k])) + '</span><span class="grow"></span><button class="btn sm" data-q="back" data-k="' + k + '">send back</button></div>').join("") : '<p class="sub">answers appear here as they come in.</p>';
+  const ks = (S.teams || []).map((t, k) => String(k));
+  box.innerHTML = ks.length ? ks.map(k => '<div class="pitem"><b>' + esc3(tname(k)) + '</b>' + (A[k] ? '<span>' + esc3(show(A[k])) + (A[k].host ? ' · entered by you' : '') + '</span><span class="grow"></span><button class="btn sm" data-q="back" data-k="' + k + '">send back</button>' : '<span class="grow"></span>' + entry(k)) + '</div>').join("") : '<p class="sub">answers appear here as they come in.</p>';
+  Object.entries(keep).forEach(([k, v]) => { const i = box.querySelector('input[data-ty="' + k + '"]'); if (i) i.value = v; });
+  if (foc != null) { const i = box.querySelector('input[data-ty="' + foc + '"]'); if (i) i.focus(); }
 }
 
 /* ---------- run show screen ---------- */
@@ -478,6 +557,8 @@ function sheetHTML(q) {
     h += '</li>';
   });
   return h + '</ol><label class="switch" title="flip every phone round to pen and paper"><input type="checkbox" id="qdown"' + (q.phonesDown ? ' checked' : '') + '><i></i>phones down: run phone rounds on paper</label>' +
+    '<details class="tieset"><summary>tie-breaker question</summary><p class="sub">only used if teams finish level at the top. you get a button for it after the last round.</p>' + tieFields() + '</details>' +
+    '<div class="row"><button class="btn sm" data-q="results">save the results (spreadsheet)</button></div>' +
     '<div class="row"><button class="btn sm warn" data-q="zero">reset all scores</button><button class="btn sm warn" data-q="fresh" title="after a rehearsal: clears scores, answers, the elf count and the show clock. your rounds and questions stay.">reset the show</button></div>';
 }
 function html() {
@@ -490,6 +571,9 @@ function nowHTML(q, r) {
   const it = item(), R = res(), n = items(r).length;
   let h = '<div class="qnow">' + (S.phase !== "quiz" ? '<div class="banner info">the tv is not showing the quiz yet.<button class="btn sm main" data-q="tvquiz">put the quiz on the tv</button></div>' : '') +
     '<div class="nowhead"><div><p class="sub">round ' + (q.r + 1) + ' of ' + q.rounds.length + ' · ' + TYPES[r.type].how + '</p><h2>' + esc3(r.title) + '</h2></div><span class="grow"></span><span class="stagepill s-' + q.stage + '">' + (q.review ? 'looking back' : STAGE[q.stage] || q.stage) + '</span><span class="chip big">' + (q.i >= 0 ? Math.min(q.i + 1, n) + ' of ' + n : 'not started') + '</span></div>';
+  if (q.brk && q.brk.on) h += '<div class="banner info">a break is on the tv. timers are paused.<button class="btn sm main" data-x="brkend">end the break</button></div>';
+  if (q.prac && q.prac.on) h += '<div class="banner info">the practice question is on the tv and the phones.<button class="btn sm main" data-x="pracend">end practice</button></div>';
+  if (q.stage === "done" && q.r === q.rounds.length - 1 && tiedTop().length) { const ks = tiedTop(); h += '<div class="tiebox"><b>' + ks.map(k => esc3(tname(k))).join(" and ") + ' are level on ' + (q.scores[ks[0]] || 0) + '.</b><span class="sub">run one closest-wins question just for them. the winner gets 1 point. everyone else can play along but cannot score.</span>' + tieFields() + '<div class="row"><button class="btn main" data-q="tie">run the tie-breaker →</button><span class="sub" id="tiemsg"></span></div></div>'; }
   if (q.review) h += '<p class="sub">this one is already scored. the tv shows its answer again. nothing changes unless you ask it again.</p>';
   if (q.stage === "intro") h += '<p class="sub">the tv shows the round title and rules. start when everyone is ready.' + (r.type === "elf" ? ' the elf has appeared <b>' + q.elf.shown + '</b> times.' : '') + '</p>';
   if (q.stage === "done") h += '<p class="sub">round finished. the tv shows the scores.</p>';
@@ -564,8 +648,12 @@ document.addEventListener("click", e => {
   else if (a === "tvquiz") { ensureTv(); save(); renderHost(); }
   else if (a === "restart") { if (b.dataset.arm) startRound(q.r); else { b.dataset.arm = 1; b.textContent = "tap again (keeps scores)"; } }
   else if (a === "zero") { if (b.dataset.arm) { q.scores = {}; q.log = []; Object.values(q.results).forEach(x => x.scored = false); save(); renderHost(); } else { b.dataset.arm = 1; b.textContent = "tap again to reset"; } }
-  else if (a === "fresh") { if (b.dataset.arm) { leave(); Object.assign(q, { scores: {}, log: [], results: {}, seen: {}, started: 0, r: 0, i: -1, stage: "intro", mi: -1, review: false, locked: [], pause: 0 }); q.elf.shown = 0; q.elf.now = null; P2().setPrompt("idle"); save(); renderHost(); } else { b.dataset.arm = 1; b.textContent = "tap again: clears scores, answers, elf, clock"; } }
+  else if (a === "fresh") { if (b.dataset.arm) { leave(); q.rounds = q.rounds.filter(x => !x.tb); Object.assign(q, { scores: {}, log: [], results: {}, seen: {}, started: 0, r: 0, i: -1, stage: "intro", mi: -1, review: false, locked: [], pause: 0, brk: null, prac: null }); q.elf.shown = 0; q.elf.now = null; P2().setPrompt("idle"); save(); renderHost(); } else { b.dataset.arm = 1; b.textContent = "tap again: clears scores, answers, elf, clock"; } }
   else if (a === "undo") undo();
+  else if (a === "tie") { if (!runTie()) { const m = document.getElementById("tiemsg"); if (m) m.textContent = "type a question and a number answer first."; } }
+  else if (a === "results") saveResults();
+  else if (a === "ty") { const i = document.querySelector('#qlive input[data-ty="' + b.dataset.k + '"]'), raw = i ? i.value.trim() : "", pk = ((S.live || {}).prompt || {}).kind, v = pk === "number" ? num(raw) : raw; if (v != null && v !== "") { i.value = ""; P2().hostAnswer(+b.dataset.k, v); liveSig = ""; } }
+  else if (a === "tyc") { P2().hostAnswer(+b.dataset.k, b.dataset.v); liveSig = ""; }
   else if (a === "adj") { addPts("adjusted by hand", { [b.dataset.k]: +b.dataset.d }); save(); renderHost(); }
   else if (a === "back") { P2().sendBack(+b.dataset.k); liveSig = ""; }
   else if (a === "right") judge(true);
@@ -581,9 +669,11 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("change", e => {
   if (e.target.id === "qdown") { Q().phonesDown = e.target.checked; save(); renderHost(); }
+  if (e.target.dataset.tie && view === "host") { const q = Q(); q.tieq = Object.assign({}, tieQ()); q.tieq[e.target.dataset.tie] = e.target.value; save(); document.querySelectorAll('[data-tie="' + e.target.dataset.tie + '"]').forEach(i => { if (i !== e.target) i.value = e.target.value; }); }
 });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.ty != null) { const b = document.querySelector('#qlive [data-q="ty"][data-k="' + e.target.dataset.ty + '"]'); if (b) b.click(); } });
 window.QuizHost = {
-  html, clock, Q, elfNote, current: () => ({ r: round(), it: item(), stage: Q().stage }),
+  html, clock, Q, elfNote, setBreak, addBreak, setPractice, tiedTop, resultsCSV, current: () => ({ r: round(), it: item(), stage: Q().stage }),
   startRound, goto, back, key(e) { if (e.key === " " || e.key === "ArrowRight") { e.preventDefault(); primary(); } else if (e.key === "ArrowLeft") { e.preventDefault(); back(); } }
 };
 if (view === "host") { Q(); renderHost(); }

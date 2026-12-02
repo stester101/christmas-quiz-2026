@@ -261,3 +261,23 @@
 /* pin the map: while pins are still coming in, the question sits on the map so the map can be bigger */
 .q-map.s-ask>.tvbox,.q-map.s-closed>.tvbox{height:0;min-height:0;padding:0;border:0;background:none;box-shadow:none;overflow:visible;position:relative;z-index:3}
 .q-map.s-ask>.tvbox>*,.q-map.s-closed>.tvbox>*{display:inline-block;margin:clamp(10px,1.2vw,22px);padding:.25em .6em;border-radius:.5em .15em .5em .5em;background:rgba(20,24,22,.88);border:1px solid var(--line)}
+
+/* a picture inside a question box (general knowledge, be unique, bluffage) and beside closest wins */
+.qboxpic{max-height:32vh;max-width:100%;align-self:flex-start;border-radius:16px 4px 16px 16px;object-fit:contain;background:#fff}
+.q-closest .qpricewrap:has(.qpimg){justify-content:center;gap:clamp(16px,2.4vw,48px)}
+.q-closest .qpricewrap:has(.qpimg) .qpinfo{max-width:60%}
+.q-closest.s-ask .qpricewrap:has(.qpimg) .qq,.q-closest.s-closed .qpricewrap:has(.qpimg) .qq{font-size:clamp(30px,3.6vw,72px)}
+/* break and practice: a full-screen layer over whatever the tv was showing */
+.tvover{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(16px,3vh,40px);padding:4vw;background:rgba(14,18,16,.96);color:#F3F3F1;text-align:center}
+.tvo-box{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1vh,14px)}
+.tvo-k{margin:0;font-family:var(--mono);text-transform:uppercase;letter-spacing:.14em;color:#D4FF52;font-size:clamp(16px,1.8vw,34px)}
+.tvo-t{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(90px,17vw,340px);line-height:.95;font-variant-numeric:tabular-nums}
+.tvo-h{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(40px,6vw,120px);line-height:1.05;max-width:18ch}
+.tvo-s{margin:0;color:#B9BDB6;font-size:clamp(20px,2.4vw,46px)}
+.tvo-sc{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(8px,1vw,18px);max-width:92vw}
+.tvo-sc li{display:flex;align-items:center;gap:.5em;padding:.45em .9em;border-radius:999px;background:rgba(243,243,241,.08);font-size:clamp(18px,2vw,40px)}
+.tvo-sc li i,.tvo-chips span i{width:.7em;height:.7em;border-radius:50%;background:var(--c);flex:none}
+.tvo-sc li b{font-variant-numeric:tabular-nums;color:#D4FF52}
+.tvo-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(8px,1vw,18px);max-width:92vw}
+.tvo-chips span{display:flex;align-items:center;gap:.5em;padding:.5em 1em;border-radius:999px;border:2px solid rgba(243,243,241,.2);font-size:clamp(20px,2.2vw,44px);opacity:.55}
+.tvo-chips span.on{opacity:1;border-color:var(--c);background:rgba(243,243,241,.08)}

@@ -65,6 +65,7 @@ window.save = function () {
 
 function setPrompt(kind, extra) {
   const p = Object.assign({ id: Date.now(), kind, open: kind !== "idle", locked: [] }, extra || {});
+  const bk = S.quiz && S.quiz.brk; if (bk && bk.on) p.brk = bk.until;
   live().prompt = p;
   if (code) set(R(code, "prompt"), p).catch(e => { err = "couldn't send to phones: " + (e.code || e); renderPhones(); });
   commit(); botsFor(p);
@@ -126,7 +127,14 @@ function sendBack(team) {
   delete (snap.answers[String(p.id)] || {})[team];
   commit();
 }
-window.Phones = { setPrompt, closePrompt, patchPrompt, lockTeam, clearBuzz, sendBack };
+// the host enters an answer for a team whose phone has died. it is stored exactly like a phone's answer
+function hostAnswer(team, v) {
+  const p = live().prompt; if (!p || !p.open || p.kind === "idle") return;
+  const pid = String(p.id); (snap.answers[pid] = snap.answers[pid] || {})[team] = { v, t: Date.now(), host: true };
+  if (code) set(R(code, "answers/" + p.id + "/" + team), { v, t: serverTimestamp(), host: true }).catch(() => {});
+  commit();
+}
+window.Phones = { setPrompt, closePrompt, patchPrompt, lockTeam, clearBuzz, sendBack, hostAnswer };
 
 /* ---------- host panel ---------- */
 const esc2 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

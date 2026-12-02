@@ -62,6 +62,7 @@ const BUZZish = r => r.type === "clue" || r.type === "pixel";
 // countdown ticks for the last 5 seconds
 setInterval(() => {
   if (!isTv() || S.phase !== "quiz") return;
+  if (S.quiz && S.quiz.brk && S.quiz.brk.on) return;
   const q = S.quiz || {}, r = (q.rounds || [])[q.r]; if (!r || !(q.stage === "ask" || q.stage === "vote")) return;
   if (r.type === "paper" || r.type === "tune" || r.type === "clue" || r.type === "pixel") return;
   const dur = (q.stage === "vote" ? 30 : r.dur) * 1000; if (!dur) return;

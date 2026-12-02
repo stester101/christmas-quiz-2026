@@ -5,6 +5,7 @@ let last = "";
 
 function tvText() {
   const L = S.live || {};
+  if (window.Extras && Extras.text()) return Extras.text();
   if (L.showJoin) return "join screen (QR code) over the top";
   if (S.phase === "register") return "welcome board: " + here().length + " checked in";
   if (S.phase === "captains") return "captains";
@@ -54,6 +55,7 @@ function html() {
     if (q.log && q.log.length) { const l = q.log[q.log.length - 1]; h += '<div class="rlast"><span class="sub">last: ' + e7(l.label) + ' (' + Object.entries(l.pts).map(([k, p]) => e7((teams[k] || {}).name || "team") + ' ' + (p > 0 ? '+' : '') + p).join(", ") + ')</span><button class="btn sm" data-q="undo">undo</button></div>'; }
   }
   h += '</section>';
+  if (window.Extras) h += Extras.railHTML();
 
   if (room && window.joinURL && window.qrImg && (!teams.length || nOn < teams.length)) {
     const url = joinURL(room);

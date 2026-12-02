@@ -1,6 +1,6 @@
 // quiz builder: create, reorder and edit rounds and their questions inside the host.
 // edits save straight away (this browser + your private library when signed in).
-import { TYPES, Q, estMin, SCORE, sc, rulesText, maxPts, ladderOf } from "./quiz-host.js";
+import { TYPES, Q, estMin, SCORE, sc, rulesText, maxPts, ladderOf, parseItem } from "./quiz-host.js";
 
 const e5 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let sel = 0, saveT = 0;
@@ -63,7 +63,7 @@ function field(f, it, i) {
       (v ? '<button class="btn sm" data-b="picdel" data-i="' + i + '" data-k="' + f.k + '">remove</button>' : '') + '</div>' +
       (src ? '<img class="bthumb" alt="" src="' + e5(src) + '">' : '') +
       (up ? '<span class="sub">' + (st === "missing" ? 'this uploaded picture is not on this device' + (Pics.signedIn() ? '. upload it again.' : '. sign in with Google to fetch it, or upload it again.') : st === "loading" ? 'loading the picture…' : Pics.signedIn() ? 'uploaded. saved to your Google account, so it works on your other devices too.' : 'uploaded. saved on this device only: sign in with Google (top right) to use it on another device.') + '</span>' : '') +
-      '<span class="sub" id="bpicmsg-' + i + '"></span></div>';
+      '<span class="sub" id="bpicmsg-' + i + '">' + (v ? '' : 'or paste a copied picture here, or drag one in.') + '</span></div>';
   }
   return '<label class="' + cls + '"><span>' + f.label + '</span><input data-i="' + i + '" data-k="' + f.k + '"' + (f.kind === "num" ? ' type="number" step="any"' : '') + ' value="' + e5(v == null ? "" : v) + '">' + extra + '</label>';
 }
@@ -119,10 +119,31 @@ document.addEventListener("change", e => {
   }
   if (t.dataset.k === "img") renderHost();
 });
+// pictures: paste one from the clipboard into a picture box, or drop a file (or a picture from a web page) on it
+function picInto(box, file) {
+  const inp = box.querySelector("input[data-pic]"); if (!inp || !window.Pics) return;
+  const i = +inp.dataset.pic, k = inp.dataset.k, r = rounds()[sel], m = document.getElementById("bpicmsg-" + i); if (m) m.textContent = "adding the picture…";
+  Pics.add(file).then(id => { if (r && r.items[i]) r.items[i][k] = id; rerender(); }).catch(err => { if (m) m.textContent = err.message || "that picture could not be added"; });
+}
+const picFile = dt => dt ? Array.from(dt.files || []).find(f => /^image\//.test(f.type)) : null;
+document.addEventListener("paste", e => {
+  if (view !== "host" || hostTab !== "builder") return;
+  const box = e.target.closest && e.target.closest(".bpic"), f = picFile(e.clipboardData); if (!box || !f) return;
+  e.preventDefault(); picInto(box, f);
+});
+document.addEventListener("dragover", e => { const box = view === "host" && hostTab === "builder" && e.target.closest && e.target.closest(".bpic"); if (box) { e.preventDefault(); box.classList.add("drop"); } });
+document.addEventListener("dragleave", e => { const box = e.target.closest && e.target.closest(".bpic"); if (box && !box.contains(e.relatedTarget)) box.classList.remove("drop"); });
+document.addEventListener("drop", e => {
+  const box = view === "host" && hostTab === "builder" && e.target.closest && e.target.closest(".bpic"); if (!box) return;
+  e.preventDefault(); box.classList.remove("drop");
+  const f = picFile(e.dataTransfer); if (f) return picInto(box, f);
+  const url = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").split(/\r?\n/)[0].trim(), inp = box.querySelector("input[data-pic]");
+  if (/^https:\/\//.test(url) && inp) { const r = rounds()[sel]; if (r && r.items[+inp.dataset.pic]) { r.items[+inp.dataset.pic][inp.dataset.k] = url; rerender(); } }
+});
 document.addEventListener("click", e => { const b = e.target.closest('[data-elf="reset"]'); if (b && view === "host") { Q().elf.shown = 0; save(); renderHost(); } });
 function paste(txt) {
   const r = rounds()[sel]; if (!r) return; const T = TYPES[r.type], add = [], bad = [];
-  (txt || "").split(/\r?\n/).forEach((l, n) => { if (!l.trim() || l.trim().startsWith("#")) return; const it = T.parse(l.split("|").map(s => s.trim())); if (it) add.push(it); else bad.push(n + 1); });
+  (txt || "").split(/\r?\n/).forEach((l, n) => { if (!l.trim() || l.trim().startsWith("#")) return; const it = parseItem(r.type, l.split("|").map(s => s.trim())); if (it) add.push(it); else bad.push(n + 1); });
   // drop the empty starter item if it was never filled in
   if (r.items.length === 1 && T.fields.every(f => { const v = r.items[0][f.k]; return f.kind === "select" || !v || (Array.isArray(v) && !v.some(Boolean)); })) r.items = [];
   r.items.push(...add); rerender();
@@ -131,12 +152,12 @@ function paste(txt) {
 // the whole quiz as one text file: "## type | title" starts a round, then one item per line
 const NL = String.fromCharCode(10);
 const LINE = {
-  paper: it => [it.q, it.a, it.note], tune: it => [it.a, it.note], unique: it => [it.q], map: it => [it.q, it.map, it.lat + ", " + it.lon],
-  price: it => [it.q, it.price, it.img], first: it => [it.a, it.ya, it.b, it.yb], closest: it => [it.q, it.a, it.u], bluff: it => [it.q, it.a],
+  paper: it => [it.q, it.a, it.note, it.img], tune: it => [it.a, it.note], unique: it => [it.q, it.img], map: it => [it.q, it.map, it.lat + ", " + it.lon],
+  price: it => [it.q, it.price, it.img], first: it => [it.a, it.ya, it.b, it.yb], closest: it => [it.q, it.a, it.u, it.img], bluff: it => [it.q, it.a, it.img],
   clue: it => [it.a].concat((it.clues || []).filter(Boolean)), pixel: it => [it.a, it.img]
 };
 function quizText() {
-  return rounds().map(r => "## " + r.type + " | " + r.title + (r.type === "elf" ? "" : NL + r.items.map(it => { const c = (LINE[r.type] || (() => []))(it).map(v => v == null ? "" : String(v)); while (c.length > 1 && !c[c.length - 1]) c.pop(); return c.join(" | "); }).join(NL))).join(NL + NL) + NL;
+  return rounds().map(r => "## " + r.type + " | " + r.title + (r.type === "elf" ? "" : NL + r.items.map(it => { const c = (LINE[r.type] || (() => []))(it).map(v => v == null ? "" : String(v)); while (c.length > 1 && !c[c.length - 1]) c.pop(); return c.filter((v, j) => v || j < 2).join(" | "); }).join(NL))).join(NL + NL) + NL;
 }
 function saveQuiz() {
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([quizText()], { type: "text/plain" })); a.download = "christmas-quiz-rounds.txt"; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -148,7 +169,7 @@ function loadQuiz(txt, replace) {
     if (s.startsWith("##")) { const c = s.replace(/^#+/, "").split("|").map(x => x.trim()), t = (c[0] || "").toLowerCase(); if (!TYPES[t]) { cur = null; bad.push(n + 1); return; } cur = { type: t, title: c[1] || TYPES[t].title, dur: TYPES[t].dur, items: [] }; out.push(cur); return; }
     if (s.startsWith("#")) return;
     if (!cur || cur.type === "elf") { bad.push(n + 1); return; }
-    const it = TYPES[cur.type].parse(s.split("|").map(x => x.trim())); if (it) cur.items.push(it); else bad.push(n + 1);
+    const it = parseItem(cur.type, s.split("|").map(x => x.trim())); if (it) cur.items.push(it); else bad.push(n + 1);
   });
   const q = Q();
   if (out.length) {
