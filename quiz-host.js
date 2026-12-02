@@ -201,11 +201,23 @@ function clock() {
 }
 
 /* ---------- spot the elf: a running game. the host secretly decides when the elf peeks out ---------- */
+// the elf waits a few seconds after the question opens, so the host gets a countdown before it peeks out
+const ELF_OUT = 5200, ELF_SPOT = ["left side, upper", "left side, lower", "right side, upper", "right side, lower", "bottom, left", "bottom, right", "top, right", "top, middle"];
+// clear the elf. if it was still counting down it never appeared, so it does not count
+function elfOff() { const E = Q().elf; if (E.now && E.now.at > Date.now()) E.shown = Math.max(0, E.shown - 1); E.now = null; }
+function elfNote() {
+  const E = Q().elf, n = E.now; if (!n) return null;
+  const left = Math.ceil(((n.at || 0) - Date.now()) / 1000), where = ELF_SPOT[n.spot % ELF_SPOT.length];
+  if (left > 0) return { cls: "soon", text: "elf peeks out in " + left, sub: where + " of the tv" };
+  if (Date.now() < (n.at || n.id) + ELF_OUT) return { cls: "out", text: "the elf is out now", sub: where + " of the tv" };
+  return { cls: "gone", text: "the elf has gone", sub: E.shown + " of " + E.target + " appearances so far" };
+}
+const elfHTML = () => { const n = elfNote(); return n ? '<span class="elfico">🧝</span><b>' + n.text + '</b><span>' + n.sub + '</span>' : ''; };
 function maybeElf() {
-  const q = Q(), E = q.elf; E.now = null;
+  const q = Q(), E = q.elf; elfOff();
   if (!E.on || E.shown >= E.target) return;
   let left = 0; q.rounds.forEach((x, k) => { if (x.type === "elf") return; if (k > q.r) left += items(x).length; else if (k === q.r) left += Math.max(0, items(x).length - q.i); });
-  if (Math.random() < (E.target - E.shown) / Math.max(1, left)) { E.shown++; E.now = { id: Date.now(), spot: Math.floor(Math.random() * 8) }; }
+  if (Math.random() < (E.target - E.shown) / Math.max(1, left)) { E.shown++; E.now = { id: Date.now(), spot: Math.floor(Math.random() * 8), at: Date.now() + 5000 + Math.floor(Math.random() * 4000) }; }
 }
 
 /* ---------- stages ---------- */
@@ -265,11 +277,11 @@ function ask() {
   ensureTv();
   q.i++; q.review = false; q.locked = [];
   const old = res();
-  if (old && old.scored && !PAPER(r.type)) { q.stage = "reveal"; q.review = true; q.elf.now = null; P2().setPrompt("idle", Object.assign(meta(), { rules: "looking back at an earlier question." })); save(); renderHost(); return; }
+  if (old && old.scored && !PAPER(r.type)) { q.stage = "reveal"; q.review = true; elfOff(); P2().setPrompt("idle", Object.assign(meta(), { rules: "looking back at an earlier question." })); save(); renderHost(); return; }
   q.stage = "ask"; q.t0 = Date.now(); q.pause = 0; q.clue = 0; q.manualBuzz = null;
   const it = item(), m = meta();
   q.results[key()] = { scored: false, pts: {} };
-  if (r.type !== "elf" && !q.seen[key()]) { q.seen[key()] = 1; maybeElf(); } else q.elf.now = null;
+  if (r.type !== "elf" && !q.seen[key()]) { q.seen[key()] = 1; maybeElf(); } else elfOff();
   if (phonesDown() && (PHONE(r.type))) P2().setPrompt("idle", Object.assign(m, { rules: "phones are off for this one: write your answer on paper." }));
   else if (r.type === "map") P2().setPrompt("map", Object.assign(m, { map: it.map, title: "where is " + it.q + "?" }));
   else if (r.type === "unique") P2().setPrompt("text", Object.assign(m, { title: it.q, sub: "only answers no other team gives will score" }));
@@ -363,8 +375,8 @@ function judge(ok) {
   else { P2().lockTeam(b); q.locked = Array.from(new Set([...(q.locked || []), b])); q.manualBuzz = null; if (q.pause) { q.t0 += Date.now() - q.pause; q.pause = 0; } save(); renderHost(); }
 }
 // paper rounds: after the last question, swap sheets and reveal answers one by one, then type scores
-function startMarking() { const q = Q(); q.stage = "mark"; q.mi = -1; q.elf.now = null; P2().setPrompt("idle", Object.assign(meta(), { rules: "swap sheets with another team and mark them as the answers come up." })); save(); renderHost(); }
-function finish() { const q = Q(), r = round(); q.stage = "done"; q.elf.now = null; P2().setPrompt("idle", { round: "round " + (q.r + 1) + " · " + r.title, rules: "round over. check the TV for the scores." }); save(); renderHost(); }
+function startMarking() { const q = Q(); q.stage = "mark"; q.mi = -1; elfOff(); P2().setPrompt("idle", Object.assign(meta(), { rules: "swap sheets with another team and mark them as the answers come up." })); save(); renderHost(); }
+function finish() { const q = Q(), r = round(); q.stage = "done"; elfOff(); P2().setPrompt("idle", { round: "round " + (q.r + 1) + " · " + r.title, rules: "round over. check the TV for the scores." }); save(); renderHost(); }
 function saveGrid() {
   const q = Q(), r = round(), pts = {};
   const mult = PAPER(r.type) ? (+sc(r).each || 1) : 1;
@@ -409,6 +421,8 @@ function primaryLabel() {
   return "";
 }
 
+// the elf warning counts down on its own
+setInterval(() => { const el = document.getElementById("elfwarn"); if (!el) return; const n = elfNote(); if (!n) return; const h = elfHTML(); if (el.dataset.h !== h) { el.dataset.h = h; el.className = "elfwarn " + n.cls; el.innerHTML = h; } }, 200);
 // timer + buzz watching runs on the host (it owns the phones); the tv only draws
 setInterval(() => {
   if (view !== "host") return;
@@ -493,7 +507,7 @@ function nowHTML(q, r) {
     if (r.type === "pixel") h += qitem("answer", it.a, "");
     if (r.type === "paper") h += qitem("question " + (q.i + 1), it.q, "answer: " + it.a + (it.note ? " · " + it.note : ""));
     if (r.type === "tune") h += qitem("song " + (q.i + 1) + " (play it now)", it.a, it.note || "");
-    if (q.elf.now && q.stage === "ask") h += '<p class="sub">🧝 the elf is peeking out on this screen (' + q.elf.shown + ' so far).</p>';
+    if (q.elf.now) { const n = elfNote(); h += '<div class="elfwarn ' + n.cls + '" id="elfwarn" role="status">' + elfHTML() + '</div>'; }
     if ((q.stage === "ask" || q.stage === "vote") && !PAPER(r.type)) h += '<p class="qtime"><b id="qleft"></b> <span id="qgot"></span></p>';
     if ((q.stage === "ask" || q.stage === "vote") && !BUZZ(r.type) && !PAPER(r.type) && !(phonesDown() && PHONE(r.type))) h += '<div class="plist" id="qlive"></div>';
     if (BUZZ(r.type) && q.stage === "ask") {
@@ -569,7 +583,7 @@ document.addEventListener("change", e => {
   if (e.target.id === "qdown") { Q().phonesDown = e.target.checked; save(); renderHost(); }
 });
 window.QuizHost = {
-  html, clock, Q, current: () => ({ r: round(), it: item(), stage: Q().stage }),
+  html, clock, Q, elfNote, current: () => ({ r: round(), it: item(), stage: Q().stage }),
   startRound, goto, back, key(e) { if (e.key === " " || e.key === "ArrowRight") { e.preventDefault(); primary(); } else if (e.key === "ArrowLeft") { e.preventDefault(); back(); } }
 };
 if (view === "host") { Q(); renderHost(); }

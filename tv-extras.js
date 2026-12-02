@@ -28,6 +28,7 @@ function soundNote() {
 }
 
 // watch the shared state for moments worth a sound (runs after every tv redraw)
+let elfT = 0;
 function onRender() {
   if (!isTv()) return;
   soundNote();
@@ -53,7 +54,8 @@ function onRender() {
   if (cur.stage === "ask" && cur.clue !== p.clue) snd("pop");
   if (cur.buzz > p.buzz && cur.stage === "ask") snd("buzz");
   if (cur.locked > p.locked) snd("wrong");
-  if (cur.elf && cur.elf !== p.elf) showElf(q.elf.now);
+  // the elf waits for its moment (the host sees a countdown first). if the host moves on before then, it stays hidden
+  if (cur.elf !== p.elf) { clearTimeout(elfT); const n = q.elf && q.elf.now; if (n) elfT = setTimeout(() => { const e = (S.quiz || {}).elf; if (e && e.now && e.now.id === n.id) showElf(n); }, Math.max(0, (n.at || 0) - Date.now())); }
 }
 const BUZZish = r => r.type === "clue" || r.type === "pixel";
 

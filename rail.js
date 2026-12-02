@@ -19,6 +19,12 @@ function tvText() {
   return S.phase;
 }
 
+// the same elf warning as run show, so it is seen from any tab
+function elfLine() {
+  const n = S.phase === "quiz" && window.QuizHost && QuizHost.elfNote ? QuizHost.elfNote() : null;
+  return n && n.cls !== "gone" ? '<p class="elfwarn sm ' + n.cls + '"><span class="elfico">🧝</span><b>' + e7(n.text) + '</b><span>' + e7(n.sub) + '</span></p>' : '';
+}
+
 function status(k) {
   const L = S.live || {}, p = L.prompt || {};
   if (!p.kind || p.kind === "idle") return "";
@@ -33,7 +39,7 @@ function html() {
   const L = S.live || {}, teams = S.teams || [], on = L.online || {}, room = S.room;
   const q = window.QuizHost ? QuizHost.Q() : { scores: {}, log: [] };
   const nOn = teams.filter((t, k) => on[k]).length;
-  let h = '<section class="rcard"><div class="rhead"><h3>on the tv</h3><button class="btn sm" data-top="tvwin">open tv window</button></div><p class="rtv">' + e7(tvText()) + '</p>' +
+  let h = '<section class="rcard"><div class="rhead"><h3>on the tv</h3><button class="btn sm" data-top="tvwin">open tv window</button></div><p class="rtv">' + e7(tvText()) + '</p>' + elfLine() +
     '<label class="switch"><input type="checkbox" data-rail="join"' + (L.showJoin ? ' checked' : '') + '><i></i>show the join QR on the tv</label></section>';
 
   h += '<section class="rcard"><div class="rhead"><h3>teams</h3>' + (teams.length ? '<span class="chip' + (nOn === teams.length ? ' ok' : '') + '">' + nOn + ' of ' + teams.length + ' phones on</span>' : '') + '</div>';
