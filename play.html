@@ -23,17 +23,22 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none;transition:background .4s}
 .dot.ok{background:#3CB371;box-shadow:0 0 0 3px rgba(60,179,113,.22)}
 .grow{flex:1}
-.tchip{display:inline-flex;align-items:center;gap:7px;font-family:var(--display);font-weight:600;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.tchip{display:inline-flex;align-items:center;gap:7px;font-family:var(--display);font-weight:600;font-size:16px;min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 14%,transparent)}
 .tchip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
-main{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:16px;padding-top:8px}
-h1{font-family:var(--display);font-weight:500;font-size:clamp(28px,8vw,40px);letter-spacing:-.03em;line-height:1.05;margin:0}
+main{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;justify-content:safe center;gap:12px;padding-top:8px;overflow-y:auto;overflow-x:hidden}
+main>*{flex-shrink:0}
+h1{font-family:var(--display);font-weight:500;font-size:clamp(28px,8vw,40px);letter-spacing:-.03em;line-height:1.05;margin:0;overflow-wrap:anywhere}
+h1.sm{font-size:clamp(24px,6.5vw,30px)}
+.lead,.card,.sent,.result,.state{overflow-wrap:anywhere}
 h1 em{font-style:normal;color:var(--lime)}
 .lead{color:var(--stone);font-size:16px;line-height:1.45;margin:0}
-.small{color:var(--muted);font-size:13px;margin:0}
-.big{width:100%;border:0;border-radius:18px 5px 18px 18px;background:var(--lime);color:#232723;font-family:var(--display);font-weight:600;font-size:20px;padding:18px;transition:transform .35s var(--spring),opacity .3s}
+.small{color:var(--muted);font-size:16px;margin:0}
+.big{width:100%;min-height:64px;border:0;border-radius:18px 5px 18px 18px;background:var(--lime);color:#232723;font-family:var(--display);font-weight:600;font-size:22px;padding:14px 18px;transition:transform .35s var(--spring),opacity .3s}
 .big:active{transform:scale(.97)}
 .big:disabled{opacity:.35}
-.ghost{background:transparent;border:1px solid var(--line);color:var(--stone);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--stone);border-radius:12px;padding:10px 14px;font-size:16px;font-weight:600;min-height:48px}
+.big.alt{background:transparent;border:2px solid var(--lime);color:var(--lime)}
+.big.alt.quiet{border-color:var(--line);color:var(--stone)}
 /* room code */
 .code{display:flex;gap:10px;justify-content:center}
 .code input{width:100%;font-family:var(--mono);font-size:44px;letter-spacing:.35em;text-align:center;text-transform:uppercase;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:16px;color:var(--paper);padding:14px 0 14px .35em;outline:none}
@@ -46,65 +51,86 @@ h1 em{font-style:normal;color:var(--lime)}
 /* waiting */
 .card{border-radius:24px 6px 24px 24px;background:linear-gradient(180deg,#FCFCF9,#E8E8E1);color:#262A26;padding:24px;border-top:8px solid var(--c);box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .card b{display:block;font-family:var(--display);font-weight:600;font-size:clamp(30px,9vw,44px);letter-spacing:-.03em;line-height:1.05}
-.card span{display:block;margin-top:8px;color:#5f645c;font-size:15px}
+.card span{display:block;margin-top:8px;color:#5f645c;font-size:16px}
 .pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lime);margin-right:8px;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.25;transform:scale(.7)}}
 /* buzzer */
 .buzzwrap{flex:1;min-height:0;display:grid;place-items:center}
 .buzz{width:min(78vw,52vh);aspect-ratio:1;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 45%,color-mix(in srgb,var(--c) 70%,#000));color:#1f231f;font-family:var(--display);font-weight:700;font-size:clamp(40px,13vw,64px);letter-spacing:-.02em;box-shadow:0 14px 0 color-mix(in srgb,var(--c) 45%,#000),0 30px 60px rgba(0,0,0,.45);transition:transform .12s ease-out,box-shadow .12s ease-out,filter .3s}
-.buzz:active{transform:translateY(10px);box-shadow:0 4px 0 color-mix(in srgb,var(--c) 45%,#000),0 14px 30px rgba(0,0,0,.4)}
-.buzz:disabled{filter:grayscale(1) brightness(.6)}
+.buzz:active,.buzz.pressed{transform:translateY(12px) scale(.94);filter:brightness(1.35) saturate(1.2);box-shadow:0 2px 0 color-mix(in srgb,var(--c) 45%,#000),0 0 0 10px color-mix(in srgb,var(--c) 40%,transparent),0 0 60px var(--c)}
+.buzz.out{background:#3a3030;color:#e9b8ba;border:4px solid var(--coral);box-shadow:none;filter:none;font-size:clamp(28px,9vw,44px)}
+.state.out{background:var(--coral);color:#1f231f;border-radius:14px;padding:12px;font-size:24px}
+.state.first{color:var(--lime);font-size:26px}
+.buzz:disabled:not(.out){filter:grayscale(1) brightness(.6)}
 .buzz.done{animation:hit .6s var(--spring)}
 @keyframes hit{0%{transform:scale(.9)}60%{transform:scale(1.06)}100%{transform:none}}
-.state{text-align:center;font-family:var(--display);font-weight:600;font-size:22px;min-height:1.4em}
+.state{text-align:center;font-family:var(--display);font-weight:600;font-size:22px;min-height:1.4em;line-height:1.2}
 /* multiple choice */
-.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;min-height:0;max-height:62vh}
-.ch{border:1px solid var(--line);background:rgba(0,0,0,.22);border-radius:20px 5px 20px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-family:var(--display);font-weight:600;font-size:clamp(40px,14vw,64px);transition:transform .3s var(--spring),background .3s,border-color .3s}
-.ch small{font-family:var(--body);font-size:15px;font-weight:600;color:var(--stone);padding:0 8px;text-align:center}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;min-height:120px;max-height:62vh}
+.choices.bigcards{display:flex;flex-direction:column;max-height:none}
+.bigcards .ch{flex:1;min-height:96px}
+.bigcards .ch small{font-size:clamp(20px,6vw,26px);color:var(--paper);font-family:var(--display)}
+.bigcards .ch.sel small{color:#1f231f}
+.ch{border:1px solid var(--line);background:rgba(0,0,0,.22);border-radius:20px 5px 20px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:60px;font-family:var(--display);font-weight:600;font-size:clamp(40px,14vw,64px);transition:transform .3s var(--spring),background .3s,border-color .3s}
+.ch small{font-family:var(--body);font-size:20px;font-weight:600;color:var(--stone);padding:0 8px;text-align:center}
 .ch:active{transform:scale(.96)}
 .ch.sel{background:var(--c);color:#1f231f;border-color:var(--c)}
 .ch.sel small{color:#2f332f}
 .ch b{font-weight:600}
 .choices.list{display:flex;flex-direction:column;gap:10px;max-height:none;overflow:auto}
-.choices.list .ch{flex-direction:row;justify-content:flex-start;gap:14px;padding:14px 16px;font-size:22px;text-align:left}
+.choices.list .ch{flex-direction:row;justify-content:flex-start;gap:14px;padding:12px 16px;min-height:60px;flex:none;font-size:22px;text-align:left}
 .choices.list .ch b{font-family:var(--mono);font-size:18px;width:1.2em;color:var(--lime)}
-.choices.list .ch small{font-family:var(--display);font-size:18px;color:var(--paper);text-align:left;padding:0}
+.choices.list .ch small{font-family:var(--display);font-size:22px;color:var(--paper);text-align:left;padding:0}
 .choices.list .ch.sel b,.choices.list .ch.sel small{color:#1f231f}
 .ch.own{opacity:.35}
 .factline{font-family:var(--display);font-size:18px;color:var(--stone)}
 /* keypad */
-.numshow{font-family:var(--mono);font-size:clamp(36px,12vw,56px);text-align:center;min-height:1.3em;border-bottom:2px solid var(--line);padding-bottom:6px;letter-spacing:.04em}
-.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.key{border:1px solid var(--line);background:rgba(0,0,0,.22);border-radius:14px;padding:14px 0;font-family:var(--display);font-weight:600;font-size:26px;transition:transform .2s var(--spring)}
+.numshow{font-family:var(--mono);font-size:clamp(32px,10vw,48px);text-align:center;min-height:1.2em;border-bottom:2px solid var(--line);padding-bottom:4px;letter-spacing:.02em;display:flex;justify-content:center;align-items:baseline;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
+.numshow .dim{opacity:.35}
+.numshow .unit{font-family:var(--display);font-size:20px;color:var(--stone)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.key{border:1px solid var(--line);background:rgba(0,0,0,.22);border-radius:14px;padding:0;min-height:64px;font-family:var(--display);font-weight:600;font-size:28px;transition:transform .2s var(--spring)}
+.key:disabled{opacity:.35}
 .key:active{transform:scale(.94);background:rgba(255,255,255,.08)}
 /* text */
-.txt{width:100%;font-family:var(--display);font-size:24px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:16px;color:var(--paper);padding:16px;outline:none;user-select:text;-webkit-user-select:text}
+.txt{width:100%;font-family:var(--display);font-size:24px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:16px;color:var(--paper);padding:16px;min-height:64px;outline:none;user-select:text;-webkit-user-select:text}
 .txt:focus{border-color:var(--lime)}
 .count{text-align:right}
+.txt:disabled{opacity:.5}
 /* map */
-.mapbox{flex:1;min-height:0;border-radius:18px;overflow:hidden;background:#1d2b33;border:1px solid var(--line);position:relative;touch-action:none}
+.mapbox{flex:1;min-height:200px;border-radius:18px;overflow:hidden;background:#1d2b33;border:1px solid var(--line);position:relative;touch-action:none}
 .mapbox svg{display:block;width:100%;height:100%}
 .mapbox .land{fill:#3E5148;stroke:#22312b;stroke-width:.6}
 .mapbox .sea{fill:#1d2b33}
 .zoombtns{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
-.zoombtns button{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:rgba(20,24,22,.85);color:var(--paper);font-size:22px;font-family:var(--display);font-weight:600;display:grid;place-items:center}
+.zoombtns button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:rgba(20,24,22,.85);color:var(--paper);font-size:22px;font-family:var(--display);font-weight:600;display:grid;place-items:center}
 .zoombtns button:active{transform:scale(.94)}
-.maphint{position:absolute;left:10px;top:10px;z-index:1;font-size:13px;color:var(--stone);background:rgba(0,0,0,.4);padding:4px 10px;border-radius:999px;pointer-events:none}
-.sent{display:flex;align-items:center;gap:8px;justify-content:center;color:var(--lime);font-family:var(--display);font-weight:600;font-size:16px;min-height:24px}
-.err{color:var(--coral);font-size:14px;margin:0}
+.maphint{position:absolute;left:10px;top:10px;z-index:1;max-width:calc(100% - 78px);font-size:16px;color:var(--stone);background:rgba(0,0,0,.4);padding:4px 10px;border-radius:999px;pointer-events:none}
+.sent{display:flex;flex-direction:column;align-items:center;gap:2px;justify-content:center;text-align:center;color:var(--lime);font-family:var(--display);font-weight:600;font-size:18px;min-height:24px}
+.sent .sentans{font-size:clamp(28px,8vw,36px);line-height:1.1;color:var(--paper)}
+.err{color:var(--coral);font-size:16px;margin:0}
 .kicker{margin:0;font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--lime)}
 .result{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:14px;background:rgba(212,255,82,.12);border:1px solid rgba(212,255,82,.35);animation:fade .45s var(--out)}
-.result span{font-size:15px;color:var(--stone)}
-.result b{font-family:var(--display);font-size:20px;color:var(--lime)}
+.result span{font-size:16px;color:var(--stone)}
+.result .ans{font-family:var(--display);font-size:24px;font-weight:600;color:var(--paper)}
+.result .detail{color:var(--paper);font-size:18px}
+.result b{font-family:var(--display);font-size:24px;color:var(--lime)}
 .buzzwrap.withclues{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px}
-.buzzwrap.withclues .buzz{width:min(52vw,30vh)}
+.buzzwrap.withclues .buzz{width:min(56vw,30vh)}
 .clues{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
-.clues li{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--line);font-size:15px;line-height:1.35}
+.clues li{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--line);font-size:18px;line-height:1.3}
+.clues{max-height:26vh}
 .clues li b{font-family:var(--mono);color:var(--muted);flex:none;width:1.2em}
 .clues li.now{border-color:var(--lime);animation:fade .45s var(--out)}
 .clues li.now b{color:var(--lime)}
-.sent.back{color:#1f231f;background:var(--coral);border-radius:12px;padding:10px 14px;font-size:15px;text-align:center;animation:fade .45s var(--out)}
+.sent.back{color:#1f231f;background:var(--coral);border-radius:12px;padding:12px 14px;font-size:18px;text-align:center;animation:fade .45s var(--out)}
 .fade{animation:fade .45s var(--out)}
+.offline{flex:none;background:var(--coral);color:#1f231f;font-family:var(--display);font-weight:600;font-size:16px;text-align:center;padding:10px 12px;border-radius:12px;margin-top:6px}
+.pill{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;font-family:var(--display);font-weight:700;font-size:20px;overflow-wrap:anywhere}
+.pill.pen{background:var(--lime);color:#1f231f}.pill.phone{background:var(--paper);color:#1f231f}
+.paperq{font-family:var(--display);font-weight:500;font-size:clamp(24px,7vw,32px);line-height:1.2;padding:16px;border-radius:16px;background:rgba(0,0,0,.25);border:1px solid var(--line);overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.marking{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:16px;border:1px solid var(--lime);background:rgba(212,255,82,.1);overflow-wrap:anywhere}
+.marking .mq{color:var(--stone);font-size:18px}.marking .ma{font-family:var(--display);font-weight:600;font-size:clamp(28px,8vw,36px);color:var(--lime);line-height:1.1}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -115,6 +141,7 @@ h1 em{font-style:normal;color:var(--lime)}
   <span class="grow"></span>
   <button class="tchip" id="tchip" hidden aria-label="change team"><i></i><span></span></button>
 </div>
+<div class="offline" id="offline" role="alert" hidden>no connection. trying to reconnect…</div>
 <main id="main" aria-live="polite"></main>
 
 <script type="module">
@@ -124,12 +151,24 @@ const store = { get(k) { try { return localStorage.getItem(k) } catch (e) { retu
 const clean = s => String(s || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 let code = clean(new URLSearchParams(location.search).get("r") || store.get("cq_room"));
 let uid = null, teams = null, team = null, prompt = { kind: "idle", id: 0 }, connected = false;
-let presRef = null, buzzUnsub = null, buzzOrder = [], sent = {}, draft = {}, lastKey = "", handledBack = {}, sentBack = null, firstPromptSeen = false;
+let presRef = null, buzzUnsub = null, buzzOrder = [], sent = {}, sentOk = {}, draft = {}, lastKey = "", handledBack = {}, sentBack = null, firstPromptSeen = false, sendErr = null, buzzHaptic = {};
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const vibe = ms => { try { navigator.vibrate && navigator.vibrate(ms) } catch (e) {} };
+// vibrate where the browser allows it (not iOS); never throws
+const vibe = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+// Firebase turns arrays into objects when they have gaps, so read lists defensively
+const lst = x => Array.isArray(x) ? x.filter(v => v != null) : x && typeof x === "object" ? Object.values(x) : [];
+const tname = k => (teams && teams[k] && teams[k].name) || "another team";
+const sentKey = () => "cq_sent_" + code + "_" + team;
 
 /* ---------- connect ---------- */
-onConnected(c => { connected = c; $("dot").classList.toggle("ok", c); if (c && team != null) markPresent(); });
+let offTimer = null;
+function showOffline(on) { $("offline").hidden = !on; }
+onConnected(c => {
+  connected = c; $("dot").classList.toggle("ok", c); clearTimeout(offTimer);
+  if (c) { showOffline(false); if (team != null) markPresent(); if (uid) render(true); }
+  else offTimer = setTimeout(() => showOffline(true), 1500);
+});
+window.addEventListener("offline", () => showOffline(true));
 async function connect(c) {
   code = clean(c); store.set("cq_room", code);
   history.replaceState(null, "", "?r=" + code);
@@ -139,13 +178,20 @@ async function connect(c) {
   onValue(R(code, "teams"), s => { teams = s.val(); if (team != null && !(teams && teams[team])) chooseTeam(null); render(true); });
   onValue(R(code, "prompt"), s => {
     const p = s.val() || { kind: "idle", id: 0 };
-    if (p.id !== prompt.id) { draft = {}; watchBuzz(p); }
+    if (p.id !== prompt.id) draft = {};
+    if (p.id !== prompt.id || p.kind !== prompt.kind) watchBuzz(p);
+    restoreSent(p);
     // the host sent our answer back: forget it and ask again
-    const n = (p.back && team != null && p.back[team]) || 0;
+    const n = Number(p.back && team != null && p.back[team]) || 0;
     if (!firstPromptSeen) { firstPromptSeen = true; handledBack[p.id] = n; } // a reload shouldn't replay an old send-back
-    if (n > (handledBack[p.id] || 0)) { handledBack[p.id] = n; delete sent[p.id]; draft = {}; sentBack = p.id; vibe([40, 60, 40]); }
+    if (n > (handledBack[p.id] || 0)) { handledBack[p.id] = n; delete sent[p.id]; delete sentOk[p.id]; store.set(sentKey(), null); draft = {}; sentBack = p.id; sendErr = null; vibe([40, 60, 40]); }
     prompt = p; render(false);
   });
+}
+// what this team sent survives a reload
+function restoreSent(p) {
+  if (team == null || sent[p.id] != null) return;
+  try { const s = JSON.parse(store.get(sentKey()) || "null"); if (s && s.id === p.id && s.v != null) sent[p.id] = s.v; } catch (e) {}
 }
 function markPresent() {
   if (!uid || team == null) return;
@@ -156,7 +202,8 @@ function markPresent() {
 function chooseTeam(k) {
   if (presRef) { remove(presRef).catch(() => {}); presRef = null; }
   team = k; store.set("cq_team_" + code, k == null ? null : String(k));
-  if (k != null) markPresent();
+  sent = {}; sentOk = {}; draft = {}; sentBack = null; sendErr = null;
+  if (k != null) { markPresent(); restoreSent(prompt); }
   render(true);
 }
 function watchBuzz(p) {
@@ -180,10 +227,14 @@ function joinScreen(msg) {
   main.replaceChildren(f); setTimeout(() => inp.focus(), 50);
 }
 function render(force) {
-  const key = [team, teams && teams.length, prompt.id, prompt.kind, prompt.open, (prompt.locked || []).join(","), buzzOrder.join(","), sent[prompt.id] != null, prompt.reveal ? 1 : 0, (prompt.options || []).length, handledBack[prompt.id] || 0, (prompt.clues || []).length, prompt.answer || "", JSON.stringify(prompt.pts || {}), prompt.round || ""].join("|");
+  const pid = prompt.id;
+  const key = [team, teams && teams.length, JSON.stringify(prompt), buzzOrder.join(","), sent[pid] == null ? "" : JSON.stringify(sent[pid]), sentOk[pid], sentBack, sendErr, draft.editing ? 1 : 0, draft.moving ? 1 : 0].join("|");
   if (!force && key === lastKey) return; lastKey = key;
+  try { draw(); } catch (e) { console.error(e); main.replaceChildren(el("p", "err", "something went wrong. reload the page.")); }
+}
+function draw() {
   const chip = $("tchip");
-  if (team != null && teams && teams[team]) { chip.hidden = false; chip.style.setProperty("--c", teams[team].color); chip.querySelector("span").textContent = teams[team].name; document.body.style.setProperty("--c", teams[team].color); }
+  if (team != null && teams && teams[team]) { chip.hidden = false; chip.style.setProperty("--c", teams[team].color); if (!chip.dataset.arm) chip.querySelector("span").textContent = teams[team].name; document.body.style.setProperty("--c", teams[team].color); }
   else chip.hidden = true;
   if (!teams || !teams.length) return waiting("waiting for the teams to be drawn", "this page updates by itself. keep it open.");
   if (team == null) return pickScreen();
@@ -193,16 +244,29 @@ function render(force) {
   if (p.kind === "number") return numberScreen(p);
   if (p.kind === "text") return textScreen(p);
   if (p.kind === "map") return mapScreen(p);
-  if (p.round) return roundCard(p);
+  if (p.round || p.rules || p.q || p.mark) return idleScreen(p);
   waiting(null, "sit tight. the next question will pop up here.");
 }
-function roundCard(p) {
-  const wrap = el("div", "fade"); wrap.style.cssText = "display:flex;flex-direction:column;gap:16px";
-  const c = el("div", "card"); c.style.setProperty("--c", teams[team].color);
-  c.append(el("span", null, p.round), el("b", null, p.rules || ""));
-  c.querySelector("b").style.fontSize = "clamp(20px,6vw,26px)"; c.querySelector("b").style.letterSpacing = "-.01em";
-  const s = el("p", "lead"); s.append(el("span", "pulse"), document.createTextNode("the first question will pop up here."));
-  wrap.append(c, s); main.replaceChildren(wrap);
+// between questions: round, rules, pens/phones badge, paper question, latest marked answer
+function idleScreen(p) {
+  const wrap = el("div", "fade"); wrap.style.cssText = "display:flex;flex-direction:column;gap:12px";
+  if (p.round) wrap.append(el("p", "kicker", String(p.round) + (p.n ? " · " + p.n : "")));
+  if (p.title) { const h = el("h1", "sm"); h.textContent = String(p.title); wrap.append(h); }
+  const nTxt = p.n ? String(p.n).replace(/\s*\/\s*/, " of ") : "";
+  if (p.how === "pen") wrap.append(el("div", "pill pen", "pens ready" + (nTxt ? " · " + (p.type === "tune" ? "song " : "question ") + nTxt : "")));
+  else if (p.how === "phone") wrap.append(el("div", "pill phone", "phones out"));
+  if (p.rules) { const c = el("div", "card"); c.style.setProperty("--c", teams[team].color); const b = el("b", null, String(p.rules)); b.style.cssText = "font-size:clamp(20px,6vw,26px);letter-spacing:-.01em"; c.append(b); wrap.append(c); }
+  if (p.q) wrap.append(el("div", "paperq", String(p.q)));
+  const m = p.mark && typeof p.mark === "object" ? p.mark : null;
+  if (m && m.a != null) {
+    const d = el("div", "marking");
+    d.append(el("p", "kicker", "marking" + (m.n != null ? " · answer " + m.n : "")));
+    if (m.q) d.append(el("span", "mq", String(m.q)));
+    d.append(el("span", "ma", String(m.a)));
+    wrap.append(d);
+  }
+  if (!p.q && !m) { const s = el("p", "lead"); s.append(el("span", "pulse"), document.createTextNode("the question will pop up here.")); wrap.append(s); }
+  main.replaceChildren(wrap);
 }
 function waiting(title, sub) {
   const wrap = el("div", "fade"); wrap.style.cssText = "display:flex;flex-direction:column;gap:18px";
@@ -224,86 +288,182 @@ function pickScreen() {
 }
 $("tchip").onclick = () => { if (confirmSwitch()) chooseTeam(null); };
 function confirmSwitch() { const c = $("tchip"); if (c.dataset.arm) { delete c.dataset.arm; c.querySelector("span").textContent = teams[team].name; return true; } c.dataset.arm = "1"; c.querySelector("span").textContent = "tap again to switch team"; setTimeout(() => { if (c.dataset.arm) { delete c.dataset.arm; if (team != null && teams && teams[team]) c.querySelector("span").textContent = teams[team].name; } }, 2500); return false; }
-function head(p, fallback) {
+
+/* ---------- shared pieces ---------- */
+// the host has revealed: open:false plus an answer, points or per-team detail
+const hasResult = p => !p.open && (p.answer != null || (p.pts && typeof p.pts === "object") || (p.detail && typeof p.detail === "object"));
+const myPts = p => Number(p.pts && team != null ? p.pts[team] : 0) || 0;
+function head(p, fallback, small) {
   const w = el("div"); w.style.cssText = "display:flex;flex-direction:column;gap:6px";
-  if (p.round) w.append(el("p", "kicker", p.round + (p.n ? " · " + p.n : "")));
-  const h = el("h1"); h.textContent = p.title || fallback; w.append(h);
-  if (p.sub) w.append(el("p", "lead factline", p.sub.replace("____", "_____")));
-  if (p.answer != null || p.pts) w.append(resultLine(p));
+  if (p.round) w.append(el("p", "kicker", String(p.round) + (p.n ? " · " + p.n : "")));
+  const h = el("h1", small ? "sm" : null); h.textContent = p.title ? String(p.title) : fallback; w.append(h);
+  if (p.sub) w.append(el("p", "lead factline", String(p.sub).replace("____", "_____")));
+  if (hasResult(p)) w.append(resultLine(p));
   return w;
 }
-// after the reveal: the answer and what this team scored
+// after the reveal: the answer, this team's line, and what this team scored
 function resultLine(p) {
-  const r = el("div", "result"), mine = p.pts && team != null ? p.pts[team] : 0;
-  if (p.answer != null) r.append(el("span", null, "answer: " + p.answer));
-  r.append(el("b", null, mine ? "+" + mine + " for your team" : "no points this time"));
+  const r = el("div", "result"), mine = myPts(p);
+  let a = p.answer; if (a && typeof a === "object") a = a.name != null ? a.name : "";
+  if (a != null && a !== "") r.append(el("span", null, "answer"), el("span", "ans", String(a)));
+  const d = p.detail && team != null ? p.detail[team] : null;
+  if (d) r.append(el("span", "detail", String(d)));
+  r.append(el("b", null, mine > 0 ? "+" + mine : mine < 0 ? String(mine) : "no points this time"));
   return r;
 }
-function sentLine(text) {
-  const s = el("div", "sent");
-  if (!text && sentBack === prompt.id && prompt.open) { s.textContent = "the host sent your answer back. please answer again."; s.classList.add("back"); }
-  else if (text) s.textContent = text;
+// label small, the sent value large (so the whole table can read it)
+function sentLine(label, val) {
+  const s = el("div", "sent"); s.setAttribute("role", "status");
+  if (label) s.append(el("span", null, label));
+  if (val != null) s.append(el("span", "sentans", String(val)));
   return s;
 }
-function submit(v, label) {
-  const pid = prompt.id;
-  set(R(code, "answers/" + pid + "/" + team), { v, t: serverTimestamp() })
-    .then(() => { sent[pid] = v; if (sentBack === pid) sentBack = null; render(true); vibe(30); })
-    .catch(() => { const s = main.querySelector(".sent"); if (s) { s.textContent = "didn't send. tap again."; s.style.color = "var(--coral)"; } });
+function sentStatus(p, shown) { // "sent: X" / "sending" / "answers closed" lines
+  if (sent[p.id] == null) return p.open ? null : sentLine("answers closed");
+  const pending = sentOk[p.id] === false;
+  const label = !p.open ? (hasResult(p) ? "you sent" : "answers closed · you sent") : pending ? "sending…" : "sent:";
+  return sentLine(label, shown);
 }
-
-function buzzScreen(p) {
-  const locked = (p.locked || []).includes(team), pos = buzzOrder.indexOf(team), mine = pos >= 0;
-  const wrap = el("div", "buzzwrap" + (p.clues ? " withclues" : ""));
-  if (p.clues) { // clue ladder: the clues so far, newest at the bottom
-    const cl = el("ol", "clues"); p.clues.forEach((c, i) => { const li = el("li", i === p.clues.length - 1 ? "now" : null); li.append(el("b", null, String(5 - i)), el("span", null, c)); cl.append(li); });
-    wrap.append(cl);
-  }
-  const b = el("button", "buzz" + (mine ? " done" : ""), mine ? (pos === 0 ? "1st!" : ordinal(pos + 1)) : "BUZZ");
-  b.disabled = locked || !p.open || mine;
-  b.onpointerdown = e => { if (b.disabled) return; e.preventDefault(); b.disabled = true; vibe(60); set(R(code, "buzz/" + p.id + "/" + team), serverTimestamp()).catch(() => { b.disabled = false; }); };
-  wrap.append(b);
-  const st = el("div", "state", locked ? "locked out for this one" : !p.open ? "buzzers closed" : mine ? (pos === 0 ? "you're first. answer out loud!" : "buzzed. wait for the host") : "tap as soon as you know it");
-  if (locked) st.style.color = "var(--coral)"; else if (mine && pos === 0) st.style.color = "var(--lime)";
-  main.replaceChildren(head(p, "buzz in!"), wrap, st);
+function notes(p) { // send-back notice and send errors
+  const out = [];
+  if (sentBack === p.id && p.open && sent[p.id] == null) { const b = el("div", "sent back", "the host sent your answer back. please answer again."); b.setAttribute("role", "status"); out.push(b); }
+  if (sendErr === p.id) out.push(el("p", "err", "didn't send. check your signal and try again."));
+  return out;
+}
+function submit(v) {
+  const pid = prompt.id, tm = team, prev = sent[pid], prevOk = sentOk[pid];
+  sent[pid] = v; sentOk[pid] = false; sendErr = null; draft.editing = false; draft.moving = false; draft.pick = null;
+  vibe(10); render(true);
+  set(R(code, "answers/" + pid + "/" + tm), { v, t: serverTimestamp() })
+    .then(() => { if (tm !== team) return; sentOk[pid] = true; sentBack = sentBack === pid ? null : sentBack; store.set(sentKey(), JSON.stringify({ id: pid, v })); vibe(30); render(true); })
+    .catch(() => { if (tm !== team) return; if (prev == null) delete sent[pid]; else sent[pid] = prev; sentOk[pid] = prevOk; sendErr = pid; if (prev != null) draft.editing = true; render(true); });
 }
 const ordinal = n => n === 1 ? "1st" : n === 2 ? "2nd" : n === 3 ? "3rd" : n + "th";
 const nrm = s => String(s || "").toLowerCase().replace(/^(the|a|an)\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();
+const altBtn = (label, fn, quiet) => { const b = el("button", "big alt" + (quiet ? " quiet" : ""), label); b.type = "button"; b.onclick = () => { vibe(10); fn(); }; return b; };
+
+/* ---------- buzzer ---------- */
+function buzzScreen(p) {
+  const out = lst(p.locked).map(Number).includes(team), pos = buzzOrder.indexOf(team), mine = pos >= 0, first = buzzOrder.length ? buzzOrder[0] : null;
+  const clues = Array.isArray(p.clues) ? p.clues : lst(p.clues);
+  const wrap = el("div", "buzzwrap" + (clues.length ? " withclues" : ""));
+  if (clues.length) { // clue ladder: the clues so far, newest at the bottom
+    const cl = el("ol", "clues"); clues.forEach((c, i) => { const li = el("li", i === clues.length - 1 ? "now" : null); li.append(el("b", null, String(i + 1)), el("span", null, String(c))); cl.append(li); });
+    wrap.append(cl);
+  }
+  const b = el("button", "buzz" + (mine ? " done" : "") + (out ? " out" : ""), out ? "LOCKED OUT" : mine ? (pos === 0 ? "1st!" : ordinal(pos + 1)) : "BUZZ");
+  b.type = "button";
+  b.disabled = !out && (!p.open || mine);
+  if (out) b.setAttribute("aria-disabled", "true");
+  const fire = e => {
+    if (e) e.preventDefault();
+    if (out) { vibe(400); return; }                      // long low pulse: you are locked out
+    if (b.disabled) return;
+    b.disabled = true; b.classList.add("pressed"); vibe(60); // firm pulse on press
+    set(R(code, "buzz/" + p.id + "/" + team), serverTimestamp()).catch(() => { b.disabled = false; b.classList.remove("pressed"); });
+  };
+  b.onpointerdown = fire;
+  b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") fire(e); };
+  wrap.append(b);
+  let txt, cls = "state";
+  if (out) { txt = "locked out. you can't answer this one."; cls += " out"; }
+  else if (mine && pos === 0) { txt = "you buzzed first: answer out loud!"; cls += " first"; }
+  else if (first != null) txt = tname(first) + " buzzed first" + (mine ? " · you're " + ordinal(pos + 1) : "");
+  else if (!p.open) txt = "buzzers closed";
+  else txt = "tap as soon as you know it";
+  const st = el("div", cls, txt); st.setAttribute("role", "status");
+  // haptics once per question: double pulse if first, long low pulse when locked out
+  const hk = p.id + (out ? "o" : mine && pos === 0 ? "f" : "");
+  if ((out || (mine && pos === 0)) && !buzzHaptic[hk]) { buzzHaptic[hk] = 1; vibe(out ? 400 : [40, 60, 40]); }
+  const parts = [head(p, "buzz in!", true)];
+  if (p.worth != null && p.worth !== "") parts.push(el("p", "lead", "worth " + p.worth + (Number(p.worth) === 1 ? " point" : " points")));
+  parts.push(wrap, st);
+  main.replaceChildren(...parts);
+}
+
+/* ---------- choice ---------- */
 function choiceScreen(p) {
-  const opts = p.options || ["A", "B", "C", "D"], letters = "ABCDEFGHIJ", mine = sent[p.id];
+  let opts = lst(p.options).map(o => String(o)); if (!opts.length) opts = p.big ? ["A", "B"] : ["A", "B", "C", "D"];
+  const letters = "ABCDEFGHIJ", mine = sent[p.id];
+  const big = !!p.big && opts.length >= 2; if (big) opts = opts.slice(0, 2);
   const long = opts.some((o, i) => o && o !== letters[i]);
-  const grid = el("div", long ? "choices list" : "choices");
+  const grid = el("div", big ? "choices bigcards" : long ? "choices list" : "choices"); grid.setAttribute("role", "group");
   const own = p.noSelf ? nrm(store.get("cq_fake_" + code)) : null;
   opts.forEach((o, i) => {
     const L = letters[i], isOwn = own && nrm(o) === own;
-    const b = el("button", "ch" + (mine === L ? " sel" : "") + (isOwn ? " own" : ""));
+    const b = el("button", "ch" + (mine === L ? " sel" : "") + (isOwn ? " own" : "")); b.type = "button"; b.setAttribute("aria-pressed", mine === L ? "true" : "false");
     b.append(el("b", null, L)); if (o && o !== L) b.append(el("small", null, isOwn ? o + " (your fake)" : o));
-    b.disabled = !p.open || isOwn; b.onclick = () => submit(L); grid.append(b);
+    b.disabled = !p.open || !!isOwn; b.onclick = () => { if (mine !== L) submit(L); }; grid.append(b);
   });
-  main.replaceChildren(head(p, "pick an answer"), grid, sentLine(mine ? (p.open ? "locked in: " + mine + " · tap another to change" : "answers closed · you picked " + mine) : (p.open ? "" : "answers closed")));
+  const st = mine != null ? sentLine(!p.open ? (hasResult(p) ? "you picked" : "answers closed · you picked") : sentOk[p.id] === false ? "sending…" : "locked in · tap another to change", mine) : (p.open ? null : sentLine("answers closed"));
+  main.replaceChildren(head(p, "pick an answer", true), ...notes(p), grid, ...(st ? [st] : []));
 }
+
+/* ---------- number ---------- */
 function numberScreen(p) {
-  const mine = sent[p.id]; if (draft.num == null) draft.num = mine != null ? String(mine) : "";
-  const show = el("div", "numshow", draft.num || " ");
+  const fmt = p.fmt || (p.type === "elf" ? "int" : p.type === "price" ? "money" : "num");
+  const unit = p.unit ? String(p.unit) : "";
+  const mine = sent[p.id], editing = mine != null && !!draft.editing;
+  const showVal = v => fmt === "money" && isFinite(Number(v)) ? "£" + Number(v).toFixed(2) : String(v) + (unit ? " " + unit : "");
+  const parts = [head(p, "enter a number", true), ...notes(p)];
+  if (mine != null && !editing) {
+    parts.push(sentStatus(p, showVal(mine)));
+    if (p.open) parts.push(altBtn("change", () => { draft.editing = true; draft.num = String(mine); render(true); }));
+    return main.replaceChildren(...parts);
+  }
+  if (!p.open) { parts.push(sentLine("answers closed")); return main.replaceChildren(...parts); }
+  if (draft.num == null) draft.num = editing || mine != null ? String(mine) : "";
+  const show = el("div", "numshow"), valEl = el("span");
+  if (fmt === "money") show.append(el("span", null, "£"));
+  show.append(valEl); if (unit && fmt !== "money") show.append(el("span", "unit", unit));
+  const go = el("button", "big", editing ? "send new answer" : "send"); go.type = "button";
+  const valid = () => draft.num && draft.num !== "." && isFinite(Number(draft.num));
+  const upd = () => { valEl.textContent = draft.num || "0"; valEl.className = draft.num ? "" : "dim"; go.disabled = !valid(); };
+  const press = k => {
+    let s = draft.num || "";
+    if (k === "⌫") s = s.slice(0, -1);
+    else if (k === ".") { if (fmt === "int" || s.includes(".") || s.length > 9) return; s = s === "" ? "0." : s + "."; }
+    else {
+      if (s.length > 9) return;
+      s = s === "0" ? k : s + k;
+      const dot = s.indexOf("."); if (fmt === "money" && dot >= 0 && s.length - dot - 1 > 2) return;
+    }
+    draft.num = s; upd();
+  };
   const keys = el("div", "keys");
-  ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "."].forEach(k => {
-    const b = el("button", "key", k); b.disabled = !p.open;
-    b.onclick = () => { vibe(10); if (k === "⌫") draft.num = draft.num.slice(0, -1); else if (draft.num.length < 12 && !(k === "." && draft.num.includes("."))) draft.num += k; show.textContent = draft.num || " "; go.disabled = !draft.num || !p.open; };
-    keys.append(b);
+  ["1", "2", "3", "4", "5", "6", "7", "8", "9", fmt === "int" ? "" : ".", "0", "⌫"].forEach(k => {
+    if (!k) { keys.append(el("span")); return; }
+    const b = el("button", "key", k); b.type = "button"; if (k === "⌫") b.setAttribute("aria-label", "delete"); if (k === ".") b.setAttribute("aria-label", "decimal point");
+    b.onclick = () => { vibe(10); press(k); }; keys.append(b);
   });
-  const go = el("button", "big", mine != null ? "update answer" : "send"); go.disabled = !draft.num || !p.open;
-  go.onclick = () => submit(Number(draft.num));
-  main.replaceChildren(head(p, "enter a number"), show, keys, go, sentLine(mine != null ? (p.open ? "sent: " + mine : "answers closed · you sent " + mine) : (p.open ? "" : "answers closed")));
+  go.onclick = () => { if (!valid()) return; let v = Number(draft.num); if (fmt === "money") v = Math.round(v * 100) / 100; submit(v); };
+  upd();
+  parts.push(show, keys, go);
+  if (editing) parts.push(altBtn("keep my old answer", () => { draft.editing = false; draft.num = null; render(true); }, true));
+  main.replaceChildren(...parts);
 }
+
+/* ---------- text ---------- */
 function textScreen(p) {
-  const mine = sent[p.id];
-  const inp = el("input", "txt"); inp.maxLength = 40; inp.placeholder = "your answer"; inp.value = draft.txt != null ? draft.txt : (mine || ""); inp.disabled = !p.open; inp.autocomplete = "off"; inp.setAttribute("aria-label", "your answer");
+  const mine = sent[p.id], editing = mine != null && !!draft.editing;
+  const parts = [head(p, "type your answer", true), ...notes(p)];
+  if (mine != null && !editing) {
+    parts.push(sentStatus(p, mine));
+    if (p.open) parts.push(altBtn("change answer", () => { draft.editing = true; draft.txt = String(mine); draft.focus = true; render(true); }));
+    return main.replaceChildren(...parts);
+  }
+  if (!p.open) { parts.push(sentLine("answers closed")); return main.replaceChildren(...parts); }
+  const had = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("txt");
+  const inp = el("input", "txt"); inp.maxLength = 40; inp.placeholder = "your answer"; inp.value = draft.txt != null ? draft.txt : (editing ? String(mine) : ""); inp.autocomplete = "off"; inp.setAttribute("aria-label", "your answer"); inp.enterKeyHint = "send";
   const cnt = el("p", "small count", inp.value.length + "/40");
-  const go = el("button", "big", mine != null ? "update answer" : "send"); go.disabled = !inp.value.trim() || !p.open;
-  inp.oninput = () => { draft.txt = inp.value; cnt.textContent = inp.value.length + "/40"; go.disabled = !inp.value.trim() || !p.open; };
-  const send = () => { const v = inp.value.trim().replace(/\s+/g, " "); if (v) { draft.txt = v; if (p.keep) store.set("cq_fake_" + code, v); submit(v); inp.blur(); } };
+  const go = el("button", "big", editing ? "send new answer" : "send"); go.type = "button"; go.disabled = !inp.value.trim();
+  inp.oninput = () => { draft.txt = inp.value; cnt.textContent = inp.value.length + "/40"; go.disabled = !inp.value.trim(); };
+  const send = () => { const v = inp.value.trim().replace(/\s+/g, " "); if (v) { draft.txt = v; if (p.keep) store.set("cq_fake_" + code, v); inp.blur(); submit(v); } };
   go.onclick = send; inp.onkeydown = e => { if (e.key === "Enter") send(); };
-  main.replaceChildren(head(p, "type your answer"), inp, cnt, go, sentLine(mine != null ? (p.open ? "sent: " + mine : "answers closed · you sent " + mine) : (p.open ? "" : "answers closed")));
+  parts.push(inp, cnt, go);
+  if (editing) parts.push(altBtn("keep my old answer", () => { draft.editing = false; draft.txt = null; render(true); }, true));
+  main.replaceChildren(...parts);
+  if (inp && (had || draft.focus)) { draft.focus = false; inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }
 }
 
 /* ---------- map ---------- */
@@ -320,12 +480,25 @@ async function loadGeo() {
   return geo;
 }
 function mapScreen(p) {
-  const mine = sent[p.id];
-  const box = el("div", "mapbox"); box.append(el("span", "maphint", p.open ? "tap to drop your pin" : "answers closed"));
-  const go = el("button", "big", mine ? "move pin + update" : "lock in pin"); go.disabled = true;
-  main.replaceChildren(head(p, "pin it on the map"), box, go, sentLine(mine ? (p.open ? "pin sent" : "answers closed · pin sent") : (p.open ? "" : "answers closed")));
+  const mine = sent[p.id] && sent[p.id].lat != null ? sent[p.id] : null;
+  const open = !!p.open, canPlace = open && (!mine || !!draft.moving);
+  const rv = p.reveal && isFinite(p.reveal.lat) && isFinite(p.reveal.lon) ? p.reveal : null;
+  const box = el("div", "mapbox"), hint = el("span", "maphint", !open ? "answers closed" : canPlace ? "pinch or + to zoom · tap to drop a pin" : "pin sent");
+  box.append(hint);
+  const parts = [head(p, "pin it on the map", true), ...notes(p), box];
+  let go = null;
+  if (canPlace) { go = el("button", "big", "send pin"); go.type = "button"; go.disabled = !draft.pick; parts.push(go); }
+  else if (open && mine) parts.push(altBtn("move pin", () => { draft.moving = true; draft.pick = { lat: mine.lat, lon: mine.lon }; render(true); }));
+  // status line (computed straight away, no need to wait for the map)
+  const hasDetail = !!(p.detail && team != null && p.detail[team]);
+  if (rv && mine && !hasDetail) parts.push(sentLine((rv.name ? rv.name + ": " : "") + "you were", Math.round(milesTo(mine, rv)).toLocaleString() + " miles away"));
+  else if (rv && !mine && !open) parts.push(sentLine("no pin from your team", rv.name ? "the answer was " + rv.name : null));
+  else if (mine && !canPlace) parts.push(sentLine(!open ? "answers closed" : sentOk[p.id] === false ? "sending…" : null, "pin sent"));
+  else if (!mine && !open) parts.push(sentLine("answers closed"));
+  main.replaceChildren(...parts);
   loadGeo().then(({ d3, land }) => {
-    const W = box.clientWidth, H = box.clientHeight, ns = "http://www.w3.org/2000/svg", m = MAPS[p.map] || MAPS.world;
+    if (!box.isConnected) return;
+    const W = box.clientWidth || 300, H = box.clientHeight || 300, ns = "http://www.w3.org/2000/svg", m = (MAPS && (MAPS[p.map] || MAPS.world)) || {};
     const proj = m.box ? d3.geoMercator().fitExtent([[8, 8], [W - 8, H - 8]], { type: "MultiPoint", coordinates: m.box }) : d3.geoNaturalEarth1().fitExtent([[8, 8], [W - 8, H - 8]], { type: "Sphere" });
     const path = d3.geoPath(proj);
     const svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 " + W + " " + H);
@@ -334,31 +507,30 @@ function mapScreen(p) {
     const g = document.createElementNS(ns, "path"); g.setAttribute("class", "land"); g.setAttribute("d", path(land) || ""); vp.append(g);
     const marks = []; // markers keep the same size on screen at any zoom
     const mark = (xy, html) => { const m = document.createElementNS(ns, "g"); m.innerHTML = html; m.dataset.x = xy[0]; m.dataset.y = xy[1]; vp.append(m); marks.push(m); return m; };
-    const pin = mark([0, 0], '<circle r="16" fill="var(--c)" opacity=".25"/><circle r="7" fill="var(--c)" stroke="#1f231f" stroke-width="2"/>'); pin.style.display = "none";
-    // zoom state survives the screen redrawing (e.g. after locking in) for the same question
+    const pin = mark([0, 0], '<circle class="prov" r="20" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 3"/><circle r="16" fill="var(--c)" opacity=".25"/><circle r="7" fill="var(--c)" stroke="#1f231f" stroke-width="2"/>'); pin.style.display = "none";
+    // zoom state survives the screen redrawing (e.g. after sending) for the same question
     const z = zoomFor[p.id] || (zoomFor[p.id] = { k: 1, x: 0, y: 0 });
     const clampZ = () => { z.k = Math.max(1, Math.min(10, z.k)); z.x = Math.min(0, Math.max(W - W * z.k, z.x)); z.y = Math.min(0, Math.max(H - H * z.k, z.y)); };
     const apply = () => { clampZ(); vp.setAttribute("transform", "translate(" + z.x + " " + z.y + ") scale(" + z.k + ")"); marks.forEach(m => m.setAttribute("transform", "translate(" + m.dataset.x + " " + m.dataset.y + ") scale(" + (1 / z.k) + ")")); g.style.strokeWidth = (.6 / z.k) + "px"; };
     const zoomAt = (sx, sy, f) => { const cx = (sx - z.x) / z.k, cy = (sy - z.y) / z.k; z.k *= f; clampZ(); z.x = sx - cx * z.k; z.y = sy - cy * z.k; apply(); };
-    let pick = mine && mine.lat != null ? { lat: mine.lat, lon: mine.lon } : null;
-    const place = () => { if (!pick) return; const xy = proj([pick.lon, pick.lat]); if (!xy) return; pin.style.display = ""; pin.dataset.x = xy[0]; pin.dataset.y = xy[1]; vp.append(pin); apply(); };
+    let pick = canPlace ? (draft.pick || null) : mine;
+    const place = () => { if (!pick) return; const xy = proj([pick.lon, pick.lat]); if (!xy) return; pin.style.display = ""; pin.querySelector(".prov").style.display = canPlace ? "" : "none"; pin.dataset.x = xy[0]; pin.dataset.y = xy[1]; vp.append(pin); apply(); };
     place();
-    if (p.reveal) { // after the reveal: show the real spot and how far off this team was
-      const t = proj([p.reveal.lon, p.reveal.lat]);
+    if (rv) { // after the reveal: show the real spot and how far off this team was
+      const t = proj([rv.lon, rv.lat]);
       if (t) {
         if (pick) { const a = proj([pick.lon, pick.lat]); if (a) { const l = document.createElementNS(ns, "line"); l.setAttribute("x1", a[0]); l.setAttribute("y1", a[1]); l.setAttribute("x2", t[0]); l.setAttribute("y2", t[1]); l.setAttribute("stroke", "#fff"); l.setAttribute("stroke-dasharray", "5 5"); l.setAttribute("vector-effect", "non-scaling-stroke"); l.setAttribute("stroke-width", "2"); vp.insertBefore(l, pin); } }
         mark(t, '<circle r="14" fill="#fff" opacity=".25"/><circle r="7" fill="#fff" stroke="#1f231f" stroke-width="2"/>');
       }
-      const s = main.querySelector(".sent");
-      if (s) s.textContent = pick ? p.reveal.name + ": you were " + Math.round(milesTo(pick, p.reveal)).toLocaleString() + " miles off" : "the answer was " + p.reveal.name;
     }
-    // gestures: one finger drags (once zoomed), two fingers pinch, a quick tap drops the pin
+    // gestures: one finger drags, two fingers pinch, a quick still tap drops a provisional pin
     const pts = new Map(); let gest = null;
     const toSvg = e => { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
     svg.addEventListener("pointerdown", e => {
       try { svg.setPointerCapture(e.pointerId); } catch (err) {} pts.set(e.pointerId, toSvg(e));
       if (pts.size === 1) gest = { mode: "tap", start: toSvg(e), x0: z.x, y0: z.y, t: Date.now() };
       else if (pts.size === 2) { const [a, b] = [...pts.values()]; gest = { mode: "pinch", d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, k0: z.k, mid0: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], x0: z.x, y0: z.y }; }
+      else gest = { mode: "none" };
     });
     svg.addEventListener("pointermove", e => {
       if (!pts.has(e.pointerId) || !gest) return; pts.set(e.pointerId, toSvg(e));
@@ -366,29 +538,29 @@ function mapScreen(p) {
         const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         const cx = (gest.mid0[0] - gest.x0) / gest.k0, cy = (gest.mid0[1] - gest.y0) / gest.k0;
         z.k = gest.k0 * d / gest.d0; clampZ(); z.x = mid[0] - cx * z.k; z.y = mid[1] - cy * z.k; apply();
-      } else if (gest.mode !== "pinch") {
+      } else if (gest.mode === "tap" || gest.mode === "pan") {
         const c = pts.get(e.pointerId), dx = c[0] - gest.start[0], dy = c[1] - gest.start[1];
         if (gest.mode === "tap" && Math.hypot(dx, dy) > 8) gest.mode = "pan";
         if (gest.mode === "pan") { z.x = gest.x0 + dx; z.y = gest.y0 + dy; apply(); }
       }
     });
-    const end = e => {
-      if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId);
-      if (gest && gest.mode === "tap" && pts.size === 0 && p.open) {
+    const end = (e, cancelled) => {
+      if (!pts.has(e.pointerId)) return; const last = toSvg(e); pts.delete(e.pointerId);
+      if (!cancelled && gest && gest.mode === "tap" && pts.size === 0 && canPlace && Date.now() - gest.t < 800 && Math.hypot(last[0] - gest.start[0], last[1] - gest.start[1]) <= 8) {
         const [sx, sy] = gest.start, ll = proj.invert([(sx - z.x) / z.k, (sy - z.y) / z.k]);
-        if (ll && isFinite(ll[0])) { pick = { lat: +ll[1].toFixed(4), lon: +ll[0].toFixed(4) }; place(); vibe(15); go.disabled = false; }
+        if (ll && isFinite(ll[0]) && isFinite(ll[1])) { pick = { lat: +ll[1].toFixed(4), lon: +ll[0].toFixed(4) }; draft.pick = pick; place(); vibe(15); if (go) go.disabled = false; hint.textContent = "pin dropped · tap again to move it, then send pin"; }
       }
-      if (pts.size === 0) gest = null; else if (gest && gest.mode === "pinch") gest = { mode: "none" };
+      if (pts.size === 0) gest = null; else gest = { mode: "none" };
     };
-    svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+    svg.addEventListener("pointerup", e => end(e, false)); svg.addEventListener("pointercancel", e => end(e, true));
     svg.addEventListener("wheel", e => { e.preventDefault(); const [sx, sy] = toSvg(e); zoomAt(sx, sy, e.deltaY < 0 ? 1.25 : .8); }, { passive: false });
     // zoom buttons for anyone who doesn't pinch
     const zb = el("div", "zoombtns");
-    [["+", 1.6], ["−", 1 / 1.6], ["⤢", 0]].forEach(([l, f]) => { const b = el("button", null, l); b.setAttribute("aria-label", f ? (f > 1 ? "zoom in" : "zoom out") : "show whole map"); b.onclick = () => { if (f) zoomAt(W / 2, H / 2, f); else { z.k = 1; z.x = 0; z.y = 0; apply(); } }; zb.append(b); });
-    go.onclick = () => { if (pick) submit(pick); };
+    [["+", 1.6], ["−", 1 / 1.6], ["⤢", 0]].forEach(([l, f]) => { const b = el("button", null, l); b.type = "button"; b.setAttribute("aria-label", f ? (f > 1 ? "zoom in" : "zoom out") : "show whole map"); b.onclick = () => { if (f) zoomAt(W / 2, H / 2, f); else { z.k = 1; z.x = 0; z.y = 0; apply(); } }; zb.append(b); });
+    if (go) go.onclick = () => { if (draft.pick) submit(draft.pick); };
     box.append(svg, zb); apply();
-    if (p.open) box.querySelector(".maphint").textContent = "pinch or + to zoom · tap to drop your pin";
-  }).catch(() => { box.replaceChildren(el("p", "err", "map didn't load. check your signal.")); });
+    if (canPlace && draft.pick) hint.textContent = "pin dropped · tap again to move it, then send pin";
+  }).catch(() => { if (box.isConnected) box.replaceChildren(el("p", "err", "map didn't load. check your signal.")); });
 }
 
 if (code.length === 4) connect(code); else joinScreen();
