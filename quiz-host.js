@@ -51,9 +51,9 @@ export const TYPES = {
   price: {
     title: "price is right", how: "phones · enter a price", unit: "items", dur: 25, perItem: 45,
     rules: "guess the price. closest without going over wins 3, then 2, then 1. go over and you're bust.",
-    fields: [{ k: "q", label: "item", wide: 1 }, { k: "price", label: "price (£)", kind: "num" }, { k: "img", label: "picture link (optional)", kind: "url" }],
+    fields: [{ k: "q", label: "item", wide: 1 }, { k: "price", label: "price (£)", kind: "num" }, { k: "img", label: "picture (optional): upload one or paste a link", kind: "url", wide: 1 }],
     help: "item | price in £ | picture link (optional)", example: "A 600g tin of Quality Street | 6.50",
-    parse(c) { const p = num(c[1]); return c[0] && p != null ? { q: c[0], price: p, img: /^https:\/\//.test(c[2] || "") ? c[2] : "" } : null; }
+    parse(c) { const p = num(c[1]); return c[0] && p != null ? { q: c[0], price: p, img: /^(https:\/\/|pic:)/.test(c[2] || "") ? c[2] : "" } : null; }
   },
   first: {
     title: "which came first?", how: "phones · tap A or B", unit: "pairs", dur: 15, perItem: 22,
@@ -86,9 +86,9 @@ export const TYPES = {
   pixel: {
     title: "pixel reveal", how: "phones · buzzer", unit: "pictures", dur: 25, perItem: 40,
     rules: "the picture sharpens on the TV. buzz early for more points: 5 down to 1.",
-    fields: [{ k: "a", label: "answer" }, { k: "img", label: "picture link (https://…)", kind: "url", wide: 1 }],
+    fields: [{ k: "a", label: "answer" }, { k: "img", label: "picture: upload one or paste a link (https://…)", kind: "url", wide: 1 }],
     help: "answer | picture web address (https://...)", example: "the answer | https://example.com/picture.jpg",
-    parse(c) { return c[0] && /^https:\/\//.test(c[1] || "") ? { a: c[0], img: c[1] } : null; }
+    parse(c) { return c[0] && /^(https:\/\/|pic:)/.test(c[1] || "") ? { a: c[0], img: c[1] } : null; }
   },
   elf: {
     title: "spot the elf", how: "running game · phones at the end", unit: "", dur: 25, perItem: 0, fixed: 1,

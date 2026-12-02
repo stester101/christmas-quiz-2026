@@ -625,7 +625,8 @@ details.backup summary{cursor:pointer;color:var(--muted);font-size:13px}
 .bf input,.bf select{width:100%}
 .bf input+input{margin-top:4px}
 .blink{font-size:11px;color:var(--lime)}
-.bthumb{max-height:60px;max-width:120px;border-radius:6px;margin-top:4px;object-fit:cover}
+.bthumb{max-height:90px;max-width:160px;border-radius:6px;margin-top:4px;object-fit:cover;align-self:flex-start}
+.bpicrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.bpicrow input:not([type=file]){flex:1;min-width:180px}
 .bpts{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:10px 12px;margin:6px 0 12px;border:1px dashed var(--line);border-radius:12px}
 .bpts>.sub{flex-basis:100%;margin:0}
 .bpts .bf{flex:0 1 190px;min-width:150px}
@@ -1755,6 +1756,7 @@ setView();
 <script type="module" src="./builder.js"></script>
 <script type="module" src="./setup.js"></script>
 <script type="module" src="./tv-extras.js"></script>
+<script type="module" src="./pics.js"></script>
 <script type="module" src="./rail.js"></script>
 
 </body>

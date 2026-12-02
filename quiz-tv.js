@@ -8,6 +8,7 @@ const e = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp
 const col = k => TEAM_COLS[(+k || 0) % TEAM_COLS.length];
 const tn = k => (S.teams && S.teams[k] && S.teams[k].name) || "team " + (+k + 1);
 const rm = () => typeof reduceMotion === "function" && reduceMotion();
+const ps = u => window.Pics ? Pics.src(u) : /^pic:/.test(u || "") ? "" : (u || "");
 const isNum = v => v != null && v !== "" && isFinite(+v);
 const OUT = "cubic-bezier(.2,.8,.2,1)", SPR = "cubic-bezier(.3,1.3,.5,1)";
 let sig = "", raf = 0, geo = null, img = null, imgSrc = "", gen = 0, still = false;
@@ -68,7 +69,7 @@ function render(el) {
   if (!r) { if (sig !== "none") { sig = "none"; el.innerHTML = '<div class="qcenter"><div class="tvbox"><h1 class="tvh">quiz <em>time</em></h1><p class="tvp">grab a pen. captains, keep your phone handy.</p></div></div>'; } return; }
   const items = r.items || [];
   const it = r.type === "elf" ? { elf: 1 } : items[q.i];
-  const s = [q.r, q.i, q.stage, r.type, innerWidth, innerHeight, r.type === "clue" ? q.clue : "", items.length, q.mi, q.review ? 1 : 0, (S.teams || []).length, q.stage === "done" ? JSON.stringify(q.scores || {}) + (q.log || []).length : ""].join("|");
+  const s = [q.r, q.i, q.stage, r.type, innerWidth, innerHeight, r.type === "clue" ? q.clue : "", items.length, q.mi, q.review ? 1 : 0, (S.teams || []).length, q.stage === "done" ? JSON.stringify(q.scores || {}) + (q.log || []).length : "", it && it.img && window.Pics ? Pics.state(it.img) : ""].join("|");
   if (s !== sig) { sig = s; build(el, q, r, it); }
   update(el, q, r, it);
 }
@@ -136,7 +137,7 @@ function askHTML(q, r, it, R) {
   }
   const sub = txt => '<p class="qsub">' + e(wait(q, txt)) + '</p>';
   const rvq = rev ? " rv" : "";
-  if (t === "price") return '<div class="qpricewrap">' + (it.img ? '<div class="qpimg"><img alt="" src="' + e(it.img) + '" onerror="this.parentNode.style.display=\'none\'"></div>' : '') + '<div class="qpinfo"><div class="tvbox"><p class="qkick">how much?</p><h1 class="qq' + rvq + '">' + e(it.q) + '</h1>' + (rev ? '' : sub("enter a price on the captain's phone. go over and you're bust.")) + '</div>' + (rev ? '<div id="qpr"></div>' : '') + '</div></div>' + chips();
+  if (t === "price") return '<div class="qpricewrap">' + (ps(it.img) ? '<div class="qpimg"><img alt="" src="' + e(ps(it.img)) + '" onerror="this.parentNode.style.display=\'none\'"></div>' : '') + '<div class="qpinfo"><div class="tvbox"><p class="qkick">how much?</p><h1 class="qq' + rvq + '">' + e(it.q) + '</h1>' + (rev ? '' : sub("enter a price on the captain's phone. go over and you're bust.")) + '</div>' + (rev ? '<div id="qpr"></div>' : '') + '</div></div>' + chips();
   if (t === "closest") return '<div class="qpricewrap"><div class="qpinfo"><div class="tvbox"><p class="qkick">closest wins</p><h1 class="qq' + rvq + '">' + e(it.q) + '</h1>' + (rev ? '' : sub("enter a number on the captain's phone" + (it.u ? " (in " + e(it.u) + ")" : "") + ". closest wins.")) + '</div>' + (rev ? '<div id="qpr"></div>' : '') + '</div></div>' + chips();
   if (t === "elf") return '<div class="qcenter qelfq"><div class="tvbox"><div class="qelfbig">' + ELF_SVG + '</div><h1 class="qq' + rvq + '">how many times did you <em>spot the elf</em>?</h1>' + (rev ? '' : sub("enter your count on the captain's phone.")) + '</div>' + (rev ? '<div id="qelfr"></div>' : '') + '</div>' + chips();
   if (t === "first") {
@@ -339,7 +340,7 @@ function pixel(q, r, it, R) {
     }
     if (q.stage === "ask") raf = requestAnimationFrame(draw);
   };
-  if (it.img && imgSrc !== it.img) { imgSrc = it.img; img = new Image(); img.onload = () => { cancelAnimationFrame(raf); draw(); }; img.src = it.img; }
+  const src = ps(it.img); if (src && imgSrc !== src) { imgSrc = src; img = new Image(); img.onload = () => { cancelAnimationFrame(raf); draw(); }; img.src = src; }
   draw();
   if (q.stage === "reveal") answerBox(q, it, R);
 }

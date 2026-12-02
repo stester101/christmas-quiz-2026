@@ -55,7 +55,16 @@ function field(f, it, i) {
   if (f.kind === "clues") return '<div class="bf wide"><span>' + f.label + '</span>' + [0, 1, 2, 3, 4].map(c => '<input data-i="' + i + '" data-k="clues" data-c="' + c + '" placeholder="clue ' + (c + 1) + ' (worth ' + (ladderOf(rounds()[sel])[c] || 1) + ')" value="' + e5((v || [])[c] || "") + '">').join("") + '</div>';
   let extra = "";
   if (f.k === "lat") extra = '<a class="blink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/' + encodeURIComponent(it.q || "") + '">find on google maps</a>';
-  if (f.kind === "url" && v) extra = '<img class="bthumb" alt="" src="' + e5(v) + '">';
+  if (f.kind === "url") {
+    const up = window.Pics && Pics.isPic(v), st = up ? Pics.state(v) : "", src = window.Pics ? Pics.src(v) : /^pic:/.test(v || "") ? "" : v;
+    return '<div class="' + cls + ' bpic"><span>' + f.label + '</span><div class="bpicrow">' +
+      '<input data-i="' + i + '" data-k="' + f.k + '" aria-label="picture link" placeholder="' + (up ? 'uploaded picture (paste a link here to swap it)' : 'https://…') + '" value="' + e5(up ? "" : v || "") + '">' +
+      '<label class="btn sm">' + (v ? 'upload another' : 'upload a picture') + '<input type="file" accept="image/*" data-pic="' + i + '" data-k="' + f.k + '" hidden></label>' +
+      (v ? '<button class="btn sm" data-b="picdel" data-i="' + i + '" data-k="' + f.k + '">remove</button>' : '') + '</div>' +
+      (src ? '<img class="bthumb" alt="" src="' + e5(src) + '">' : '') +
+      (up ? '<span class="sub">' + (st === "missing" ? 'this uploaded picture is not on this device' + (Pics.signedIn() ? '. upload it again.' : '. sign in with Google to fetch it, or upload it again.') : st === "loading" ? 'loading the picture…' : Pics.signedIn() ? 'uploaded. saved to your Google account, so it works on your other devices too.' : 'uploaded. saved on this device only: sign in with Google (top right) to use it on another device.') + '</span>' : '') +
+      '<span class="sub" id="bpicmsg-' + i + '"></span></div>';
+  }
   return '<label class="' + cls + '"><span>' + f.label + '</span><input data-i="' + i + '" data-k="' + f.k + '"' + (f.kind === "num" ? ' type="number" step="any"' : '') + ' value="' + e5(v == null ? "" : v) + '">' + extra + '</label>';
 }
 function blank(type) { const o = {}; TYPES[type].fields.forEach(f => { o[f.k] = f.kind === "clues" ? ["", "", "", "", ""] : f.kind === "select" ? f.opts[0] : f.kind === "num" ? 0 : ""; }); return o; }
@@ -68,6 +77,7 @@ document.addEventListener("click", e => {
   if (a === "add") { const t = b.dataset.t, T = TYPES[t]; rs.push({ type: t, title: T.title, dur: T.dur, items: t === "elf" ? [] : [blank(t)] }); sel = rs.length - 1; if (t === "elf") Q().elf.on = true; return rerender(); }
   if (a === "up" || a === "down") { const k = +b.dataset.r, j = a === "up" ? k - 1 : k + 1; [rs[k], rs[j]] = [rs[j], rs[k]]; if (sel === k) sel = j; else if (sel === j) sel = k; const q = Q(); if (q.r === k) q.r = j; else if (q.r === j) q.r = k; return rerender(); }
   if (a === "qsave") return saveQuiz();
+  if (a === "picdel") { if (r && r.items[+b.dataset.i]) r.items[+b.dataset.i][b.dataset.k] = ""; return rerender(); }
   if (a === "qundo") { const q = Q(); if (q.roundsBackup) { q.rounds = q.roundsBackup; delete q.roundsBackup; q.r = 0; q.i = -1; q.stage = "intro"; sel = 0; } return rerender(); }
   if (!r) return;
   if (a === "dup") { rs.splice(sel + 1, 0, JSON.parse(JSON.stringify(Object.assign({}, r, { title: r.title + " (copy)" })))); sel++; return rerender(); }
@@ -102,6 +112,11 @@ document.addEventListener("change", e => {
   if (t.tagName === "SELECT" && t.dataset.k) { const r = rounds()[sel]; r.items[+t.dataset.i][t.dataset.k] = t.value; save(); }
   if (t.id === "bfile" && t.files[0]) t.files[0].text().then(paste);
   if (t.id === "bqfile" && t.files[0]) { const rep = document.getElementById("bqrep").checked; t.files[0].text().then(x => loadQuiz(x, rep)); }
+  if (t.dataset.pic != null && t.files[0] && window.Pics) {
+    const i = +t.dataset.pic, k = t.dataset.k, r = rounds()[sel], m = document.getElementById("bpicmsg-" + i); if (m) m.textContent = "adding the picture…";
+    Pics.add(t.files[0]).then(id => { if (r.items[i]) r.items[i][k] = id; rerender(); }).catch(err => { if (m) m.textContent = err.message || "that picture could not be added"; });
+    return;
+  }
   if (t.dataset.k === "img") renderHost();
 });
 document.addEventListener("click", e => { const b = e.target.closest('[data-elf="reset"]'); if (b && view === "host") { Q().elf.shown = 0; save(); renderHost(); } });

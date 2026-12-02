@@ -23,7 +23,8 @@ function checks() {
     r.items.forEach((it, i) => {
       const at = "round " + (k + 1) + " #" + (i + 1);
       if (r.type === "map" && (!it.q || !it.lat || !it.lon)) issues.push(at + ": place or coordinates missing");
-      if (r.type === "pixel" && !/^https:\/\//.test(it.img || "")) issues.push(at + ": picture link missing");
+      if (r.type === "pixel" && !/^(https:\/\/|pic:)/.test(it.img || "")) issues.push(at + ": picture missing");
+      if (window.Pics && Pics.state(it.img) === "missing") issues.push(at + ": the uploaded picture is not on this device" + (Pics.signedIn() ? "" : " (sign in with Google to fetch it)"));
       if (r.type === "price" && !(it.price > 0)) issues.push(at + ": price missing");
       if (r.type === "clue" && (!it.a || (it.clues || []).filter(Boolean).length < 2)) issues.push(at + ": needs an answer and 2+ clues");
       if ((r.type === "paper" || r.type === "bluff") && (!it.q || !it.a)) issues.push(at + ": question or answer missing");
