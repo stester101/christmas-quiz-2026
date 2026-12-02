@@ -8,7 +8,8 @@ let code = null, linked = false, online = false, err = "", snap = { buzz: {}, an
 
 function live() {
   if (!S.live) S.live = { prompt: { kind: "idle", id: 0 }, buzz: [], answers: {}, online: {}, showJoin: false };
-  return S.live;
+  const L = S.live; if (!L.prompt) L.prompt = { kind: "idle", id: 0 }; if (!L.buzz) L.buzz = []; if (!L.answers) L.answers = {}; if (!L.online) L.online = {};
+  return L;
 }
 function roomCode() {
   if (!S.room) { S.room = Array.from({ length: 4 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join(""); save(); }

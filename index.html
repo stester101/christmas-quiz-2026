@@ -1722,7 +1722,7 @@ function tvLive(){
     if(j.hidden){j.hidden=false;if(!reduceMotion())j.firstChild.animate([{opacity:0,transform:"translateY(20px) scale(.96)"},{opacity:1,transform:"none"}],{duration:600,easing:"cubic-bezier(.2,.8,.2,1)"})}
   }else j.hidden=true;
   const p=L&&L.prompt;
-  if(!p||p.kind==="idle"||!p.open||!teams.length||(S.phase==="quiz"&&p.kind!=="buzzer")){lv.hidden=true;return}
+  if(!p||p.kind==="idle"||!p.open||!teams.length||S.phase==="quiz"){lv.hidden=true;return}
   let h="";
   if(p.kind==="buzzer"){
     const lk=p.locked||[];
