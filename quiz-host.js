@@ -464,7 +464,7 @@ function sheetHTML(q) {
     h += '</li>';
   });
   return h + '</ol><label class="switch" title="flip every phone round to pen and paper"><input type="checkbox" id="qdown"' + (q.phonesDown ? ' checked' : '') + '><i></i>phones down: run phone rounds on paper</label>' +
-    '<div class="row"><button class="btn sm warn" data-q="zero">reset all scores</button></div>';
+    '<div class="row"><button class="btn sm warn" data-q="zero">reset all scores</button><button class="btn sm warn" data-q="fresh" title="after a rehearsal: clears scores, answers, the elf count and the show clock. your rounds and questions stay.">reset the show</button></div>';
 }
 function html() {
   const q = Q(), r = round();
@@ -550,6 +550,7 @@ document.addEventListener("click", e => {
   else if (a === "tvquiz") { ensureTv(); save(); renderHost(); }
   else if (a === "restart") { if (b.dataset.arm) startRound(q.r); else { b.dataset.arm = 1; b.textContent = "tap again (keeps scores)"; } }
   else if (a === "zero") { if (b.dataset.arm) { q.scores = {}; q.log = []; Object.values(q.results).forEach(x => x.scored = false); save(); renderHost(); } else { b.dataset.arm = 1; b.textContent = "tap again to reset"; } }
+  else if (a === "fresh") { if (b.dataset.arm) { leave(); Object.assign(q, { scores: {}, log: [], results: {}, seen: {}, started: 0, r: 0, i: -1, stage: "intro", mi: -1, review: false, locked: [], pause: 0 }); q.elf.shown = 0; q.elf.now = null; P2().setPrompt("idle"); save(); renderHost(); } else { b.dataset.arm = 1; b.textContent = "tap again: clears scores, answers, elf, clock"; } }
   else if (a === "undo") undo();
   else if (a === "adj") { addPts("adjusted by hand", { [b.dataset.k]: +b.dataset.d }); save(); renderHost(); }
   else if (a === "back") { P2().sendBack(+b.dataset.k); liveSig = ""; }

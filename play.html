@@ -90,6 +90,7 @@ h1 em{font-style:normal;color:var(--lime)}
 .numshow .unit{font-family:var(--display);font-size:20px;color:var(--stone)}
 .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .key{border:1px solid var(--line);background:rgba(0,0,0,.22);border-radius:14px;padding:0;min-height:64px;font-family:var(--display);font-weight:600;font-size:28px;transition:transform .2s var(--spring)}
+@media (max-height:700px){.keys{gap:8px}.key{min-height:52px;font-size:24px}}
 .key:disabled{opacity:.35}
 .key:active{transform:scale(.94);background:rgba(255,255,255,.08)}
 /* text */
