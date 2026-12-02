@@ -225,13 +225,13 @@ details.backup summary{cursor:pointer;color:var(--muted);font-size:13px}
 .gcard::before{content:"";position:absolute;top:.2em;left:50%;width:.3em;height:.3em;margin-left:-.15em;border-radius:50%;background:#2C302C;box-shadow:inset 0 .05em .08em rgba(0,0,0,.6)}
 .gcard b{display:block;font-family:var(--display);font-weight:600;font-size:1em;letter-spacing:-.02em;line-height:1.1}
 .gcard small{display:block;margin-top:.3em;font-family:var(--body);font-weight:600;font-size:.44em;letter-spacing:.03em;color:#5F645C}
+.gcap{position:absolute;top:-1em;right:-.7em;z-index:1;display:inline-flex;align-items:center;gap:.3em;padding:.3em .7em .3em .55em;border-radius:999px;background:var(--lime);color:#1f231f;border:.12em solid #1f231f;font-family:var(--mono);font-style:normal;font-size:.52em;font-weight:600;letter-spacing:.04em;line-height:1;transform:rotate(6deg);box-shadow:0 .2em .5em rgba(0,0,0,.35)}
+.gcap svg{width:1.1em;height:1.1em}
 .gcard.staff{background:linear-gradient(180deg,#F1FBE1,#DCEDC4)}
 .gcard.staff small{color:#4D6A2A}
 .spark{position:absolute;left:0;top:0;width:.3em;height:.3em;border-radius:50%;pointer-events:none;z-index:3;opacity:0;animation:spark 1.1s var(--out) forwards}
 .spark.star{width:auto;height:auto;border-radius:0;background:none!important;color:var(--k);font-size:.55em;line-height:1}
 @keyframes spark{0%{transform:translate(var(--x),var(--y)) scale(1.2);opacity:1}100%{transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) + var(--dy))) scale(.2) rotate(180deg);opacity:0}}
-.welhead .tvp.wline{transition:opacity .9s var(--smooth),transform .9s var(--smooth)}
-.welhead .tvp.wline.out{opacity:0;transform:translateY(.5em)}
 .garland .arena-empty{position:absolute;inset:0;display:grid;place-items:center;margin:0;text-align:center;max-width:none}
 
 /* ---- little characters that pop in and out, and the odd sleigh ---- */
@@ -1069,7 +1069,7 @@ function renderTv(){
   }
   if(S.phase!=="reveal"){drawTok++;drawing=false;tvCleanFx()}
   if(S.phase==="register"){
-    if(tvPhase!=="register"){B.innerHTML='<div class="welhead"><h1 class="tvh small">welcome <em>in</em>.</h1><p class="tvp wline" id="wline"></p></div><div class="garland" id="garland"><svg aria-hidden="true"></svg><p class="tvp arena-empty">check in with the host and your name gets hung up here.</p></div>';$("wline").textContent=WLINES[wlineI];gMount($("garland"),"welcome")}
+    if(tvPhase!=="register"){B.innerHTML='<div class="welhead"><h1 class="tvh small">welcome <em>in</em>.</h1></div><div class="garland" id="garland"><svg aria-hidden="true"></svg><p class="tvp arena-empty">check in with the host and your name gets hung up here.</p></div>';gMount($("garland"),"welcome")}
     gUpdate(here());
   }else if(S.phase==="captains"){
     tvCaptains(entering);
@@ -1138,8 +1138,10 @@ const LIGHTS=["#D4FF52","#F0787D","#F5C451","#8FD3FF","#F3F3F1"];
 function f1(n){return (+n).toFixed(1)}
 function bubColor(p){return p.role==="staff"?"#D4FF52":p.clients&&p.clients[0]?ccol(p.clients[0]):"#CCCCC7"}
 function gSub(p){return p.role==="staff"?(p.title||"staff")+((p.clients||[]).length?" · "+p.clients.join(" · "):""):(p.clients||[]).join(" · ")}
+// confirmed captains (from the guest list) and anyone picked as captain get a badge on their name tag
+const isCap=p=>p.capPref==="confirmed"||(S.captains||[]).includes(p.id);
 function gTagHTML(p,sub){const th=[1.5,.7,1.1][p.id%3];
-  return '<div class="gdrop"><div class="gsw" style="--sd:'+(2.9+(p.id*37%17)/10).toFixed(1)+'s;--sdl:-'+((p.id*53)%40/10).toFixed(1)+'s;--th:'+th+'em"><div class="gcard'+(p.role==="staff"?" staff":"")+'"><b>'+esc(p.name)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div></div></div>'}
+  return '<div class="gdrop"><div class="gsw" style="--sd:'+(2.9+(p.id*37%17)/10).toFixed(1)+'s;--sdl:-'+((p.id*53)%40/10).toFixed(1)+'s;--th:'+th+'em"><div class="gcard'+(p.role==="staff"?" staff":"")+'">'+(isCap(p)?'<i class="gcap"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .6l1.3 2.8 3 .3-2.3 2 .7 3L5 7.2 2.3 8.7l.7-3L.7 3.7l3-.3z" fill="currentColor"/></svg>captain</i>':'')+'<b>'+esc(p.name)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div></div></div>'}
 function gMount(el,mode){Object.assign(G,{el,svg:el.querySelector("svg"),mode:mode||"welcome",ready:false,cap:0,slots:[],geo:null});G.m.clear();G.slotOf.clear()}
 function gMake(p){const el=document.createElement("div");el.className="gtag wait";G.el.appendChild(el);const o={el,html:"",id:p.id,w:0,h:0};G.m.set(p.id,o);gFill(o,p);return o}
 function gFill(o,p){const html=gTagHTML(p,gSub(p));if(o.html!==html){o.el.innerHTML=html;o.html=html;o.w=0}o.el.style.setProperty("--c",bubColor(p))}
@@ -1424,9 +1426,6 @@ function foxRun(){
 }
 
 /* rotating welcome lines */
-const WLINES=["grab a drink and find a seat. teams are drawn once everyone's here.","six rounds. one hour. absolutely no mercy.","captains: keep your phone handy, you'll need it.","rumour has it there's a real prize in the price round.","pens and paper are on the tables. use them wisely.","no googling under the table. we will know.","the snow is real. probably."];
-let wlineI=0;
-setInterval(()=>{const w=$("wline");if(!w||view!=="tv")return;w.classList.add("out");setTimeout(()=>{wlineI=(wlineI+1)%WLINES.length;w.textContent=WLINES[wlineI];w.classList.remove("out")},900)},11000);
 setInterval(()=>{if(view==="tv"&&G.el&&G.el.isConnected)gChase()},23000);
 
 /* little characters that pop up, peek, and duck away again */
@@ -1653,7 +1652,7 @@ function tvLive(){
     if(j.hidden){j.hidden=false;if(!reduceMotion())j.firstChild.animate([{opacity:0,transform:"translateY(20px) scale(.96)"},{opacity:1,transform:"none"}],{duration:600,easing:"cubic-bezier(.2,.8,.2,1)"})}
   }else j.hidden=true;
   const p=L&&L.prompt;
-  if(!p||p.kind==="idle"||!teams.length||(S.phase==="quiz"&&(p.kind!=="buzzer"||!p.open))){lv.hidden=true;return}
+  if(!p||p.kind==="idle"||!p.open||!teams.length||(S.phase==="quiz"&&p.kind!=="buzzer")){lv.hidden=true;return}
   let h="";
   if(p.kind==="buzzer"){
     const lk=p.locked||[];
