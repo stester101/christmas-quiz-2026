@@ -55,9 +55,23 @@ export const TYPES = {
     help: "item | price in £ | picture link (optional)", example: "A 600g tin of Quality Street | 6.50",
     parse(c) { const p = num(c[1]); return c[0] && p != null ? { q: c[0], price: p, img: /^https:\/\//.test(c[2] || "") ? c[2] : "" } : null; }
   },
+  first: {
+    title: "which came first?", how: "phones · tap A or B", unit: "pairs", dur: 15, perItem: 22,
+    rules: "two things: tap the one that came first. a point for every right answer.",
+    fields: [{ k: "a", label: "thing A" }, { k: "ya", label: "year A", kind: "num" }, { k: "b", label: "thing B" }, { k: "yb", label: "year B", kind: "num" }],
+    help: "thing A | year | thing B | year", example: "thing A | 1900 | thing B | 1950",
+    parse(c) { const ya = num(c[1]), yb = num(c[3]); return c[0] && c[2] && ya != null && yb != null && ya !== yb ? { a: c[0], ya, b: c[2], yb } : null; }
+  },
+  closest: {
+    title: "closest wins", how: "phones · enter a number", unit: "questions", dur: 30, perItem: 50,
+    rules: "nobody knows these, so just guess. closest gets 3, then 2, then 1. spot on gets 2 extra.",
+    fields: [{ k: "q", label: "question", wide: 1 }, { k: "a", label: "answer", kind: "num" }, { k: "u", label: "unit (optional, e.g. miles)" }],
+    help: "question | answer | unit (optional)", example: "How many of these are there? | 100 | steps",
+    parse(c) { const a = num(c[1]); return c[0] && a != null ? { q: c[0], a, u: c[2] || "" } : null; }
+  },
   bluff: {
     title: "bluffage", how: "phones · write a fake, then vote", unit: "facts", dur: 60, perItem: 110,
-    rules: "write a believable fake answer, then spot the real one. 2 for finding it, 1 for every team you fool.",
+    rules: "write a believable fake answer, then spot the real one. 2 for finding it, 1 for every team you fool (up to 3).",
     fields: [{ k: "q", label: "fact (use ____ for the blank)", wide: 1 }, { k: "a", label: "real answer" }],
     help: "fact with ____ for the blank | the real answer", example: "A group of owls is called a ____ | parliament",
     parse(c) { return c[0] && c[1] && c[0].includes("_") ? { q: c[0].replace(/_{2,}/, "____"), a: c[1] } : null; }
@@ -85,7 +99,10 @@ export const TYPES = {
 };
 export const BUZZ = t => t === "clue" || t === "pixel";
 export const PAPER = t => t === "paper" || t === "tune";
-export const PHONE = t => ["unique", "map", "price", "bluff", "elf"].includes(t);
+export const PHONE = t => ["unique", "map", "price", "bluff", "elf", "first", "closest"].includes(t);
+export const NUMQ = t => t === "price" || t === "elf" || t === "closest";
+const firstIdx = it => (+it.ya < +it.yb ? 0 : 1);
+const fmtN = (r, it, v) => r.type === "price" ? "£" + (+v).toFixed(2) : (+v).toLocaleString("en-GB") + (r.type === "closest" && it && it.u ? " " + it.u : "");
 export function estMin(x) {
   const T = TYPES[x.type]; if (!T) return 0;
   if (x.type === "elf") return 2;
@@ -162,6 +179,8 @@ function ask() {
   else if (r.type === "unique") P2().setPrompt("text", Object.assign(m, { title: it.q, sub: "only answers no other team gives will score" }));
   else if (r.type === "bluff") P2().setPrompt("text", Object.assign(m, { title: "write a fake answer", sub: it.q, keep: true }));
   else if (r.type === "price") P2().setPrompt("number", Object.assign(m, { title: "how much is it? (£)", sub: it.q }));
+  else if (r.type === "first") P2().setPrompt("choice", Object.assign(m, { title: "which came first?", options: [it.a, it.b] }));
+  else if (r.type === "closest") P2().setPrompt("number", Object.assign(m, { title: it.q, sub: it.u ? "answer in " + it.u : "closest wins" }));
   else if (r.type === "elf") P2().setPrompt("number", Object.assign(m, { title: "how many times did you spot the elf?", sub: "count every time it peeked out tonight" }));
   else if (r.type === "clue") P2().setPrompt("buzzer", Object.assign(m, { title: "who or what am I?", clues: it.clues.slice(0, 1), worth: 5 }));
   else if (r.type === "pixel") P2().setPrompt("buzzer", Object.assign(m, { title: "what's in the picture?", sub: "watch the TV: it gets sharper. buzz early for more points." }));
@@ -178,14 +197,19 @@ function closeAsk() {
     const order = Object.keys(dist).sort((a, b) => dist[a] - dist[b]); let place = 0, prev = null;
     order.forEach((k, idx) => { const d = Math.round(dist[k]); if (d !== prev) place = idx; prev = d; R.pts[k] = Math.max(0, 3 - place); });
     Object.assign(R, { answers: ans, dist, order });
-  } else if (r.type === "price" || r.type === "elf") {
+  } else if (r.type === "first") {
     P2().closePrompt(); q.stage = "closed";
-    const truth = r.type === "elf" ? q.elf.shown : it.price, ans = {};
+    const right = firstIdx(it); R.votes = {}; R.right = right; R.pts = {};
+    Object.entries(liveAns()).forEach(([k, a]) => { const L = a && a.v, idx = typeof L === "string" ? L.charCodeAt(0) - 65 : -1; if (idx === 0 || idx === 1) R.votes[k] = idx; });
+    Object.entries(R.votes).forEach(([k, v]) => { if (v === right) R.pts[k] = 1; });
+  } else if (NUMQ(r.type)) {
+    P2().closePrompt(); q.stage = "closed";
+    const truth = r.type === "elf" ? q.elf.shown : r.type === "closest" ? +it.a : it.price, ans = {};
     Object.entries(liveAns()).forEach(([k, a]) => { const v = num(a && a.v); if (v != null) ans[k] = v; });
-    const ok = Object.keys(ans).filter(k => r.type === "elf" || ans[k] <= truth);
+    const ok = Object.keys(ans).filter(k => r.type !== "price" || ans[k] <= truth);
     const dist = k => Math.abs(truth - ans[k]), order = ok.sort((a, b) => dist(a) - dist(b));
     if (r.type === "elf") { const best = order.length ? dist(order[0]) : null; order.forEach(k => { if (dist(k) === best) R.pts[k] = 5; }); }
-    else { let place = 0, prev = null; order.forEach((k, idx) => { const d = dist(k); if (d !== prev) place = idx; prev = d; R.pts[k] = Math.max(0, 3 - place); }); }
+    else { let place = 0, prev = null; order.forEach((k, idx) => { const d = dist(k); if (d !== prev) place = idx; prev = d; R.pts[k] = Math.max(0, 3 - place) + (r.type === "closest" && d === 0 ? 2 : 0); if (!R.pts[k]) delete R.pts[k]; }); }
     Object.assign(R, { answers: ans, order, bust: Object.keys(ans).filter(k => !ok.includes(k)), truth });
   } else if (r.type === "unique") {
     P2().closePrompt(); q.stage = "closed";
@@ -220,12 +244,14 @@ function reveal() {
     R.votes = {}; Object.entries(liveAns()).forEach(([k, a]) => { const L = a && a.v; const idx = typeof L === "string" ? L.charCodeAt(0) - 65 : -1; if (R.options[idx]) R.votes[k] = idx; });
     R.pts = {};
     (R.found || []).forEach(k => { R.pts[k] = (R.pts[k] || 0) + 2; });
-    Object.entries(R.votes).forEach(([k, idx]) => { const o = R.options[idx]; if (o.truth) R.pts[k] = (R.pts[k] || 0) + 2; else o.teams.forEach(t => { if (String(t) !== k) R.pts[t] = (R.pts[t] || 0) + 1; }); });
+    const fooled = {}; // 1 per team fooled, capped at 3 a fact so one lucky fake cannot swing the night
+    Object.entries(R.votes).forEach(([k, idx]) => { const o = R.options[idx]; if (o.truth) R.pts[k] = (R.pts[k] || 0) + 2; else o.teams.forEach(t => { if (String(t) !== k) fooled[t] = (fooled[t] || 0) + 1; }); });
+    Object.entries(fooled).forEach(([t, n]) => { R.pts[t] = (R.pts[t] || 0) + Math.min(3, n); });
   }
   if (BUZZ(r.type)) P2().closePrompt();
   q.stage = "reveal";
   if (!R.scored) { addPts(r.title + " " + (q.i + 1), R.pts); R.logId = (q.log[q.log.length - 1] || {}).id; R.scored = true; }
-  const answer = r.type === "map" ? it.q : r.type === "unique" ? null : r.type === "price" ? "£" + it.price.toFixed(2) : r.type === "elf" ? q.elf.shown + " elves" : it.a;
+  const answer = r.type === "map" ? it.q : r.type === "unique" ? null : r.type === "price" ? "£" + it.price.toFixed(2) : r.type === "elf" ? q.elf.shown + " elves" : r.type === "closest" ? fmtN(r, it, it.a) : r.type === "first" ? [it.a, it.b][firstIdx(it)] + " (" + [it.ya, it.yb][firstIdx(it)] + ")" : it.a;
   P2().patchPrompt(Object.assign({ pts: R.pts || {}, answer, open: false }, r.type === "map" ? { reveal: { lat: it.lat, lon: it.lon, name: it.q } } : {}));
   save(); renderHost();
 }
@@ -313,6 +339,8 @@ function liveList(q, r) {
     const v = a && a.v; if (v == null) return "";
     if (typeof v === "object" && "lat" in v) return Math.round(miles(v, it)).toLocaleString() + " mi away";
     if (r.type === "price") return "£" + (+v).toFixed(2) + (+v > it.price ? " · bust" : "");
+    if (r.type === "first") return v + ": " + (v === "A" ? it.a : it.b);
+    if (r.type === "closest") return fmtN(r, it, v);
     if (q.stage === "vote" && R && R.options) { const o = R.options[String(v).charCodeAt(0) - 65]; return v + ": " + (o ? o.text : ""); }
     const t = String(v), clash = r.type === "bluff" && norm(t) === norm(it.a);
     return "“" + t + "”" + (clash ? " · that's the real answer!" : "");
@@ -349,6 +377,8 @@ function nowHTML(q, r) {
     if (r.type === "unique") h += qitem("prompt", it.q, "");
     if (r.type === "bluff") h += qitem("fact", it.q, "real answer: " + it.a);
     if (r.type === "price") h += qitem("item", it.q, "price: £" + it.price.toFixed(2));
+    if (r.type === "first") h += qitem("which came first?", it.a + " or " + it.b, "answer: " + [it.a, it.b][firstIdx(it)] + " · " + it.a + " " + it.ya + ", " + it.b + " " + it.yb);
+    if (r.type === "closest") h += qitem("question", it.q, "answer: " + fmtN(r, it, it.a));
     if (r.type === "elf") h += qitem("spot the elf", "how many times?", "the real answer: " + q.elf.shown);
     if (r.type === "clue") h += qitem("answer", it.a, "clue " + ((q.clue || 0) + 1) + " of " + it.clues.length + ": " + it.clues[q.clue || 0]);
     if (r.type === "pixel") h += qitem("answer", it.a, "");
@@ -378,7 +408,8 @@ const qitem = (l, v, s) => '<div class="qitem"><span class="sub">' + l + '</span
 function resultHTML(r, R, q) {
   const row = (k, mid, pts, extra) => '<div class="pitem"><b>' + esc3(tname(k)) + '</b><span>' + mid + '</span><span class="grow"></span>' + (extra || '') + (pts ? '<span class="chip">+' + pts + '</span>' : '') + '</div>';
   if (r.type === "map" && R.order) return '<div class="plist">' + (R.order.length ? R.order.map(k => row(k, Math.round(R.dist[k]) + ' mi', R.pts[k])).join("") : '<p class="sub">no pins came in.</p>') + '</div>';
-  if ((r.type === "price" || r.type === "elf") && R.answers) return '<div class="plist">' + (Object.keys(R.answers).length ? R.order.concat(R.bust || []).map(k => row(k, (r.type === "price" ? '£' + R.answers[k].toFixed(2) : R.answers[k]) + ((R.bust || []).includes(k) ? ' · bust' : ''), R.pts[k])).join("") : '<p class="sub">no answers came in.</p>') + '</div>';
+  if (NUMQ(r.type) && R.answers) return '<div class="plist">' + (Object.keys(R.answers).length ? R.order.concat(R.bust || []).map(k => row(k, esc3(fmtN(r, item(), R.answers[k])) + ((R.bust || []).includes(k) ? ' · bust' : ''), R.pts[k])).join("") : '<p class="sub">no answers came in.</p>') + '</div>';
+  if (r.type === "first" && R.votes) { const ks = Object.keys(R.votes), it = item(); return '<div class="plist">' + (ks.length ? ks.map(k => row(k, esc3(R.votes[k] ? it.b : it.a) + (R.votes[k] === R.right ? ' · right' : ' · wrong'), R.pts[k])).join("") : '<p class="sub">no answers came in.</p>') + '</div>'; }
   if (r.type === "unique" && R.answers) {
     const ks = Object.keys(R.answers);
     return '<p class="sub">tap two answers to merge them (same answer, different spelling). mark nonsense as wrong.</p><div class="plist">' + (ks.length ? ks.map(k => {

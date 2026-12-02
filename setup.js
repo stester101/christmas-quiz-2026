@@ -28,6 +28,8 @@ function checks() {
       if (r.type === "clue" && (!it.a || (it.clues || []).filter(Boolean).length < 2)) issues.push(at + ": needs an answer and 2+ clues");
       if ((r.type === "paper" || r.type === "bluff") && (!it.q || !it.a)) issues.push(at + ": question or answer missing");
       if (r.type === "bluff" && it.q && !it.q.includes("____")) issues.push(at + ": fact needs ____ for the blank");
+      if (r.type === "first" && (!it.a || !it.b || !it.ya || !it.yb || +it.ya === +it.yb)) issues.push(at + ": needs two things with different years");
+      if (r.type === "closest" && (!it.q || it.a == null || it.a === "")) issues.push(at + ": question or answer missing");
     });
   });
   const elfR = q.rounds.find(r => r.type === "elf");

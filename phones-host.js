@@ -83,7 +83,7 @@ function botsFor(p) {
       if (p.kind === "buzzer") { if (Math.random() < .6) set(R(code, "buzz/" + p.id + "/" + k), serverTimestamp()); return; }
       let v = null;
       if (p.kind === "map") { const b = it && it.lat != null ? it : { lat: 52, lon: -1 }, s = p.map === "world" ? 25 : p.map === "europe" ? 8 : 2; v = { lat: +(b.lat + (Math.random() - .5) * s).toFixed(4), lon: +(b.lon + (Math.random() - .5) * s * 1.5).toFixed(4) }; }
-      else if (p.kind === "number") { const t = it && it.price ? it.price : (window.QuizHost ? QuizHost.Q().elf.shown : 5) || 5; v = Math.round(t * (0.6 + Math.random() * .7) * 100) / 100; if (!(it && it.price)) v = Math.max(0, Math.round(v)); }
+      else if (p.kind === "number") { const t = it && it.price ? it.price : it && typeof it.a === "number" ? it.a : (window.QuizHost ? QuizHost.Q().elf.shown : 5) || 5; v = Math.round(t * (0.6 + Math.random() * .7) * 100) / 100; if (!(it && it.price)) v = Math.max(0, Math.round(v)); }
       else if (p.kind === "text") v = pickOne(["banana", "a sock", "purple", "the moon", "Kevin", "tinsel", "42", "a goose", "sprouts", "Dave", "France", "pizza"]);
       else if (p.kind === "choice") v = "ABCDEFGHIJ"[Math.floor(Math.random() * Math.max(1, (p.options || []).length || 4))];
       if (v != null) set(R(code, "answers/" + p.id + "/" + k), { v, t: serverTimestamp(), bot: true });
