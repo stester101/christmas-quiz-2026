@@ -100,10 +100,13 @@ export const TYPES = {
 /* ---------- points: balanced defaults, each round can change its own in the builder ---------- */
 export const SCORE = {
   paper: { each: 2 }, tune: { each: 1 }, unique: { each: 2 }, first: { each: 1 },
-  map: { places: "3,2,1" }, price: { places: "3,2,1", rescue: 1 }, closest: { places: "3,2,1", bonus: 2 }, elf: { places: "5,3,1" },
-  bluff: { find: 2, fool: 1, cap: 3 }, clue: {}, pixel: {}
+  map: { places: "3,2,1" }, price: { places: "3,2,1", rescue: 1 }, closest: { places: "3,2,1", bonus: 2 }, elf: { places: "4,2,1" },
+  bluff: { find: 3, fool: 1, cap: 3 }, clue: { ladder: "3,3,2,2,1" }, pixel: { ladder: "3,3,2,2,1" }
 };
 export const sc = r => Object.assign({}, SCORE[r.type] || {}, r.score || {});
+// buzzer rounds: points for each step, first clue / sharpest moment first
+export const ladderOf = r => { const l = String(sc(r).ladder || "").split(/[,\s]+/).map(Number).filter(n => isFinite(n) && n > 0); return l.length ? l : [5, 4, 3, 2, 1]; };
+export const worthAt = (r, i) => { const l = ladderOf(r); return l[Math.max(0, Math.min(i, l.length - 1))]; };
 export const placesOf = s => String(s || "").split(/[,\s]+/).map(Number).filter(n => isFinite(n) && n > 0);
 const pl = (n, w) => n + " " + (w || "point") + (n === 1 ? "" : "s");
 const placesText = p => !p.length ? "nothing" : pl(p[0]) + (p.length > 1 ? ", then " + p.slice(1).join(", then ") : "");
@@ -119,6 +122,8 @@ export function rulesText(r) {
     case "closest": return "nobody knows these, so just guess. closest gets " + placesText(p) + "." + (s.bonus ? " spot on gets " + s.bonus + " extra." : "");
     case "elf": return "an elf has been hiding on the TV all night. how many times did you spot it? closest gets " + placesText(p) + ".";
     case "bluff": return "write a believable fake answer, then spot the real one. " + s.find + " for finding it, " + s.fool + " for every team you fool (up to " + s.fool * s.cap + ").";
+    case "clue": { const l = ladderOf(r); return "the clues get easier. buzz early for more points: " + l[0] + " down to " + l[l.length - 1] + ". wrong answers lock you out."; }
+    case "pixel": { const l = ladderOf(r); return "the picture sharpens on the TV. buzz early for more points: " + l[0] + " down to " + l[l.length - 1] + ". wrong answers lock you out."; }
     default: return TYPES[r.type] ? TYPES[r.type].rules : "";
   }
 }
@@ -131,7 +136,7 @@ export function maxPts(r) {
     case "map": case "price": case "elf": return n * (p[0] || 0);
     case "closest": return n * ((p[0] || 0) + (+s.bonus || 0));
     case "bluff": return n * (s.find + s.fool * s.cap);
-    case "clue": case "pixel": return n * 5;
+    case "clue": case "pixel": return n * ladderOf(r)[0];
   }
   return 0;
 }
@@ -167,9 +172,9 @@ const ansText = a => a && typeof a.v === "string" ? a.v.trim().replace(/\s+/g, "
 const phonesDown = () => !!Q().phonesDown;
 function pointsNow() { // buzzer rounds: what a correct answer is worth right now
   const q = Q(), r = round(); if (!r || !item()) return 0;
-  if (r.type === "clue") return Math.max(1, 5 - (q.clue || 0));
+  if (r.type === "clue") return worthAt(r, q.clue || 0);
   const el = ((q.pause || Date.now()) - q.t0) / 1000;
-  return Math.max(1, 5 - Math.floor(el / (r.dur / 5)));
+  return worthAt(r, Math.floor(el / (r.dur / ladderOf(r).length)));
 }
 
 /* ---------- scores: every change goes through the log, so it can be undone ---------- */
@@ -273,7 +278,7 @@ function ask() {
   else if (r.type === "first") P2().setPrompt("choice", Object.assign(m, { title: "which came first?", options: [it.a, it.b], big: true }));
   else if (r.type === "closest") P2().setPrompt("number", Object.assign(m, { title: it.q, sub: it.u ? "answer in " + it.u : "closest wins", fmt: Number.isInteger(+it.a) ? "int" : "num", unit: it.u || "" }));
   else if (r.type === "elf") P2().setPrompt("number", Object.assign(m, { title: "how many times did you spot the elf?", sub: "count every time it peeked out tonight", fmt: "int" }));
-  else if (r.type === "clue") P2().setPrompt("buzzer", Object.assign(m, { title: "who or what am I?", clues: it.clues.slice(0, 1), worth: 5 }));
+  else if (r.type === "clue") P2().setPrompt("buzzer", Object.assign(m, { title: "who or what am I?", clues: it.clues.slice(0, 1), worth: worthAt(r, 0), ladder: ladderOf(r) }));
   else if (r.type === "pixel") P2().setPrompt("buzzer", Object.assign(m, { title: "what's in the picture?", sub: "watch the TV: it gets sharper. buzz early for more points." }));
   else P2().setPrompt("idle", Object.assign(m, { rules: r.type === "tune" ? "listen, then write the song and artist on your sheet." : "write your answer on your team's sheet.", q: r.type === "paper" ? it.q : "", title: r.type === "tune" ? "song " + (q.i + 1) : "question " + (q.i + 1) }));
   save(); renderHost();
@@ -375,7 +380,7 @@ function primary() {
   if (q.stage === "intro" || q.stage === "reveal") return ask();
   if (q.stage === "ask") {
     if (PAPER(r.type)) return ask();
-    if (r.type === "clue") { if ((q.clue || 0) < item().clues.length - 1) { q.clue = (q.clue || 0) + 1; P2().patchPrompt({ clues: item().clues.slice(0, q.clue + 1), worth: Math.max(1, 5 - q.clue) }); save(); renderHost(); } else reveal(); return; }
+    if (r.type === "clue") { if ((q.clue || 0) < item().clues.length - 1) { q.clue = (q.clue || 0) + 1; P2().patchPrompt({ clues: item().clues.slice(0, q.clue + 1), worth: worthAt(r, q.clue) }); save(); renderHost(); } else reveal(); return; }
     if (r.type === "pixel") return reveal();
     return closeAsk();
   }
@@ -391,7 +396,7 @@ function primaryLabel() {
   if (q.stage === "reveal") return last ? "finish the round →" : "next one →";
   if (q.stage === "ask") {
     if (PAPER(r.type)) return last ? "start marking →" : "next " + (r.type === "tune" ? "song" : "question") + " →";
-    if (r.type === "clue") return (q.clue || 0) < item().clues.length - 1 ? "next clue (now worth " + Math.max(1, 4 - (q.clue || 0)) + ") →" : "nobody got it: reveal →";
+    if (r.type === "clue") return (q.clue || 0) < item().clues.length - 1 ? "next clue (now worth " + worthAt(r, (q.clue || 0) + 1) + ") →" : "nobody got it: reveal →";
     if (r.type === "pixel") return "nobody got it: reveal →";
     if (phonesDown() && PHONE(r.type)) return "close, then type scores →";
     if (r.type === "bluff") return "close writing, start voting →";

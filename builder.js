@@ -1,6 +1,6 @@
 // quiz builder: create, reorder and edit rounds and their questions inside the host.
 // edits save straight away (this browser + your private library when signed in).
-import { TYPES, Q, estMin, SCORE, sc, rulesText, maxPts } from "./quiz-host.js";
+import { TYPES, Q, estMin, SCORE, sc, rulesText, maxPts, ladderOf } from "./quiz-host.js";
 
 const e5 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let sel = 0, saveT = 0;
@@ -13,7 +13,11 @@ function html() {
   let h = '<section class="builder"><div class="bcol"><div class="panel"><div class="ph"><h2>rounds</h2><span class="chip' + (mins > 60 ? ' over' : '') + '">~' + Math.round(mins) + ' of 60 min</span></div>';
   h += rs.length ? '<ol class="blist">' + rs.map((r, k) => '<li class="' + (k === sel ? 'on' : '') + '"><button class="bpick" data-b="pick" data-r="' + k + '"><b>' + (k + 1) + '</b><span>' + e5(r.title) + '<small>' + TYPES[r.type].how + ' · ' + (r.type === "elf" ? "running game" : r.items.length + ' ' + TYPES[r.type].unit) + ' · ~' + Math.round(estMin(r)) + ' min · up to ' + maxPts(r) + ' pts</small></span></button>' +
     '<span class="bmove"><button data-b="up" data-r="' + k + '" aria-label="move up"' + (k ? '' : ' disabled') + '>↑</button><button data-b="down" data-r="' + k + '" aria-label="move down"' + (k < rs.length - 1 ? '' : ' disabled') + '>↓</button></span></li>').join("") + '</ol>' : '<p class="sub">no rounds yet. add one below.</p>';
-  h += '<p class="sub">add a round</p><div class="btypes">' + Object.entries(TYPES).map(([k, t]) => '<button class="btn sm" data-b="add" data-t="' + k + '" title="' + e5(t.how) + '">' + t.title + '</button>').join("") + '</div></div></div>';
+  h += '<p class="sub">add a round</p><div class="btypes">' + Object.entries(TYPES).map(([k, t]) => '<button class="btn sm" data-b="add" data-t="' + k + '" title="' + e5(t.how) + '">' + t.title + '</button>').join("") + '</div>' +
+    '<details class="bpaste"><summary>load or save the whole quiz</summary><p class="sub">one text file for every round: a line like <code>## map | pin the map</code> starts a round, then one question per line in the usual format for that round.</p>' +
+    '<div class="row"><label class="btn sm">load a quiz file<input type="file" id="bqfile" accept=".txt,.md" hidden></label><button class="btn sm" data-b="qsave">save this quiz to a file</button></div>' +
+    '<label class="switch"><input type="checkbox" id="bqrep" checked><i></i>replace the rounds here (off = add to the end)</label>' +
+    '<p class="sub" id="bqmsg">' + (Q().roundsBackup ? 'the rounds from before the last load are kept. <button class="linkbtn" data-b="qundo">put them back</button>' : '') + '</p></details></div></div>';
   h += '<div class="bmain">' + (rs[sel] ? editor(rs[sel], sel) : '<div class="panel"><p class="sub">pick or add a round to edit it.</p></div>') + '</div></section>';
   return h;
 }
@@ -36,19 +40,19 @@ function editor(r, k) {
     '<details class="bpaste"><summary>paste lots at once</summary><p class="sub">one per line: <code>' + e5(T.help) + '</code></p><textarea id="bpaste" placeholder="' + e5(T.example) + '"></textarea><div class="row"><button class="btn sm" data-b="paste">add these</button><label class="btn sm">load a file<input type="file" id="bfile" accept=".txt,.md,.csv" hidden></label><span class="sub" id="bmsg"></span></div></details></div>';
   return h;
 }
-const SC_LABEL = { each: "points per right answer", places: "points for 1st, 2nd, 3rd…", bonus: "extra for spot on", rescue: "everyone over: closest still gets 1", find: "points for finding the real one", fool: "points per team fooled", cap: "most teams that count per fake" };
+const SC_LABEL = { each: "points per right answer", places: "points for 1st, 2nd, 3rd…", bonus: "extra for spot on", rescue: "everyone over: closest still gets 1", ladder: "points step by step, earliest buzz first", find: "points for finding the real one", fool: "points per team fooled", cap: "most teams that count per fake" };
 function pointsHTML(r) {
   const D = SCORE[r.type] || {}, s = sc(r), keys = Object.keys(D);
   if (!keys.length) return '<p class="sub">points: 5 for the fastest right answer, dropping to 1. most a team can win here: <b>' + maxPts(r) + '</b>.</p>';
   return '<div class="bpts"><span class="sub">points</span>' + keys.map(k => k === "rescue"
     ? '<label class="switch"><input type="checkbox" data-sc="rescue"' + (s.rescue ? ' checked' : '') + '><i></i>' + SC_LABEL.rescue + '</label>'
-    : '<label class="bf"><span>' + (r.type === "tune" && k === "each" ? "points per song or artist" : SC_LABEL[k]) + '</span><input data-sc="' + k + '"' + (k === "places" ? ' placeholder="' + D[k] + '"' : ' type="number" min="0" max="20" placeholder="' + D[k] + '"') + ' value="' + e5(r.score && r.score[k] != null ? r.score[k] : "") + '"></label>').join("") +
+    : '<label class="bf"><span>' + (r.type === "tune" && k === "each" ? "points per song or artist" : SC_LABEL[k]) + '</span><input data-sc="' + k + '"' + (k === "places" || k === "ladder" ? ' placeholder="' + D[k] + '"' : ' type="number" min="0" max="20" placeholder="' + D[k] + '"') + ' value="' + e5(r.score && r.score[k] != null ? r.score[k] : "") + '"></label>').join("") +
     '<span class="sub">most a team can win here: <b>' + maxPts(r) + '</b>' + (r.score && Object.keys(r.score).length ? ' · <button class="linkbtn" data-b="screset">back to the suggested points</button>' : '') + '</span></div>';
 }
 function field(f, it, i) {
   const v = it[f.k], cls = 'bf' + (f.wide ? ' wide' : '');
   if (f.kind === "select") return '<label class="' + cls + '"><span>' + f.label + '</span><select data-i="' + i + '" data-k="' + f.k + '">' + f.opts.map(o => '<option' + (o === v ? ' selected' : '') + '>' + o + '</option>').join("") + '</select></label>';
-  if (f.kind === "clues") return '<div class="bf wide"><span>' + f.label + '</span>' + [0, 1, 2, 3, 4].map(c => '<input data-i="' + i + '" data-k="clues" data-c="' + c + '" placeholder="clue ' + (c + 1) + ' (worth ' + (5 - c) + ')" value="' + e5((v || [])[c] || "") + '">').join("") + '</div>';
+  if (f.kind === "clues") return '<div class="bf wide"><span>' + f.label + '</span>' + [0, 1, 2, 3, 4].map(c => '<input data-i="' + i + '" data-k="clues" data-c="' + c + '" placeholder="clue ' + (c + 1) + ' (worth ' + (ladderOf(rounds()[sel])[c] || 1) + ')" value="' + e5((v || [])[c] || "") + '">').join("") + '</div>';
   let extra = "";
   if (f.k === "lat") extra = '<a class="blink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/' + encodeURIComponent(it.q || "") + '">find on google maps</a>';
   if (f.kind === "url" && v) extra = '<img class="bthumb" alt="" src="' + e5(v) + '">';
@@ -63,6 +67,8 @@ document.addEventListener("click", e => {
   if (a === "pick") { sel = +b.dataset.r; return renderHost(); }
   if (a === "add") { const t = b.dataset.t, T = TYPES[t]; rs.push({ type: t, title: T.title, dur: T.dur, items: t === "elf" ? [] : [blank(t)] }); sel = rs.length - 1; if (t === "elf") Q().elf.on = true; return rerender(); }
   if (a === "up" || a === "down") { const k = +b.dataset.r, j = a === "up" ? k - 1 : k + 1; [rs[k], rs[j]] = [rs[j], rs[k]]; if (sel === k) sel = j; else if (sel === j) sel = k; const q = Q(); if (q.r === k) q.r = j; else if (q.r === j) q.r = k; return rerender(); }
+  if (a === "qsave") return saveQuiz();
+  if (a === "qundo") { const q = Q(); if (q.roundsBackup) { q.rounds = q.roundsBackup; delete q.roundsBackup; q.r = 0; q.i = -1; q.stage = "intro"; sel = 0; } return rerender(); }
   if (!r) return;
   if (a === "dup") { rs.splice(sel + 1, 0, JSON.parse(JSON.stringify(Object.assign({}, r, { title: r.title + " (copy)" })))); sel++; return rerender(); }
   if (a === "del") { if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = "tap again to delete"; return; } rs.splice(sel, 1); const q = Q(); if (q.r >= rs.length) { q.r = 0; q.i = -1; q.stage = "intro"; } return rerender(); }
@@ -77,7 +83,7 @@ document.addEventListener("input", e => {
   const t = e.target; if (view !== "host" || hostTab !== "builder") return;
   const r = rounds()[sel]; if (!r) return;
   if (t.dataset.bf === "title") { r.title = t.value || TYPES[r.type].title; return later(); }
-  if (t.dataset.sc && t.type !== "checkbox") { r.score = r.score || {}; const k = t.dataset.sc; if (t.value === "") delete r.score[k]; else r.score[k] = k === "places" ? t.value : Math.max(0, +t.value || 0); clearTimeout(saveT); saveT = setTimeout(() => { save(); renderHost(); }, 900); return; }
+  if (t.dataset.sc && t.type !== "checkbox") { r.score = r.score || {}; const k = t.dataset.sc; if (t.value === "") delete r.score[k]; else r.score[k] = k === "places" || k === "ladder" ? t.value : Math.max(0, +t.value || 0); clearTimeout(saveT); saveT = setTimeout(() => { save(); renderHost(); }, 900); return; }
   if (t.dataset.bf === "dur") { r.dur = Math.max(5, Math.min(180, +t.value || TYPES[r.type].dur)); return later(); }
   if (t.dataset.i != null && t.dataset.k) {
     const it = r.items[+t.dataset.i]; if (!it) return;
@@ -95,6 +101,7 @@ document.addEventListener("change", e => {
   if (t.dataset.elf === "target") { q.elf.target = Math.max(1, Math.min(20, +t.value || 6)); save(); }
   if (t.tagName === "SELECT" && t.dataset.k) { const r = rounds()[sel]; r.items[+t.dataset.i][t.dataset.k] = t.value; save(); }
   if (t.id === "bfile" && t.files[0]) t.files[0].text().then(paste);
+  if (t.id === "bqfile" && t.files[0]) { const rep = document.getElementById("bqrep").checked; t.files[0].text().then(x => loadQuiz(x, rep)); }
   if (t.dataset.k === "img") renderHost();
 });
 document.addEventListener("click", e => { const b = e.target.closest('[data-elf="reset"]'); if (b && view === "host") { Q().elf.shown = 0; save(); renderHost(); } });
@@ -106,5 +113,35 @@ function paste(txt) {
   r.items.push(...add); rerender();
   const m = document.getElementById("bmsg"); if (m) m.textContent = add.length ? "added " + add.length + (bad.length ? ". skipped line " + bad.join(", ") + " (check the format)" : "") + "." : "nothing found. use: " + T.help;
 }
-window.Builder = { html, bind() {} };
+// the whole quiz as one text file: "## type | title" starts a round, then one item per line
+const NL = String.fromCharCode(10);
+const LINE = {
+  paper: it => [it.q, it.a, it.note], tune: it => [it.a, it.note], unique: it => [it.q], map: it => [it.q, it.map, it.lat + ", " + it.lon],
+  price: it => [it.q, it.price, it.img], first: it => [it.a, it.ya, it.b, it.yb], closest: it => [it.q, it.a, it.u], bluff: it => [it.q, it.a],
+  clue: it => [it.a].concat((it.clues || []).filter(Boolean)), pixel: it => [it.a, it.img]
+};
+function quizText() {
+  return rounds().map(r => "## " + r.type + " | " + r.title + (r.type === "elf" ? "" : NL + r.items.map(it => { const c = (LINE[r.type] || (() => []))(it).map(v => v == null ? "" : String(v)); while (c.length > 1 && !c[c.length - 1]) c.pop(); return c.join(" | "); }).join(NL))).join(NL + NL) + NL;
+}
+function saveQuiz() {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([quizText()], { type: "text/plain" })); a.download = "christmas-quiz-rounds.txt"; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function loadQuiz(txt, replace) {
+  const out = [], bad = []; let cur = null;
+  String(txt || "").split(NL).forEach((l, n) => {
+    const s = l.trim(); if (!s) return;
+    if (s.startsWith("##")) { const c = s.replace(/^#+/, "").split("|").map(x => x.trim()), t = (c[0] || "").toLowerCase(); if (!TYPES[t]) { cur = null; bad.push(n + 1); return; } cur = { type: t, title: c[1] || TYPES[t].title, dur: TYPES[t].dur, items: [] }; out.push(cur); return; }
+    if (s.startsWith("#")) return;
+    if (!cur || cur.type === "elf") { bad.push(n + 1); return; }
+    const it = TYPES[cur.type].parse(s.split("|").map(x => x.trim())); if (it) cur.items.push(it); else bad.push(n + 1);
+  });
+  const q = Q();
+  if (out.length) {
+    if (replace) { q.roundsBackup = q.rounds; q.rounds = out; q.r = 0; q.i = -1; q.stage = "intro"; q.results = {}; q.seen = {}; sel = 0; } else q.rounds.push(...out);
+    if (out.some(r => r.type === "elf")) q.elf.on = true;
+  }
+  rerender();
+  const m = document.getElementById("bqmsg"); if (m) m.textContent = out.length ? "loaded " + out.length + " rounds, " + out.reduce((s, r) => s + r.items.length, 0) + " questions" + (bad.length ? ". skipped line " + bad.slice(0, 12).join(", ") + " (check the format)" : "") + "." : "no rounds found. each round starts with a line like: ## paper | general knowledge";
+}
+window.Builder = { html, bind() {}, loadQuiz, quizText };
 if (view === "host" && hostTab === "builder") renderHost();

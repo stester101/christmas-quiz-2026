@@ -1,7 +1,7 @@
 // tv side of the quiz: draws whatever the host is running (from S.quiz + S.live). never writes anything.
 // looks live in tv-rounds.css. every reveal is built in its final state first; animations only decorate it,
 // so with reduced motion (or a pulled-back review question) the final state shows straight away.
-import { Q, TYPES, norm, PAPER, rulesText, sc } from "./quiz-host.js";
+import { Q, TYPES, norm, PAPER, rulesText, sc, ladderOf, worthAt } from "./quiz-host.js";
 export const ELF_SVG = '<svg viewBox="0 0 100 124" aria-hidden="true"><path d="M22 50 L52 2 L80 50Z" fill="#2E9E5E"/><circle cx="52" cy="4" r="6" fill="#F5C451"/><rect x="16" y="45" width="68" height="11" rx="5.5" fill="#F3F3F1"/><path d="M26 68 L8 56 L28 82Z" fill="#E8B88C"/><path d="M74 68 L92 56 L72 82Z" fill="#E8B88C"/><ellipse cx="50" cy="74" rx="26" ry="24" fill="#F2C9A0"/><circle class="eye" cx="41" cy="70" r="3.2" fill="#262A26"/><circle class="eye" cx="59" cy="70" r="3.2" fill="#262A26"/><circle cx="35" cy="80" r="4" fill="#F0787D" opacity=".45"/><circle cx="65" cy="80" r="4" fill="#F0787D" opacity=".45"/><path d="M42 84 Q50 91 58 84" stroke="#262A26" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M26 96 L50 108 L74 96 L76 124 L24 124Z" fill="#D94B4B"/><circle cx="50" cy="110" r="3" fill="#F5C451"/></svg>';
 
 const e = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -153,9 +153,9 @@ function askHTML(q, r, it, R) {
 function clueHTML(q, r, it, R) {
   const rev = q.stage === "reveal", clues = it.clues || [], n = clues.length;
   const shown = rev ? n - 1 : Math.min(q.clue || 0, Math.max(0, n - 1));
-  const worth = Math.max(1, 5 - shown);
-  const rungs = clues.map((c, i) => '<div class="tvrung' + (i < shown || rev ? ' past' : '') + (i === shown && !rev ? ' now' : '') + '"><b>' + Math.max(1, 5 - i) + '</b></div>').join("");
-  const old = clues.slice(0, rev ? n : shown).map((c, i) => '<li><b>' + Math.max(1, 5 - i) + '</b><span>' + e(c) + '</span></li>').join("");
+  const worth = worthAt(q.rounds[q.r], shown);
+  const rungs = clues.map((c, i) => '<div class="tvrung' + (i < shown || rev ? ' past' : '') + (i === shown && !rev ? ' now' : '') + '"><b>' + worthAt(q.rounds[q.r], i) + '</b></div>').join("");
+  const old = clues.slice(0, rev ? n : shown).map((c, i) => '<li><b>' + worthAt(q.rounds[q.r], i) + '</b><span>' + e(c) + '</span></li>').join("");
   const cur = rev ? '<div class="qanswer tvbox" id="qans"></div>'
     : '<div class="tvbox tvcur"><p class="qkick">who or what am I? · clue ' + (shown + 1) + ' of ' + n + ' · worth ' + worth + (worth === 1 ? ' point' : ' points') + '</p><p class="tvclue' + qsize(clues[shown]) + '">' + (clues[shown] ? e(clues[shown]) : 'no clues yet') + '</p></div>';
   return '<div class="tvladder"><div class="tvrungs"><small>points</small>' + rungs + '</div><div class="tvlcol">' + cur + (old ? '<ol class="tvold">' + old + '</ol>' : '') + '</div></div>';
@@ -323,7 +323,7 @@ function pixel(q, r, it, R) {
     const ctx = c.getContext("2d"); ctx.imageSmoothingEnabled = false;
     const wv = document.getElementById("qworth");
     if (wv && q.stage === "ask") {
-      const pts = Math.max(1, 5 - Math.floor((((q.pause || Date.now()) - q.t0) / 1000) / ((r.dur || 30) / 5))), h = 'worth <b>' + pts + '</b><span class="tvpips">' + [1, 2, 3, 4, 5].map(n => '<i class="' + (n <= pts ? 'on' : 'off') + '"></i>').join("") + '</span>';
+      const lad = ladderOf(r), step = Math.min(lad.length - 1, Math.floor((((q.pause || Date.now()) - q.t0) / 1000) / ((r.dur || 30) / lad.length))), pts = lad[step], h = 'worth <b>' + pts + '</b><span class="tvpips">' + lad.map((n, k) => '<i class="' + (k >= step ? 'on' : 'off') + '"></i>').join("") + '</span>';
       if (wv.dataset.h !== h) { wv.dataset.h = h; wv.innerHTML = h; }
       buzzBanner();
     }
