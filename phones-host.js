@@ -27,7 +27,7 @@ function derive() {
   Object.entries(snap.presence || {}).forEach(([team, devs]) => { if (devs && Object.keys(devs).length) on[team] = Object.keys(devs).length; });
   L.online = on;
 }
-function commit() { derive(); save(); renderPhones(); }
+function commit() { derive(); save(); renderPhones(); if (window.renderRail) renderRail(); }
 
 async function start() {
   if (view !== "host" || linked) return;

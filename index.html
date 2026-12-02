@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="./tv-rounds.css">
 </head>
 <body>
 <title>quiz night host</title>
@@ -49,6 +50,9 @@ button{cursor:pointer}
 .tabs{display:flex;gap:4px;flex-wrap:wrap}
 .tab{border:1px solid var(--line);background:transparent;border-radius:10px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--muted);transition:color .3s,border-color .3s,background .3s}
 .tab.on{color:#1f231f;background:var(--lime);border-color:var(--lime)}
+.tab{display:inline-flex;align-items:baseline;gap:7px}
+.tab b{font-family:var(--mono);font-weight:500;font-size:11px;opacity:.6}
+.tab small{font-family:var(--mono);font-weight:500;font-size:11px;opacity:.75}
 .tvpick{display:flex;align-items:center;gap:4px;margin-left:auto;flex-wrap:wrap}
 .tvpick .sub{margin-right:4px}
 .tvb{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--muted)}
@@ -529,6 +533,66 @@ details.backup summary{cursor:pointer;color:var(--muted);font-size:13px}
 #tvlive .lt.first{font-weight:700;color:var(--lime)}
 #tvlive .lt b{font-family:var(--mono);font-weight:500;color:var(--muted);width:1.4em}
 
+/* ---- host layout: content + the teams rail ---- */
+.hlayout{display:grid;grid-template-columns:minmax(0,1fr) 312px;gap:14px;align-items:start}
+.hlayout[data-tab="builder"]{grid-template-columns:minmax(0,1fr)}
+.hlayout[data-tab="builder"] #hrail{display:none}
+.hcol{display:flex;flex-direction:column;gap:14px;min-width:0}
+#hrail{position:sticky;top:58px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 70px);overflow:auto}
+@media (max-width:980px){.hlayout{grid-template-columns:minmax(0,1fr)}#hrail{position:static;max-height:none}}
+.rcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.rhead{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.rcard h3{margin:0;font-size:15px}
+.rtv{margin:0;font-size:15px;color:var(--paper);line-height:1.35}
+.chip.ok{border-color:#3CB371;color:#8fe0b0}
+.rteams{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rteams li{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:12px}
+.rteams .rc{width:10px;align-self:stretch;border-radius:6px;background:var(--c);flex:none}
+.rn{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.rnt{display:flex;align-items:center;gap:6px;min-width:0}
+.rn b{font-size:15px;color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rn span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs{font-style:normal;font-family:var(--mono);font-size:10px;flex:none;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--stone)}
+.rs.in{border-color:#3CB371;color:#8fe0b0}.rs.buzz{border-color:var(--lime);color:var(--lime)}.rs.out{border-color:var(--coral);color:var(--coral)}.rs.wait{opacity:.6}
+.rsc{display:flex;align-items:center;gap:6px;flex:none}
+.rsc b{font-family:var(--display);font-size:20px;min-width:1.5em;text-align:center;color:var(--paper)}
+.rsc button{width:28px;height:28px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--stone);font-size:16px;line-height:1}
+.rlast{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.rjoin{flex-direction:row;align-items:center}
+.rjoin img{width:96px;height:96px;border-radius:8px;background:#fff;flex:none}
+.rjoin p{margin:2px 0 6px}
+.rcode{font-family:var(--mono);font-size:22px;letter-spacing:.2em;color:var(--lime)}
+/* ---- run show: the current question first, the run sheet beside it ---- */
+.show{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:start}
+@media (max-width:1180px){.show{grid-template-columns:minmax(0,1fr)}}
+.shownow .qnow{border:0;padding:0}
+.nowhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.nowhead h2{margin:0;font-size:26px}
+.nowhead .sub{margin:0}
+.chip.big{font-size:14px;padding:5px 12px}
+.stagepill{font-family:var(--mono);font-size:13px;padding:5px 12px;border-radius:999px;background:rgba(212,255,82,.12);color:var(--lime);border:1px solid rgba(212,255,82,.4)}
+.stagepill.s-closed,.stagepill.s-reveal,.stagepill.s-done{background:none;color:var(--stone);border-color:var(--line)}
+.qtime{margin:0;font-size:14px;color:var(--muted)}
+.qtime b{font-family:var(--display);font-size:30px;color:var(--paper);margin-right:10px}
+.shownow .qitem b{font-size:28px;line-height:1.15}
+.nowctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:6px}
+.btn.big{font-size:18px;padding:16px 26px;flex:1;min-width:240px}
+.nextup{opacity:.8}
+.showsheet h3{margin:0;font-size:15px}
+.showsheet .ph{flex-direction:column;align-items:flex-start;gap:2px}
+.sheet,.shq{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.sheet>li{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sheet>li.on{border-color:var(--lime)}
+.shr,.shq button{width:100%;display:flex;align-items:center;gap:8px;text-align:left;background:none;border:0;color:var(--paper);padding:9px 10px;font-size:14px;font-weight:600}
+.shr b,.shq b{font-family:var(--mono);color:var(--muted);font-weight:500;width:1.5em;flex:none}
+.shr span{flex:1;min-width:0;display:flex;flex-direction:column}
+.shr small{font-weight:400;color:var(--muted);font-size:11px}
+.shq{padding:0 6px 6px}
+.shq button{font-weight:400;font-size:13px;padding:8px;border-radius:8px;color:var(--stone)}
+.shq button span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shq button:hover{background:rgba(255,255,255,.05)}
+.shq button.now{background:rgba(212,255,82,.12);color:var(--lime)}
+.tick{font-style:normal;color:#8fe0b0}
 /* ---- quiz builder ---- */
 .builder{display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);gap:14px;align-items:start}
 @media (max-width:900px){.builder{grid-template-columns:minmax(0,1fr)}}
@@ -635,6 +699,7 @@ details.backup summary{cursor:pointer;color:var(--muted);font-size:13px}
     <div class="topbar" id="topbar"></div>
   </div>
   <div class="hbar2"><nav class="tabs" id="tabs" aria-label="sections"></nav><div class="tvpick" id="tvpick" aria-label="what the tv shows"></div></div>
+  <div class="hlayout"><div class="hcol">
   <main id="hmain"></main>
   <div id="setupWrap" hidden>
   <section class="panel" id="preflight"></section>
@@ -653,6 +718,7 @@ details.backup summary{cursor:pointer;color:var(--muted);font-size:13px}
     </div>
   </details>
   </div>
+  </div><aside id="hrail" aria-label="teams, phones and scores"></aside></div>
 </div>
 
 <div id="tv" hidden>
@@ -761,9 +827,11 @@ const TABS=[["arrivals","arrivals"],["captains","captains"],["teams","teams"],["
 const TAB_FOR={register:"arrivals",captains:"captains",teams:"teams",reveal:"teams",quiz:"show"};
 let hostTab=(()=>{try{return localStorage.getItem("cq_tab")}catch(_){return null}})()||TAB_FOR[S.phase]||"arrivals";
 function renderSteps(){
-  $("tabs").innerHTML=TABS.map(([k,l])=>'<button class="tab'+(k===hostTab?' on':'')+'" data-tab="'+k+'"'+(k===hostTab?' aria-current="page"':'')+'>'+l+'</button>').join("");
+  const qz=S.quiz||{},nr=(qz.rounds||[]).length;
+  const badge={arrivals:here().length+(expected().length?" of "+(here().length+expected().length):"")+" here",captains:S.captains.length+" of "+S.nTeams,teams:S.teams.length?S.teams.length+" drawn":"not drawn",builder:nr?nr+" round"+(nr===1?"":"s"):"empty",show:!nr?"":qz.started?"round "+((qz.r||0)+1)+" of "+nr:"not started",setup:""};
+  $("tabs").innerHTML=TABS.map(([k,l],i)=>'<button class="tab'+(k===hostTab?' on':'')+'" data-tab="'+k+'"'+(k===hostTab?' aria-current="page"':'')+'><b>'+(i+1)+'</b>'+l+(badge[k]?'<small>'+badge[k]+'</small>':'')+'</button>').join("");
   const n=here().length,can={register:true,captains:n>=2,teams:S.captains.length>=2||S.teams.length>0,reveal:S.teams.length>0||S.captains.length>=2,quiz:S.teams.length>0};
-  $("tvpick").innerHTML='<span class="sub">tv shows</span>'+[["register","welcome"],["captains","captains"],["teams","drawing"],["reveal","team draw"],["quiz","quiz"]].map(([k,l])=>'<button class="tvb'+(S.phase===k?' on':'')+'" data-tv="'+k+'"'+(can[k]?'':' disabled')+'>'+l+'</button>').join("");
+  $("tvpick").innerHTML='<span class="sub">put on the tv</span>'+[["register","welcome"],["captains","captains"],["teams","drawing"],["reveal","team draw"],["quiz","quiz"]].map(([k,l])=>'<button class="tvb'+(S.phase===k?' on':'')+'" data-tv="'+k+'"'+(can[k]?'':' disabled')+'>'+l+'</button>').join("");
   renderTop();
 }
 function renderTop(){
@@ -797,6 +865,8 @@ function renderHost(){
   else if(hostTab==="show")m.innerHTML=window.QuizHost?QuizHost.html():'<section class="panel"><p class="sub">loading the quiz…</p></section>';
   else {m.innerHTML="";window.Setup&&Setup.render()}
   window.Builder&&hostTab==="builder"&&Builder.bind&&Builder.bind();
+  const hl=document.querySelector(".hlayout");if(hl)hl.dataset.tab=hostTab;
+  window.renderRail&&renderRail();
 }
 function counts(){const h=here(),c=h.filter(p=>p.role!=="staff").length;return {all:h.length,cons:c,staff:h.length-c,exp:expected().length}}
 
@@ -1676,6 +1746,7 @@ setView();
 <script type="module" src="./builder.js"></script>
 <script type="module" src="./setup.js"></script>
 <script type="module" src="./tv-extras.js"></script>
+<script type="module" src="./rail.js"></script>
 
 </body>
 </html>

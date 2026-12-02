@@ -31,7 +31,7 @@ function editor(r, k) {
       '<p class="sub">the elf peeks out on random question screens until it has appeared that many times (it has appeared <b>' + E.shown + '</b> so far). run this round last: phones enter their count, closest gets 5.</p>' +
       '<div class="row"><button class="btn sm" data-elf="reset">reset the count to 0</button></div></div>';
   }
-  h += '<ol class="bitems">' + r.items.map((it, i) => '<li><b>' + (i + 1) + '</b><div class="bfields">' + T.fields.map(f => field(f, it, i)).join("") + '</div><span class="bmove"><button data-b="iup" data-i="' + i + '" aria-label="move up"' + (i ? '' : ' disabled') + '>↑</button><button data-b="idown" data-i="' + i + '" aria-label="move down"' + (i < r.items.length - 1 ? '' : ' disabled') + '>↓</button><button data-b="idel" data-i="' + i + '" aria-label="delete">✕</button></span></li>').join("") + '</ol>';
+  h += '<ol class="bitems">' + r.items.map((it, i) => '<li><b>' + (i + 1) + '</b><div class="bfields">' + T.fields.map(f => field(f, it, i)).join("") + '</div><span class="bmove"><button data-b="iup" data-i="' + i + '" aria-label="move up"' + (i ? '' : ' disabled') + '>↑</button><button data-b="idown" data-i="' + i + '" aria-label="move down"' + (i < r.items.length - 1 ? '' : ' disabled') + '>↓</button><button data-b="ishow" data-i="' + i + '" aria-label="show on the tv" title="show this one on the tv">tv</button><button data-b="idel" data-i="' + i + '" aria-label="delete">✕</button></span></li>').join("") + '</ol>';
   h += '<div class="row"><button class="btn" data-b="iadd">+ add ' + (T.unit.replace(/s$/, "") || "item") + '</button></div>' +
     '<details class="bpaste"><summary>paste lots at once</summary><p class="sub">one per line: <code>' + e5(T.help) + '</code></p><textarea id="bpaste" placeholder="' + e5(T.example) + '"></textarea><div class="row"><button class="btn sm" data-b="paste">add these</button><label class="btn sm">load a file<input type="file" id="bfile" accept=".txt,.md,.csv" hidden></label><span class="sub" id="bmsg"></span></div></details></div>';
   return h;
@@ -67,6 +67,7 @@ document.addEventListener("click", e => {
   if (a === "dup") { rs.splice(sel + 1, 0, JSON.parse(JSON.stringify(Object.assign({}, r, { title: r.title + " (copy)" })))); sel++; return rerender(); }
   if (a === "del") { if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = "tap again to delete"; return; } rs.splice(sel, 1); const q = Q(); if (q.r >= rs.length) { q.r = 0; q.i = -1; q.stage = "intro"; } return rerender(); }
   if (a === "iadd") { r.items.push(blank(r.type)); rerender(); const ins = document.querySelectorAll(".bitems li:last-child input"); if (ins[0]) ins[0].focus(); return; }
+  if (a === "ishow") { save(); hostTab = "show"; try { localStorage.setItem("cq_tab", "show"); } catch (_) {} return QuizHost.goto(sel, +b.dataset.i); }
   if (a === "idel") { r.items.splice(+b.dataset.i, 1); return rerender(); }
   if (a === "iup" || a === "idown") { const i = +b.dataset.i, j = a === "iup" ? i - 1 : i + 1; [r.items[i], r.items[j]] = [r.items[j], r.items[i]]; return rerender(); }
   if (a === "paste") return paste(document.getElementById("bpaste").value);
