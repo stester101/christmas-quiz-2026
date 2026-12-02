@@ -78,7 +78,7 @@ document.addEventListener("click", e => {
   else if (a === "signout") window.Library && Library.signOut().then(render);
   else if (a === "takeover") { if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = "tap again: replaces this device's show"; return; } Library.takeOver().then(render); }
   else if (a === "sheets") {
-    const rounds = Q().rounds.filter(r => PAPER(r.type)).map(r => ({ title: r.title, count: r.items.length, max: r.type === "tune" ? r.items.length * 2 : r.items.length }));
+    const rounds = Q().rounds.filter(r => PAPER(r.type)).map(r => ({ title: r.title, count: r.items.length, max: r.type === "tune" ? r.items.length * 2 : r.items.length, note: "a tick per right answer" + (r.type === "tune" ? " (song + artist)" : "") }));
     try { localStorage.setItem("cq_print", JSON.stringify({ title: "christmas quiz 2026", teams: (S.teams || []).map(t => t.name), rounds: rounds.length ? rounds : [{ title: "answers", count: 10 }] })); } catch (_) {}
     window.open("print.html", "_blank");
   } else if (a === "cards") {

@@ -1,5 +1,5 @@
 // tv side of the quiz: draws whatever the host is running (from S.quiz + S.live). never writes anything.
-import { Q, TYPES, norm, PAPER } from "./quiz-host.js";
+import { Q, TYPES, norm, PAPER, rulesText, sc } from "./quiz-host.js";
 export const ELF_SVG = '<svg viewBox="0 0 100 124" aria-hidden="true"><path d="M22 50 L52 2 L80 50Z" fill="#2E9E5E"/><circle cx="52" cy="4" r="6" fill="#F5C451"/><rect x="16" y="45" width="68" height="11" rx="5.5" fill="#F3F3F1"/><path d="M26 68 L8 56 L28 82Z" fill="#E8B88C"/><path d="M74 68 L92 56 L72 82Z" fill="#E8B88C"/><ellipse cx="50" cy="74" rx="26" ry="24" fill="#F2C9A0"/><circle class="eye" cx="41" cy="70" r="3.2" fill="#262A26"/><circle class="eye" cx="59" cy="70" r="3.2" fill="#262A26"/><circle cx="35" cy="80" r="4" fill="#F0787D" opacity=".45"/><circle cx="65" cy="80" r="4" fill="#F0787D" opacity=".45"/><path d="M42 84 Q50 91 58 84" stroke="#262A26" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M26 96 L50 108 L74 96 L76 124 L24 124Z" fill="#D94B4B"/><circle cx="50" cy="110" r="3" fill="#F5C451"/></svg>';
 
 const RULES = {
@@ -44,7 +44,7 @@ const blankify = s => e(s).replace("____", '<span class="qblank">?</span>');
 function build(el, q, r, it) {
   cancelAnimationFrame(raf);
   let h = head(q, r);
-  if (q.stage === "intro") h += '<div class="qcenter"><p class="qkick">round ' + (q.r + 1) + '</p><h1 class="qtitle">' + e(r.title) + '</h1><p class="qrules">' + (TYPES[r.type] ? TYPES[r.type].rules : "") + '</p></div>';
+  if (q.stage === "intro") h += '<div class="qcenter"><p class="qkick">round ' + (q.r + 1) + '</p><h1 class="qtitle">' + e(r.title) + '</h1><p class="qrules">' + rulesText(r) + '</p></div>';
   else if (q.stage === "done") h += doneHTML(q, r);
   else if (q.stage === "mark") h += markHTML(q, r);
   else if (q.stage === "score") h += '<div class="qcenter"><p class="qkick">marking</p><h1 class="qtitle sm">scores coming up</h1><p class="qrules">hand your marked sheet to the host.</p></div>';
@@ -203,7 +203,7 @@ function doneHTML(q, r) {
 
 /* ---------- paper rounds: marking ---------- */
 function markHTML(q, r) {
-  if (q.mi < 0) return '<div class="qcenter"><p class="qkick">marking time</p><h1 class="qtitle sm">swap sheets with the team next to you</h1><p class="qrules">the answers come up one by one. a point for each right answer' + (r.type === "tune" ? ' (a point for the song, a point for the artist)' : '') + '.</p></div>';
+  if (q.mi < 0) return '<div class="qcenter"><p class="qkick">marking time</p><h1 class="qtitle sm">swap sheets with the team next to you</h1><p class="qrules">the answers come up one by one. ' + (r.type === "tune" ? 'a tick for the song, a tick for the artist' : 'a tick for each right answer') + ((+sc(r).each || 1) !== 1 ? ' (each tick is worth ' + sc(r).each + ')' : '') + '.</p></div>';
   const shown = r.items.slice(0, q.mi + 1);
   return '<ol class="qmark' + (r.items.length > 6 ? ' two' : '') + '">' + shown.map((it, i) => '<li class="' + (i === q.mi ? 'now' : '') + '"><b>' + (i + 1) + '</b><span>' + (r.type === "tune" ? '' : '<small>' + e(it.q) + '</small>') + '<em>' + e(it.a) + '</em></span></li>').join("") + '</ol>';
 }

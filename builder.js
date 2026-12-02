@@ -1,6 +1,6 @@
 // quiz builder: create, reorder and edit rounds and their questions inside the host.
 // edits save straight away (this browser + your private library when signed in).
-import { TYPES, Q, estMin } from "./quiz-host.js";
+import { TYPES, Q, estMin, SCORE, sc, rulesText, maxPts } from "./quiz-host.js";
 
 const e5 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let sel = 0, saveT = 0;
@@ -11,7 +11,7 @@ function html() {
   const q = Q(), rs = rounds(); if (sel >= rs.length) sel = Math.max(0, rs.length - 1);
   const mins = rs.reduce((s, x) => s + estMin(x), 0);
   let h = '<section class="builder"><div class="bcol"><div class="panel"><div class="ph"><h2>rounds</h2><span class="chip' + (mins > 60 ? ' over' : '') + '">~' + Math.round(mins) + ' of 60 min</span></div>';
-  h += rs.length ? '<ol class="blist">' + rs.map((r, k) => '<li class="' + (k === sel ? 'on' : '') + '"><button class="bpick" data-b="pick" data-r="' + k + '"><b>' + (k + 1) + '</b><span>' + e5(r.title) + '<small>' + TYPES[r.type].how + ' · ' + (r.type === "elf" ? "running game" : r.items.length + ' ' + TYPES[r.type].unit) + ' · ~' + Math.round(estMin(r)) + ' min</small></span></button>' +
+  h += rs.length ? '<ol class="blist">' + rs.map((r, k) => '<li class="' + (k === sel ? 'on' : '') + '"><button class="bpick" data-b="pick" data-r="' + k + '"><b>' + (k + 1) + '</b><span>' + e5(r.title) + '<small>' + TYPES[r.type].how + ' · ' + (r.type === "elf" ? "running game" : r.items.length + ' ' + TYPES[r.type].unit) + ' · ~' + Math.round(estMin(r)) + ' min · up to ' + maxPts(r) + ' pts</small></span></button>' +
     '<span class="bmove"><button data-b="up" data-r="' + k + '" aria-label="move up"' + (k ? '' : ' disabled') + '>↑</button><button data-b="down" data-r="' + k + '" aria-label="move down"' + (k < rs.length - 1 ? '' : ' disabled') + '>↓</button></span></li>').join("") + '</ol>' : '<p class="sub">no rounds yet. add one below.</p>';
   h += '<p class="sub">add a round</p><div class="btypes">' + Object.entries(TYPES).map(([k, t]) => '<button class="btn sm" data-b="add" data-t="' + k + '" title="' + e5(t.how) + '">' + t.title + '</button>').join("") + '</div></div></div>';
   h += '<div class="bmain">' + (rs[sel] ? editor(rs[sel], sel) : '<div class="panel"><p class="sub">pick or add a round to edit it.</p></div>') + '</div></section>';
@@ -23,7 +23,7 @@ function editor(r, k) {
     '<button class="btn sm" data-b="dup">duplicate</button><button class="btn sm warn" data-b="del">delete round</button></div>' +
     '<div class="row"><label class="bf grow"><span>title on the tv</span><input data-bf="title" value="' + e5(r.title) + '" maxlength="40"></label>' +
     (r.type !== "clue" && !(r.type === "paper" || r.type === "tune") ? '<label class="bf"><span>seconds per question</span><input type="number" data-bf="dur" min="5" max="180" value="' + (r.dur || T.dur) + '"></label>' : '') + '</div>' +
-    '<p class="sub">' + e5(T.rules) + '</p>';
+    '<p class="sub">' + e5(rulesText(r)) + '</p>' + pointsHTML(r);
   if (r.type === "elf") {
     const E = q.elf;
     return h + '<div class="bgrid"><label class="switch"><input type="checkbox" data-elf="on"' + (E.on ? ' checked' : '') + '><i></i>elf hides on the tv during the quiz</label>' +
@@ -35,6 +35,15 @@ function editor(r, k) {
   h += '<div class="row"><button class="btn" data-b="iadd">+ add ' + (T.unit.replace(/s$/, "") || "item") + '</button></div>' +
     '<details class="bpaste"><summary>paste lots at once</summary><p class="sub">one per line: <code>' + e5(T.help) + '</code></p><textarea id="bpaste" placeholder="' + e5(T.example) + '"></textarea><div class="row"><button class="btn sm" data-b="paste">add these</button><label class="btn sm">load a file<input type="file" id="bfile" accept=".txt,.md,.csv" hidden></label><span class="sub" id="bmsg"></span></div></details></div>';
   return h;
+}
+const SC_LABEL = { each: "points per right answer", places: "points for 1st, 2nd, 3rd…", bonus: "extra for spot on", rescue: "everyone over: closest still gets 1", find: "points for finding the real one", fool: "points per team fooled", cap: "most teams that count per fake" };
+function pointsHTML(r) {
+  const D = SCORE[r.type] || {}, s = sc(r), keys = Object.keys(D);
+  if (!keys.length) return '<p class="sub">points: 5 for the fastest right answer, dropping to 1. most a team can win here: <b>' + maxPts(r) + '</b>.</p>';
+  return '<div class="bpts"><span class="sub">points</span>' + keys.map(k => k === "rescue"
+    ? '<label class="switch"><input type="checkbox" data-sc="rescue"' + (s.rescue ? ' checked' : '') + '><i></i>' + SC_LABEL.rescue + '</label>'
+    : '<label class="bf"><span>' + (r.type === "tune" && k === "each" ? "points per song or artist" : SC_LABEL[k]) + '</span><input data-sc="' + k + '"' + (k === "places" ? ' placeholder="' + D[k] + '"' : ' type="number" min="0" max="20" placeholder="' + D[k] + '"') + ' value="' + e5(r.score && r.score[k] != null ? r.score[k] : "") + '"></label>').join("") +
+    '<span class="sub">most a team can win here: <b>' + maxPts(r) + '</b>' + (r.score && Object.keys(r.score).length ? ' · <button class="linkbtn" data-b="screset">back to the suggested points</button>' : '') + '</span></div>';
 }
 function field(f, it, i) {
   const v = it[f.k], cls = 'bf' + (f.wide ? ' wide' : '');
@@ -61,11 +70,13 @@ document.addEventListener("click", e => {
   if (a === "idel") { r.items.splice(+b.dataset.i, 1); return rerender(); }
   if (a === "iup" || a === "idown") { const i = +b.dataset.i, j = a === "iup" ? i - 1 : i + 1; [r.items[i], r.items[j]] = [r.items[j], r.items[i]]; return rerender(); }
   if (a === "paste") return paste(document.getElementById("bpaste").value);
+  if (a === "screset") { delete r.score; return rerender(); }
 });
 document.addEventListener("input", e => {
   const t = e.target; if (view !== "host" || hostTab !== "builder") return;
   const r = rounds()[sel]; if (!r) return;
   if (t.dataset.bf === "title") { r.title = t.value || TYPES[r.type].title; return later(); }
+  if (t.dataset.sc && t.type !== "checkbox") { r.score = r.score || {}; const k = t.dataset.sc; if (t.value === "") delete r.score[k]; else r.score[k] = k === "places" ? t.value : Math.max(0, +t.value || 0); clearTimeout(saveT); saveT = setTimeout(() => { save(); renderHost(); }, 900); return; }
   if (t.dataset.bf === "dur") { r.dur = Math.max(5, Math.min(180, +t.value || TYPES[r.type].dur)); return later(); }
   if (t.dataset.i != null && t.dataset.k) {
     const it = r.items[+t.dataset.i]; if (!it) return;
@@ -78,6 +89,7 @@ document.addEventListener("input", e => {
 document.addEventListener("change", e => {
   const t = e.target; if (view !== "host" || hostTab !== "builder") return;
   const q = Q();
+  if (t.dataset.sc === "rescue") { const r = rounds()[sel]; r.score = r.score || {}; r.score.rescue = t.checked ? 1 : 0; save(); renderHost(); }
   if (t.dataset.elf === "on") { q.elf.on = t.checked; save(); }
   if (t.dataset.elf === "target") { q.elf.target = Math.max(1, Math.min(20, +t.value || 6)); save(); }
   if (t.tagName === "SELECT" && t.dataset.k) { const r = rounds()[sel]; r.items[+t.dataset.i][t.dataset.k] = t.value; save(); }
