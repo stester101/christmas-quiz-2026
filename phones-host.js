@@ -1,7 +1,7 @@
 // host side of the phone link. runs only in the host window (not the TV): it owns the room, publishes team
 // names and the current prompt, and collects buzzes, answers and who is connected into S.live, which the
 // TV window receives through the normal same-browser sync.
-import { ready, R, set, update, onValue, serverTimestamp, remove, onConnected, TEAM_COLS, MAPS } from "./quiz-link.js";
+import { ready, R, set, update, onValue, serverTimestamp, remove, onConnected, get, TEAM_COLS, MAPS } from "./quiz-link.js";
 
 const ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ";
 let code = null, linked = false, online = false, err = "", snap = { buzz: {}, answers: {}, presence: {} }, teamSig = "";
@@ -66,8 +66,34 @@ function setPrompt(kind, extra) {
   const p = Object.assign({ id: Date.now(), kind, open: kind !== "idle", locked: [] }, extra || {});
   live().prompt = p;
   if (code) set(R(code, "prompt"), p).catch(e => { err = "couldn't send to phones: " + (e.code || e); renderPhones(); });
-  commit();
+  commit(); botsFor(p);
 }
+/* rehearsal bots: answer and buzz for any team without a phone connected (setup tab switch) */
+let botTimers = [];
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+function botsFor(p) {
+  botTimers.forEach(clearTimeout); botTimers = [];
+  if (!S.bots || !code || !p || !p.open || p.kind === "idle") return;
+  const cur = window.QuizHost && QuizHost.current(), it = cur && cur.it;
+  (S.teams || []).forEach((t, k) => {
+    if ((live().online || {})[k]) return;
+    const wait = 1500 + Math.random() * (p.kind === "buzzer" ? 9000 : 12000);
+    botTimers.push(setTimeout(() => {
+      const P = live().prompt; if (!P || P.id !== p.id || !P.open) return;
+      if (p.kind === "buzzer") { if (Math.random() < .6) set(R(code, "buzz/" + p.id + "/" + k), serverTimestamp()); return; }
+      let v = null;
+      if (p.kind === "map") { const b = it && it.lat != null ? it : { lat: 52, lon: -1 }, s = p.map === "world" ? 25 : p.map === "europe" ? 8 : 2; v = { lat: +(b.lat + (Math.random() - .5) * s).toFixed(4), lon: +(b.lon + (Math.random() - .5) * s * 1.5).toFixed(4) }; }
+      else if (p.kind === "number") { const t = it && it.price ? it.price : (window.QuizHost ? QuizHost.Q().elf.shown : 5) || 5; v = Math.round(t * (0.6 + Math.random() * .7) * 100) / 100; if (!(it && it.price)) v = Math.max(0, Math.round(v)); }
+      else if (p.kind === "text") v = pickOne(["banana", "a sock", "purple", "the moon", "Kevin", "tinsel", "42", "a goose", "sprouts", "Dave", "France", "pizza"]);
+      else if (p.kind === "choice") v = "ABCDEFGHIJ"[Math.floor(Math.random() * Math.max(1, (p.options || []).length || 4))];
+      if (v != null) set(R(code, "answers/" + p.id + "/" + k), { v, t: serverTimestamp(), bot: true });
+    }, wait));
+  });
+}
+window.PhonesStatus = () => ({
+  online, code,
+  async ping() { if (!code) return null; const t0 = performance.now(); await set(R(code, "ping"), serverTimestamp()); await get(R(code, "ping")); return Math.round(performance.now() - t0); }
+});
 function closePrompt() {
   const p = live().prompt; if (!p || p.kind === "idle") return;
   p.open = false; if (code) update(R(code, "prompt"), { open: false });

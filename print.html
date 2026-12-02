@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>answer sheets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;600&family=Onest:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 14mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; color: #000; }
+  body { font-family: "Cabin", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1, h2, .team { font-family: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; }
+
+  .toolbar { display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: #f3f3f3; border-bottom: 1px solid #ccc; font-size: 14px; }
+  .toolbar button { font: inherit; font-weight: 600; padding: 6px 18px; border: 1px solid #000; background: #000; color: #fff; border-radius: 6px; cursor: pointer; }
+  .msg { max-width: 460px; margin: 60px auto; padding: 0 20px; text-align: center; font-size: 18px; line-height: 1.5; }
+
+  /* one sheet = one A4 page (content area 182mm x 269mm) */
+  .sheet { width: 182mm; height: 268mm; margin: 0 auto; display: flex; flex-direction: column; page-break-after: always; break-after: page; }
+  .sheet:last-child { page-break-after: auto; break-after: auto; }
+  .head { border-bottom: 3px solid #000; padding-bottom: 4mm; margin-bottom: 4mm; }
+  .quiz { font-family: "Onest", system-ui, sans-serif; font-size: 11pt; text-transform: lowercase; letter-spacing: .04em; }
+  .round { font-size: 20pt; font-weight: 800; margin-top: 1mm; }
+  .team { font-size: 34pt; font-weight: 800; line-height: 1.1; margin-top: 3mm; overflow-wrap: anywhere; }
+  .nameline { margin-top: 5mm; display: flex; align-items: flex-end; gap: 3mm; font-size: 12pt; }
+  .nameline span.rule { flex: 1; border-bottom: 1.5px solid #000; height: 8mm; }
+
+  .lines { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
+  .line { flex: 1 1 0; max-height: 17mm; min-height: 0; display: flex; align-items: flex-end; gap: 3mm; border-bottom: 1px solid #000; }
+  .line .n { font-family: "Onest", system-ui, sans-serif; font-weight: 800; font-size: 13pt; width: 9mm; text-align: right; padding-bottom: 1mm; }
+  .lines.long .n { font-size: 11pt; }
+
+  .foot { margin-top: 5mm; display: flex; justify-content: flex-end; }
+  .score { border: 2px solid #000; border-radius: 3mm; padding: 3mm 6mm; font-family: "Onest", system-ui, sans-serif; font-weight: 800; font-size: 18pt; }
+
+  @media screen {
+    body { background: #e8e8e8; }
+    .sheet { background: #fff; padding: 14mm; width: 210mm; height: 297mm; margin: 16px auto; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+  }
+  @media print {
+    .toolbar { display: none; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button type="button" id="printBtn">print</button>
+  <span>one page per team per round</span>
+</div>
+<div id="out"></div>
+<script>
+(function () {
+  var out = document.getElementById("out");
+  document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+
+  var data = null;
+  try { data = JSON.parse(localStorage.getItem("cq_print")); } catch (e) { data = null; }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  var rounds = data && Array.isArray(data.rounds) ? data.rounds : null;
+  var teams = data && Array.isArray(data.teams) ? data.teams : null;
+  if (!rounds || !teams) {
+    out.appendChild(el("div", "msg", "nothing to print yet - set up your teams and rounds on the host page, then open this page again."));
+    return;
+  }
+  if (!teams.length) teams = [""]; // blank sheets with a write-in name line
+
+  var title = String(data.title || "quiz");
+  rounds.forEach(function (r) {
+    var count = Math.max(0, Math.floor(Number(r && r.count) || 0));
+    teams.forEach(function (team) {
+      var name = String(team || "").trim();
+      var sheet = el("section", "sheet");
+      var head = el("div", "head");
+      head.appendChild(el("div", "quiz", title));
+      head.appendChild(el("h2", "round", String((r && r.title) || "")));
+      if (name) {
+        head.appendChild(el("div", "team", name));
+      } else {
+        var nl = el("div", "nameline");
+        nl.appendChild(el("span", null, "write your team name:"));
+        nl.appendChild(el("span", "rule"));
+        head.appendChild(nl);
+      }
+      sheet.appendChild(head);
+
+      var lines = el("div", "lines" + (count > 14 ? " long" : ""));
+      for (var i = 1; i <= count; i++) {
+        var ln = el("div", "line");
+        ln.appendChild(el("span", "n", i + "."));
+        lines.appendChild(ln);
+      }
+      sheet.appendChild(lines);
+
+      var foot = el("div", "foot");
+      foot.appendChild(el("div", "score", "score: ___ / " + (Number(r && r.max) || count)));
+      sheet.appendChild(foot);
+      out.appendChild(sheet);
+    });
+  });
+})();
+</script>
+</body>
+</html>

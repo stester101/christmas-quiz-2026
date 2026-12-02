@@ -1,0 +1,97 @@
+// quiz builder: create, reorder and edit rounds and their questions inside the host.
+// edits save straight away (this browser + your private library when signed in).
+import { TYPES, Q, estMin } from "./quiz-host.js";
+
+const e5 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let sel = 0, saveT = 0;
+const later = () => { clearTimeout(saveT); saveT = setTimeout(() => { save(); renderTop && renderTop(); }, 400); };
+const rounds = () => Q().rounds;
+
+function html() {
+  const q = Q(), rs = rounds(); if (sel >= rs.length) sel = Math.max(0, rs.length - 1);
+  const mins = rs.reduce((s, x) => s + estMin(x), 0);
+  let h = '<section class="builder"><div class="bcol"><div class="panel"><div class="ph"><h2>rounds</h2><span class="chip' + (mins > 60 ? ' over' : '') + '">~' + Math.round(mins) + ' of 60 min</span></div>';
+  h += rs.length ? '<ol class="blist">' + rs.map((r, k) => '<li class="' + (k === sel ? 'on' : '') + '"><button class="bpick" data-b="pick" data-r="' + k + '"><b>' + (k + 1) + '</b><span>' + e5(r.title) + '<small>' + TYPES[r.type].how + ' · ' + (r.type === "elf" ? "running game" : r.items.length + ' ' + TYPES[r.type].unit) + ' · ~' + Math.round(estMin(r)) + ' min</small></span></button>' +
+    '<span class="bmove"><button data-b="up" data-r="' + k + '" aria-label="move up"' + (k ? '' : ' disabled') + '>↑</button><button data-b="down" data-r="' + k + '" aria-label="move down"' + (k < rs.length - 1 ? '' : ' disabled') + '>↓</button></span></li>').join("") + '</ol>' : '<p class="sub">no rounds yet. add one below.</p>';
+  h += '<p class="sub">add a round</p><div class="btypes">' + Object.entries(TYPES).map(([k, t]) => '<button class="btn sm" data-b="add" data-t="' + k + '" title="' + e5(t.how) + '">' + t.title + '</button>').join("") + '</div></div></div>';
+  h += '<div class="bmain">' + (rs[sel] ? editor(rs[sel], sel) : '<div class="panel"><p class="sub">pick or add a round to edit it.</p></div>') + '</div></section>';
+  return h;
+}
+function editor(r, k) {
+  const T = TYPES[r.type], q = Q();
+  let h = '<div class="panel"><div class="ph"><h2>round ' + (k + 1) + '</h2><span class="sub">' + T.how + '</span><span class="grow"></span>' +
+    '<button class="btn sm" data-b="dup">duplicate</button><button class="btn sm warn" data-b="del">delete round</button></div>' +
+    '<div class="row"><label class="bf grow"><span>title on the tv</span><input data-bf="title" value="' + e5(r.title) + '" maxlength="40"></label>' +
+    (r.type !== "clue" && !(r.type === "paper" || r.type === "tune") ? '<label class="bf"><span>seconds per question</span><input type="number" data-bf="dur" min="5" max="180" value="' + (r.dur || T.dur) + '"></label>' : '') + '</div>' +
+    '<p class="sub">' + e5(T.rules) + '</p>';
+  if (r.type === "elf") {
+    const E = q.elf;
+    return h + '<div class="bgrid"><label class="switch"><input type="checkbox" data-elf="on"' + (E.on ? ' checked' : '') + '><i></i>elf hides on the tv during the quiz</label>' +
+      '<label class="bf"><span>times the elf appears</span><input type="number" min="1" max="20" data-elf="target" value="' + E.target + '"></label></div>' +
+      '<p class="sub">the elf peeks out on random question screens until it has appeared that many times (it has appeared <b>' + E.shown + '</b> so far). run this round last: phones enter their count, closest gets 5.</p>' +
+      '<div class="row"><button class="btn sm" data-elf="reset">reset the count to 0</button></div></div>';
+  }
+  h += '<ol class="bitems">' + r.items.map((it, i) => '<li><b>' + (i + 1) + '</b><div class="bfields">' + T.fields.map(f => field(f, it, i)).join("") + '</div><span class="bmove"><button data-b="iup" data-i="' + i + '" aria-label="move up"' + (i ? '' : ' disabled') + '>↑</button><button data-b="idown" data-i="' + i + '" aria-label="move down"' + (i < r.items.length - 1 ? '' : ' disabled') + '>↓</button><button data-b="idel" data-i="' + i + '" aria-label="delete">✕</button></span></li>').join("") + '</ol>';
+  h += '<div class="row"><button class="btn" data-b="iadd">+ add ' + (T.unit.replace(/s$/, "") || "item") + '</button></div>' +
+    '<details class="bpaste"><summary>paste lots at once</summary><p class="sub">one per line: <code>' + e5(T.help) + '</code></p><textarea id="bpaste" placeholder="' + e5(T.example) + '"></textarea><div class="row"><button class="btn sm" data-b="paste">add these</button><label class="btn sm">load a file<input type="file" id="bfile" accept=".txt,.md,.csv" hidden></label><span class="sub" id="bmsg"></span></div></details></div>';
+  return h;
+}
+function field(f, it, i) {
+  const v = it[f.k], cls = 'bf' + (f.wide ? ' wide' : '');
+  if (f.kind === "select") return '<label class="' + cls + '"><span>' + f.label + '</span><select data-i="' + i + '" data-k="' + f.k + '">' + f.opts.map(o => '<option' + (o === v ? ' selected' : '') + '>' + o + '</option>').join("") + '</select></label>';
+  if (f.kind === "clues") return '<div class="bf wide"><span>' + f.label + '</span>' + [0, 1, 2, 3, 4].map(c => '<input data-i="' + i + '" data-k="clues" data-c="' + c + '" placeholder="clue ' + (c + 1) + ' (worth ' + (5 - c) + ')" value="' + e5((v || [])[c] || "") + '">').join("") + '</div>';
+  let extra = "";
+  if (f.k === "lat") extra = '<a class="blink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/' + encodeURIComponent(it.q || "") + '">find on google maps</a>';
+  if (f.kind === "url" && v) extra = '<img class="bthumb" alt="" src="' + e5(v) + '">';
+  return '<label class="' + cls + '"><span>' + f.label + '</span><input data-i="' + i + '" data-k="' + f.k + '"' + (f.kind === "num" ? ' type="number" step="any"' : '') + ' value="' + e5(v == null ? "" : v) + '">' + extra + '</label>';
+}
+function blank(type) { const o = {}; TYPES[type].fields.forEach(f => { o[f.k] = f.kind === "clues" ? ["", "", "", "", ""] : f.kind === "select" ? f.opts[0] : f.kind === "num" ? 0 : ""; }); return o; }
+function rerender() { save(); renderHost(); }
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-b]"); if (!b || view !== "host" || hostTab !== "builder") return;
+  const a = b.dataset.b, rs = rounds(), r = rs[sel];
+  if (a === "pick") { sel = +b.dataset.r; return renderHost(); }
+  if (a === "add") { const t = b.dataset.t, T = TYPES[t]; rs.push({ type: t, title: T.title, dur: T.dur, items: t === "elf" ? [] : [blank(t)] }); sel = rs.length - 1; if (t === "elf") Q().elf.on = true; return rerender(); }
+  if (a === "up" || a === "down") { const k = +b.dataset.r, j = a === "up" ? k - 1 : k + 1; [rs[k], rs[j]] = [rs[j], rs[k]]; if (sel === k) sel = j; else if (sel === j) sel = k; const q = Q(); if (q.r === k) q.r = j; else if (q.r === j) q.r = k; return rerender(); }
+  if (!r) return;
+  if (a === "dup") { rs.splice(sel + 1, 0, JSON.parse(JSON.stringify(Object.assign({}, r, { title: r.title + " (copy)" })))); sel++; return rerender(); }
+  if (a === "del") { if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = "tap again to delete"; return; } rs.splice(sel, 1); const q = Q(); if (q.r >= rs.length) { q.r = 0; q.i = -1; q.stage = "intro"; } return rerender(); }
+  if (a === "iadd") { r.items.push(blank(r.type)); rerender(); const ins = document.querySelectorAll(".bitems li:last-child input"); if (ins[0]) ins[0].focus(); return; }
+  if (a === "idel") { r.items.splice(+b.dataset.i, 1); return rerender(); }
+  if (a === "iup" || a === "idown") { const i = +b.dataset.i, j = a === "iup" ? i - 1 : i + 1; [r.items[i], r.items[j]] = [r.items[j], r.items[i]]; return rerender(); }
+  if (a === "paste") return paste(document.getElementById("bpaste").value);
+});
+document.addEventListener("input", e => {
+  const t = e.target; if (view !== "host" || hostTab !== "builder") return;
+  const r = rounds()[sel]; if (!r) return;
+  if (t.dataset.bf === "title") { r.title = t.value || TYPES[r.type].title; return later(); }
+  if (t.dataset.bf === "dur") { r.dur = Math.max(5, Math.min(180, +t.value || TYPES[r.type].dur)); return later(); }
+  if (t.dataset.i != null && t.dataset.k) {
+    const it = r.items[+t.dataset.i]; if (!it) return;
+    if (t.dataset.k === "clues") { it.clues = it.clues || ["", "", "", "", ""]; it.clues[+t.dataset.c] = t.value; }
+    else if (t.type === "number") it[t.dataset.k] = parseFloat(t.value) || 0;
+    else it[t.dataset.k] = t.value;
+    later();
+  }
+});
+document.addEventListener("change", e => {
+  const t = e.target; if (view !== "host" || hostTab !== "builder") return;
+  const q = Q();
+  if (t.dataset.elf === "on") { q.elf.on = t.checked; save(); }
+  if (t.dataset.elf === "target") { q.elf.target = Math.max(1, Math.min(20, +t.value || 6)); save(); }
+  if (t.tagName === "SELECT" && t.dataset.k) { const r = rounds()[sel]; r.items[+t.dataset.i][t.dataset.k] = t.value; save(); }
+  if (t.id === "bfile" && t.files[0]) t.files[0].text().then(paste);
+  if (t.dataset.k === "img") renderHost();
+});
+document.addEventListener("click", e => { const b = e.target.closest('[data-elf="reset"]'); if (b && view === "host") { Q().elf.shown = 0; save(); renderHost(); } });
+function paste(txt) {
+  const r = rounds()[sel]; if (!r) return; const T = TYPES[r.type], add = [], bad = [];
+  (txt || "").split(/\r?\n/).forEach((l, n) => { if (!l.trim() || l.trim().startsWith("#")) return; const it = T.parse(l.split("|").map(s => s.trim())); if (it) add.push(it); else bad.push(n + 1); });
+  // drop the empty starter item if it was never filled in
+  if (r.items.length === 1 && T.fields.every(f => { const v = r.items[0][f.k]; return f.kind === "select" || !v || (Array.isArray(v) && !v.some(Boolean)); })) r.items = [];
+  r.items.push(...add); rerender();
+  const m = document.getElementById("bmsg"); if (m) m.textContent = add.length ? "added " + add.length + (bad.length ? ". skipped line " + bad.join(", ") + " (check the format)" : "") + "." : "nothing found. use: " + T.help;
+}
+window.Builder = { html, bind() {} };
+if (view === "host" && hostTab === "builder") renderHost();

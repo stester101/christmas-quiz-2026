@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>table cards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;600&family=Onest:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 10mm; }
+  :root { --ink: #262A26; --muted: #5d625d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #fff; color: var(--ink); font-family: Cabin, system-ui, "Segoe UI", Arial, sans-serif; }
+  h1, .name, .room, .title { font-family: Onest, system-ui, "Segoe UI", Arial, sans-serif; }
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; background: #f3f3f1; border-bottom: 1px solid #d8d8d4; }
+  .toolbar button { font: 600 15px Onest, system-ui, sans-serif; padding: 8px 18px; border: 2px solid var(--ink); background: var(--ink); color: #fff; border-radius: 8px; cursor: pointer; }
+  .toolbar span { font-size: 14px; color: var(--muted); }
+
+  #msg { padding: 40px 16px; text-align: center; font-size: 18px; }
+
+  .pages { padding: 12px; overflow-x: auto; }
+  .page { width: 190mm; margin: 0 auto 12px; }
+  .card { width: 190mm; height: 134mm; position: relative; display: flex; flex-direction: column; overflow: hidden; break-inside: avoid; page-break-inside: avoid; background: #fff; }
+  .cut { height: 8mm; border-bottom: 0.4mm dashed #888; margin-bottom: 8mm; }
+  .page .cut:last-child { display: none; }
+
+  .band { height: 20mm; flex: none; }
+  .band.light { border: 0.6mm solid var(--ink); }
+  .name { flex: none; padding: 5mm 8mm 0; font-weight: 800; line-height: 1.1; white-space: nowrap; overflow: hidden; text-align: left; display: flex; align-items: center; gap: 4mm; height: 30mm; }
+  .name .txt { white-space: nowrap; display: inline-block; }
+  .dot { width: 6mm; height: 6mm; border-radius: 50%; flex: none; border: 0.4mm solid var(--ink); }
+  .body { flex: 1; display: flex; align-items: center; gap: 10mm; padding: 0 8mm; }
+  .qr { width: 55mm; height: 55mm; flex: none; }
+  .qr svg { width: 100%; height: 100%; display: block; shape-rendering: crispEdges; }
+  .steps { margin: 0; padding: 0; list-style: none; font-size: 15pt; line-height: 1.3; }
+  .steps li { margin: 0 0 3mm; }
+  .steps b { font-weight: 600; }
+  .room { font-family: ui-monospace, Consolas, "Courier New", monospace; font-weight: 800; font-size: 26pt; letter-spacing: 0.15em; border: 0.5mm solid var(--ink); border-radius: 2mm; padding: 0 3mm; margin-left: 2mm; display: inline-block; }
+  .footer { flex: none; padding: 0 8mm 4mm; font-size: 9pt; color: var(--muted); display: flex; justify-content: space-between; }
+  .title { font-weight: 600; }
+
+  @media print {
+    .toolbar { display: none; }
+    .pages { padding: 0; overflow: visible; }
+    .page { margin: 0; width: auto; break-after: page; page-break-after: always; break-inside: avoid; }
+    .page:last-child { break-after: auto; page-break-after: auto; }
+    .card { width: 100%; }
+    .cut { height: 4mm; margin-bottom: 4mm; }
+    .band, .dot { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button type="button" id="printBtn">print</button>
+  <span>two cards per page. cut along the dashed line, fold or stand them up.</span>
+</div>
+<div id="msg" hidden>no cards yet. open this from the host page once teams are drawn.</div>
+<div class="pages" id="pages"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(function () {
+  var data = null;
+  try {
+    var raw = localStorage.getItem("cq_cards");
+    if (raw) data = JSON.parse(raw);
+  } catch (e) { data = null; }
+
+  var msg = document.getElementById("msg");
+  var pages = document.getElementById("pages");
+  document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+
+  if (!data || !Array.isArray(data.teams) || !data.teams.length || !data.url) {
+    msg.hidden = false;
+    return;
+  }
+
+  var title = String(data.title || "christmas quiz");
+  var room = String(data.room || "");
+  var url = String(data.url);
+  var shortUrl = url.replace(/^https?:\/\//i, "");
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function qrSvg(text) {
+    if (typeof qrcode !== "function") return null;
+    var q = qrcode(0, "M");
+    q.addData(text);
+    q.make();
+    var n = q.getModuleCount(), m = 2, size = n + m * 2;
+    var d = "";
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (q.isDark(r, c)) d += "M" + (c + m) + " " + (r + m) + "h1v1h-1z";
+      }
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + " " + size +
+      '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#262A26"/></svg>';
+  }
+
+  function isLight(hex) {
+    var h = String(hex || "").replace("#", "");
+    if (h.length === 3) h = h.replace(/(.)/g, "$1$1");
+    if (!/^[0-9a-f]{6}$/i.test(h)) return true;
+    var r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 215;
+  }
+
+  var svg = null;
+  try { svg = qrSvg(url); } catch (e) { svg = null; }
+
+  var fits = [];
+  var page = null;
+  data.teams.forEach(function (t, i) {
+    if (i % 2 === 0) {
+      page = el("div", "page");
+      pages.appendChild(page);
+    }
+    var name = String((t && t.name) || "team " + (i + 1));
+    var color = (t && t.color) || "#cccccc";
+
+    var card = el("div", "card");
+    var band = el("div", "band" + (isLight(color) ? " light" : ""));
+    band.style.background = color;
+    card.appendChild(band);
+
+    var nm = el("div", "name");
+    var dot = el("span", "dot");
+    dot.style.background = color;
+    var txt = el("span", "txt", name);
+    nm.appendChild(dot);
+    nm.appendChild(txt);
+    card.appendChild(nm);
+    fits.push({ box: nm, txt: txt, dot: dot });
+
+    var body = el("div", "body");
+    var qr = el("div", "qr");
+    if (svg) qr.innerHTML = svg; else qr.textContent = "qr unavailable";
+    body.appendChild(qr);
+
+    var ol = el("ol", "steps");
+    function li(parts) {
+      var l = el("li");
+      parts.forEach(function (p) { l.appendChild(typeof p === "string" ? document.createTextNode(p) : p); });
+      ol.appendChild(l);
+    }
+    li(["1. scan the code with your phone camera"]);
+    li(["2. or go to ", el("b", null, shortUrl)]);
+    li(["3. room code ", el("span", "room", room)]);
+    li(["4. pick ", el("b", null, name), " and keep the page open"]);
+    body.appendChild(ol);
+    card.appendChild(body);
+
+    var foot = el("div", "footer");
+    foot.appendChild(el("span", "title", title));
+    foot.appendChild(el("span", null, "table " + (i + 1)));
+    card.appendChild(foot);
+
+    page.appendChild(card);
+    if (i % 2 === 0) page.appendChild(el("div", "cut"));
+  });
+  // a lone last card does not need a cut line
+  var last = pages.lastElementChild;
+  if (last && last.querySelectorAll(".card").length === 1) {
+    var c = last.querySelector(".cut"); if (c) c.remove();
+  }
+
+  function fit() {
+    fits.forEach(function (f) {
+      var size = 100; // px
+      f.txt.style.fontSize = size + "px";
+      var avail = f.box.clientWidth - parseFloat(getComputedStyle(f.box).paddingLeft) * 2 - f.dot.offsetWidth - 20;
+      while (size > 14 && f.txt.scrollWidth > avail) {
+        size -= 2;
+        f.txt.style.fontSize = size + "px";
+      }
+    });
+  }
+  fit();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  window.addEventListener("beforeprint", fit);
+})();
+</script>
+</body>
+</html>

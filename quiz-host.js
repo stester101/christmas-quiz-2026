@@ -1,12 +1,13 @@
-// host side of the quiz itself: run sheet, each question's stages, the timer and scores.
-// round content is pasted in on the night and kept in this browser only (never in the repo).
-// round types: map (pin the map), unique (be unique), bluff (bluffage), clue (clue ladder buzzer), pixel (pixel reveal buzzer).
+// host side of the quiz itself: run show (each question's stages), timer, scores, score log + undo, show clock,
+// "phones down" paper fallback and manual buzzes. round content is edited in the quiz builder (builder.js) and
+// saved to your private library (library.js), never to the public repo.
 
 const esc3 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const norm = s => String(s || "").toLowerCase().replace(/^(the|a|an)\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();
 export function Q() {
-  if (!S.quiz) S.quiz = { rounds: [], r: 0, i: -1, stage: "intro", t0: 0, pause: 0, results: {}, scores: {} };
-  return S.quiz;
+  if (!S.quiz) S.quiz = { rounds: [], r: 0, i: -1, stage: "intro", t0: 0, pause: 0, results: {}, scores: {}, log: [] };
+  const q = S.quiz; if (!q.log) q.log = []; if (!q.elf) q.elf = { on: false, target: 6, shown: 0, now: null };
+  return q;
 }
 export function miles(a, b) {
   const R = 3958.8, rad = x => x * Math.PI / 180, dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
@@ -14,73 +15,162 @@ export function miles(a, b) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 const shuffle2 = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const num = v => { const n = parseFloat(String(v).replace(/[£,\s]/g, "")); return isFinite(n) ? n : null; };
 
-/* ---------- round types: how to read pasted lines, defaults, and how each question runs ---------- */
+/* ---------- round types ----------
+   fields: what the builder shows for each item. parse: one pasted line (split on |) -> item. */
 export const TYPES = {
-  map: {
-    rules: "drop a pin. closest pin gets 3 points, then 2, then 1.",
-    title: "pin the map", unit: "places", dur: 25, help: "place | map | lat, long   (map is uk, europe or world)",
-    example: "Cardiff | uk | 51.48, -3.18\nParis | europe | 48.86, 2.35",
-    parse(c) { const ll = (c[2] || "").split(/[,\s]+/).filter(Boolean).map(Number), map = (c[1] || "").toLowerCase(); if (!c[0] || ll.length < 2 || !ll.every(isFinite) || !["uk", "europe", "world"].includes(map)) return null; return { q: c[0], map, lat: ll[0], lon: ll[1] }; }
+  paper: {
+    title: "general knowledge", how: "pen and paper", unit: "questions", dur: 30, perItem: 40,
+    rules: "write your answers on your team's sheet. answers are revealed at the end of the round.",
+    fields: [{ k: "q", label: "question", wide: 1 }, { k: "a", label: "answer" }, { k: "note", label: "host note (only you see it)" }],
+    help: "question | answer | host note (optional)", example: "What is the capital of Australia? | Canberra",
+    parse(c) { return c[0] && c[1] ? { q: c[0], a: c[1], note: c[2] || "" } : null; }
+  },
+  tune: {
+    title: "guess that tune", how: "pen and paper · you play the songs", unit: "songs", dur: 30, perItem: 45,
+    rules: "listen and write the song and the artist. a point for each. answers at the end of the round.",
+    fields: [{ k: "a", label: "song – artist", wide: 1 }, { k: "note", label: "host note (e.g. start at 0:30)" }],
+    help: "song – artist | host note (optional)", example: "Fairytale of New York – The Pogues | start at 0:20",
+    parse(c) { return c[0] ? { a: c[0], note: c[1] || "" } : null; }
   },
   unique: {
+    title: "be unique", how: "phones · type an answer", unit: "prompts", dur: 30, perItem: 50,
     rules: "type an answer no other team will think of. unique answers score 2.",
-    title: "be unique", unit: "prompts", dur: 30, help: "one prompt per line",
-    example: "Name a planet\nName a type of cheese",
+    fields: [{ k: "q", label: "prompt", wide: 1 }],
+    help: "one prompt per line", example: "Name a planet",
     parse(c) { return c[0] ? { q: c[0] } : null; }
   },
+  map: {
+    title: "pin the map", how: "phones · drop a pin", unit: "places", dur: 25, perItem: 45,
+    rules: "drop a pin. closest pin gets 3 points, then 2, then 1.",
+    fields: [{ k: "q", label: "place" }, { k: "map", label: "map", kind: "select", opts: ["uk", "europe", "world"] }, { k: "lat", label: "latitude", kind: "num" }, { k: "lon", label: "longitude", kind: "num" }],
+    help: "place | map | lat, long   (map is uk, europe or world)", example: "Cardiff | uk | 51.48, -3.18",
+    parse(c) { const ll = (c[2] || "").split(/[,\s]+/).filter(Boolean).map(Number), map = (c[1] || "").toLowerCase(); if (!c[0] || ll.length < 2 || !ll.every(isFinite) || !["uk", "europe", "world"].includes(map)) return null; return { q: c[0], map, lat: ll[0], lon: ll[1] }; }
+  },
+  price: {
+    title: "price is right", how: "phones · enter a price", unit: "items", dur: 25, perItem: 45,
+    rules: "guess the price. closest without going over wins 3, then 2, then 1. go over and you're bust.",
+    fields: [{ k: "q", label: "item", wide: 1 }, { k: "price", label: "price (£)", kind: "num" }, { k: "img", label: "picture link (optional)", kind: "url" }],
+    help: "item | price in £ | picture link (optional)", example: "A 600g tin of Quality Street | 6.50",
+    parse(c) { const p = num(c[1]); return c[0] && p != null ? { q: c[0], price: p, img: /^https:\/\//.test(c[2] || "") ? c[2] : "" } : null; }
+  },
   bluff: {
+    title: "bluffage", how: "phones · write a fake, then vote", unit: "facts", dur: 60, perItem: 110,
     rules: "write a believable fake answer, then spot the real one. 2 for finding it, 1 for every team you fool.",
-    title: "bluffage", unit: "facts", dur: 60, help: "fact with ____ for the blank | the real answer",
-    example: "A group of owls is called a ____ | parliament",
+    fields: [{ k: "q", label: "fact (use ____ for the blank)", wide: 1 }, { k: "a", label: "real answer" }],
+    help: "fact with ____ for the blank | the real answer", example: "A group of owls is called a ____ | parliament",
     parse(c) { return c[0] && c[1] && c[0].includes("_") ? { q: c[0].replace(/_{2,}/, "____"), a: c[1] } : null; }
   },
   clue: {
+    title: "clue ladder", how: "phones · buzzer", unit: "ladders", dur: 0, perItem: 60,
     rules: "the clues get easier. buzz early for more points: 5 down to 1. wrong answers lock you out.",
-    title: "clue ladder", unit: "ladders", dur: 0, help: "answer | clue 1 (hardest) | clue 2 | clue 3 | clue 4 | clue 5 (easiest)",
-    example: "the Moon | I have almost no atmosphere | I control the tides | 12 people have walked on me | I orbit the Earth | I'm full once a month",
+    fields: [{ k: "a", label: "answer" }, { k: "clues", label: "clues, hardest first", kind: "clues" }],
+    help: "answer | clue 1 (hardest) | clue 2 | clue 3 | clue 4 | clue 5 (easiest)", example: "the Moon | I have almost no atmosphere | I control the tides | 12 people have walked on me | I orbit the Earth | I'm full once a month",
     parse(c) { const clues = c.slice(1).filter(Boolean); return c[0] && clues.length >= 2 ? { a: c[0], clues: clues.slice(0, 5) } : null; }
   },
   pixel: {
+    title: "pixel reveal", how: "phones · buzzer", unit: "pictures", dur: 25, perItem: 40,
     rules: "the picture sharpens on the TV. buzz early for more points: 5 down to 1.",
-    title: "pixel reveal", unit: "pictures", dur: 25, help: "answer | picture web address (https://...)",
-    example: "the answer | https://example.com/picture.jpg",
+    fields: [{ k: "a", label: "answer" }, { k: "img", label: "picture link (https://…)", kind: "url", wide: 1 }],
+    help: "answer | picture web address (https://...)", example: "the answer | https://example.com/picture.jpg",
     parse(c) { return c[0] && /^https:\/\//.test(c[1] || "") ? { a: c[0], img: c[1] } : null; }
+  },
+  elf: {
+    title: "spot the elf", how: "running game · phones at the end", unit: "", dur: 25, perItem: 0, fixed: 1,
+    rules: "an elf has been hiding on the TV all night. how many times did you spot it? closest gets 5 points.",
+    fields: [], help: "no questions needed: the elf appears on its own during the quiz", example: "",
+    parse() { return null; }
   }
 };
+export const BUZZ = t => t === "clue" || t === "pixel";
+export const PAPER = t => t === "paper" || t === "tune";
+export const PHONE = t => ["unique", "map", "price", "bluff", "elf"].includes(t);
+export function estMin(x) {
+  const T = TYPES[x.type]; if (!T) return 0;
+  if (x.type === "elf") return 2;
+  const n = x.items.length, base = n * (T.perItem || 40) / 60;
+  return PAPER(x.type) ? base + 1 + n * 12 / 60 + 1 : base + .5;
+}
 const round = () => Q().rounds[Q().r];
-const item = () => { const r = round(); return r && r.items[Q().i]; };
+const items = r => r ? (r.type === "elf" ? [{ elf: 1 }] : r.items) : [];
+const item = () => { const r = round(); return r && items(r)[Q().i]; };
 const key = () => Q().r + ":" + Q().i;
 const res = () => Q().results[key()];
 const teamsN = () => (S.teams || []).length;
 const tname = k => (S.teams && S.teams[k] && S.teams[k].name) || "team " + (+k + 1);
-const P2 = () => window.Phones || { setPrompt() {}, closePrompt() {}, patchPrompt() {}, lockTeam() {}, clearBuzz() {} };
+const P2 = () => window.Phones || { setPrompt() {}, closePrompt() {}, patchPrompt() {}, lockTeam() {}, clearBuzz() {}, sendBack() {} };
 const liveAns = () => (S.live && S.live.answers) || {};
 const ansText = a => a && typeof a.v === "string" ? a.v.trim().replace(/\s+/g, " ") : null;
-const pointsNow = () => { // buzzer rounds: what a correct answer is worth right now
-  const q = Q(), r = round(), it = item(); if (!r || !it) return 0;
+const phonesDown = () => !!Q().phonesDown;
+function pointsNow() { // buzzer rounds: what a correct answer is worth right now
+  const q = Q(), r = round(); if (!r || !item()) return 0;
   if (r.type === "clue") return Math.max(1, 5 - (q.clue || 0));
   const el = ((q.pause || Date.now()) - q.t0) / 1000;
   return Math.max(1, 5 - Math.floor(el / (r.dur / 5)));
-};
+}
+
+/* ---------- scores: every change goes through the log, so it can be undone ---------- */
+function addPts(label, pts) {
+  const q = Q(), clean = {};
+  Object.entries(pts || {}).forEach(([k, p]) => { p = +p || 0; if (p) { clean[k] = p; q.scores[k] = (q.scores[k] || 0) + p; } });
+  if (Object.keys(clean).length) q.log.push({ id: Date.now(), label, pts: clean });
+}
+function undo() {
+  const q = Q(), last = q.log.pop(); if (!last) return;
+  Object.entries(last.pts).forEach(([k, p]) => { q.scores[k] = (q.scores[k] || 0) - p; });
+  Object.values(q.results).forEach(R => { if (R.logId === last.id) R.scored = false; });
+  save(); renderHost();
+}
+
+/* ---------- the show clock: time into the show vs the plan ---------- */
+function clock() {
+  const q = Q(); if (!q.started) return 'show <b>not started</b>';
+  const el = (Date.now() - q.started) / 60000;
+  let plan = 0; q.rounds.forEach((x, k) => { if (k < q.r || (k === q.r && q.stage === "done")) plan += estMin(x); else if (k === q.r && q.i >= 0) plan += estMin(x) * Math.min(1, (q.i + 1) / Math.max(1, items(x).length)); });
+  const diff = el - plan, mm = Math.floor(el), ss = String(Math.floor((el - mm) * 60)).padStart(2, "0");
+  const tag = Math.abs(diff) < 1 ? 'on time' : Math.round(Math.abs(diff)) + ' min ' + (diff > 0 ? 'behind' : 'ahead');
+  return '<span class="' + (diff > 1 ? 'behind' : diff < -1 ? 'ahead' : '') + '" style="display:contents">show <b>' + mm + ':' + ss + '</b> · <b>' + tag + '</b></span>';
+}
+
+/* ---------- spot the elf: a running game. the host secretly decides when the elf peeks out ---------- */
+function maybeElf() {
+  const q = Q(), E = q.elf; E.now = null;
+  if (!E.on || E.shown >= E.target) return;
+  let left = 0; q.rounds.forEach((x, k) => { if (x.type === "elf") return; if (k > q.r) left += items(x).length; else if (k === q.r) left += Math.max(0, items(x).length - q.i); });
+  if (Math.random() < (E.target - E.shown) / Math.max(1, left)) { E.shown++; E.now = { id: Date.now(), spot: Math.floor(Math.random() * 8) }; }
+}
 
 /* ---------- stages ---------- */
+function ensureTv() { if (S.phase !== "quiz") S.phase = "quiz"; const q = Q(); if (!q.started) q.started = Date.now(); }
+function meta() { const q = Q(), r = round(); return { round: "round " + (q.r + 1) + " · " + r.title, n: (q.i + 1) + " / " + items(r).length }; }
+function startRound(k) {
+  const q = Q(); q.r = k; q.i = -1; q.stage = "intro"; q.mi = -1; ensureTv();
+  const r = round(); P2().setPrompt("idle", { round: "round " + (k + 1) + " · " + r.title, rules: TYPES[r.type].rules });
+  save(); renderHost();
+}
 function ask() {
   const q = Q(), r = round(); if (!r) return;
-  if (q.i + 1 >= r.items.length) return finish();
-  q.i++; q.stage = "ask"; q.t0 = Date.now(); q.pause = 0; q.clue = 0;
-  const it = item();
-  const m = meta();
-  if (r.type === "map") P2().setPrompt("map", Object.assign(m, { map: it.map, title: "where is " + it.q + "?" }));
+  if (q.i + 1 >= items(r).length) return PAPER(r.type) ? startMarking() : finish();
+  ensureTv();
+  q.i++; q.stage = "ask"; q.t0 = Date.now(); q.pause = 0; q.clue = 0; q.manualBuzz = null;
+  const it = item(), m = meta();
+  q.results[key()] = { scored: false, pts: {} };
+  if (r.type !== "elf") maybeElf(); else q.elf.now = null;
+  if (phonesDown() && (PHONE(r.type))) P2().setPrompt("idle", Object.assign(m, { rules: "phones are off for this one: write your answer on paper." }));
+  else if (r.type === "map") P2().setPrompt("map", Object.assign(m, { map: it.map, title: "where is " + it.q + "?" }));
   else if (r.type === "unique") P2().setPrompt("text", Object.assign(m, { title: it.q, sub: "only answers no other team gives will score" }));
   else if (r.type === "bluff") P2().setPrompt("text", Object.assign(m, { title: "write a fake answer", sub: it.q, keep: true }));
+  else if (r.type === "price") P2().setPrompt("number", Object.assign(m, { title: "how much is it? (£)", sub: it.q }));
+  else if (r.type === "elf") P2().setPrompt("number", Object.assign(m, { title: "how many times did you spot the elf?", sub: "count every time it peeked out tonight" }));
   else if (r.type === "clue") P2().setPrompt("buzzer", Object.assign(m, { title: "who or what am I?", clues: it.clues.slice(0, 1), worth: 5 }));
-  else P2().setPrompt("buzzer", Object.assign(m, { title: "what's in the picture?", sub: "watch the TV: it gets sharper. buzz early for more points." }));
-  q.results[key()] = { scored: false, pts: {} };
+  else if (r.type === "pixel") P2().setPrompt("buzzer", Object.assign(m, { title: "what's in the picture?", sub: "watch the TV: it gets sharper. buzz early for more points." }));
+  else P2().setPrompt("idle", Object.assign(m, { rules: r.type === "tune" ? "listen, then write the song and artist on your sheet." : "write your answer on your team's sheet." }));
   save(); renderHost();
 }
 function closeAsk() {
   const q = Q(), r = round(), it = item(), R = res(); if (!it || q.stage !== "ask") return;
+  if (phonesDown() && PHONE(r.type)) { P2().closePrompt(); q.stage = "score"; q.grid = {}; save(); renderHost(); return; }
   if (r.type === "map") {
     P2().closePrompt(); q.stage = "closed";
     const ans = {}, dist = {};
@@ -88,6 +178,15 @@ function closeAsk() {
     const order = Object.keys(dist).sort((a, b) => dist[a] - dist[b]); let place = 0, prev = null;
     order.forEach((k, idx) => { const d = Math.round(dist[k]); if (d !== prev) place = idx; prev = d; R.pts[k] = Math.max(0, 3 - place); });
     Object.assign(R, { answers: ans, dist, order });
+  } else if (r.type === "price" || r.type === "elf") {
+    P2().closePrompt(); q.stage = "closed";
+    const truth = r.type === "elf" ? q.elf.shown : it.price, ans = {};
+    Object.entries(liveAns()).forEach(([k, a]) => { const v = num(a && a.v); if (v != null) ans[k] = v; });
+    const ok = Object.keys(ans).filter(k => r.type === "elf" || ans[k] <= truth);
+    const dist = k => Math.abs(truth - ans[k]), order = ok.sort((a, b) => dist(a) - dist(b));
+    if (r.type === "elf") { const best = order.length ? dist(order[0]) : null; order.forEach(k => { if (dist(k) === best) R.pts[k] = 5; }); }
+    else { let place = 0, prev = null; order.forEach((k, idx) => { const d = dist(k); if (d !== prev) place = idx; prev = d; R.pts[k] = Math.max(0, 3 - place); }); }
+    Object.assign(R, { answers: ans, order, bust: Object.keys(ans).filter(k => !ok.includes(k)), truth });
   } else if (r.type === "unique") {
     P2().closePrompt(); q.stage = "closed";
     R.answers = {}; Object.entries(liveAns()).forEach(([k, a]) => { const t = ansText(a); if (t) R.answers[k] = t; });
@@ -99,7 +198,7 @@ function closeAsk() {
     opts.push({ text: it.a, teams: [], truth: true }); seen.set(norm(it.a), 0);
     Object.entries(R.fakes).forEach(([k, t]) => {
       const n = norm(t);
-      if (n === norm(it.a)) { R.found = R.found || []; R.found.push(+k); return; } // a team wrote the real answer: it's not a fake
+      if (n === norm(it.a)) { R.found = R.found || []; R.found.push(+k); return; }
       if (seen.has(n)) opts[seen.get(n)].teams.push(+k); else { seen.set(n, opts.length); opts.push({ text: t, teams: [+k], truth: false }); }
     });
     R.options = shuffle2(opts); R.votes = {};
@@ -109,7 +208,6 @@ function closeAsk() {
   save(); renderHost();
 }
 function uniqueScore(R) {
-  // group answers (same wording, or merged by the host); an answer scores 2 if no other team gave it
   const groups = {};
   Object.entries(R.answers).forEach(([k, t]) => { if (R.bad[k]) return; const g = R.merge[k] || norm(t); (groups[g] = groups[g] || []).push(+k); });
   R.groups = groups; R.pts = {};
@@ -124,65 +222,88 @@ function reveal() {
     (R.found || []).forEach(k => { R.pts[k] = (R.pts[k] || 0) + 2; });
     Object.entries(R.votes).forEach(([k, idx]) => { const o = R.options[idx]; if (o.truth) R.pts[k] = (R.pts[k] || 0) + 2; else o.teams.forEach(t => { if (String(t) !== k) R.pts[t] = (R.pts[t] || 0) + 1; }); });
   }
-  if (r.type === "clue" || r.type === "pixel") P2().closePrompt();
+  if (BUZZ(r.type)) P2().closePrompt();
   q.stage = "reveal";
-  if (!R.scored) { Object.entries(R.pts).forEach(([k, p]) => { q.scores[k] = (q.scores[k] || 0) + p; }); R.scored = true; }
-  // phones show the answer and what their team scored
-  const answer = r.type === "map" ? it.q : r.type === "unique" ? null : it.a;
+  if (!R.scored) { addPts(r.title + " " + (q.i + 1), R.pts); R.logId = (q.log[q.log.length - 1] || {}).id; R.scored = true; }
+  const answer = r.type === "map" ? it.q : r.type === "unique" ? null : r.type === "price" ? "£" + it.price.toFixed(2) : r.type === "elf" ? q.elf.shown + " elves" : it.a;
   P2().patchPrompt(Object.assign({ pts: R.pts || {}, answer, open: false }, r.type === "map" ? { reveal: { lat: it.lat, lon: it.lon, name: it.q } } : {}));
   save(); renderHost();
 }
-function judge(ok) { // buzzer rounds: the first team still in the race got it right or wrong
-  const q = Q(), R = res(), b = firstBuzz(); if (b == null || q.stage !== "ask") return;
-  if (ok) { R.winner = b; R.pts = { [b]: pointsNow() }; reveal(); }
-  else { P2().lockTeam(b); if (q.pause) { q.t0 += Date.now() - q.pause; q.pause = 0; } save(); renderHost(); }
+function firstBuzz() {
+  const q = Q(); if (q.manualBuzz != null) return q.manualBuzz;
+  const L = S.live || {}, lk = (L.prompt && L.prompt.locked) || []; const b = (L.buzz || []).find(x => !lk.includes(x.team)); return b ? b.team : null;
 }
-function firstBuzz() { const L = S.live || {}, lk = (L.prompt && L.prompt.locked) || []; const b = (L.buzz || []).find(x => !lk.includes(x.team)); return b ? b.team : null; }
-function finish() { const q = Q(), r = round(); q.stage = "done"; P2().setPrompt("idle", { round: "round " + (q.r + 1) + " · " + r.title, rules: "round over. check the TV for the scores." }); save(); renderHost(); }
-function startRound(k) { const q = Q(); q.r = k; q.i = -1; q.stage = "intro"; const r = round(); P2().setPrompt("idle", { round: "round " + (k + 1) + " · " + r.title, rules: TYPES[r.type].rules }); save(); renderHost(); }
-function meta() { const q = Q(), r = round(); return { round: "round " + (q.r + 1) + " · " + r.title, n: (q.i + 1) + " / " + r.items.length }; }
+function judge(ok) {
+  const q = Q(), R = res(), b = firstBuzz(); if (b == null || q.stage !== "ask") return;
+  if (ok) { R.winner = b; R.pts = { [b]: pointsNow() }; q.manualBuzz = null; reveal(); }
+  else { P2().lockTeam(b); q.locked = Array.from(new Set([...(q.locked || []), b])); q.manualBuzz = null; if (q.pause) { q.t0 += Date.now() - q.pause; q.pause = 0; } save(); renderHost(); }
+}
+// paper rounds: after the last question, swap sheets and reveal answers one by one, then type scores
+function startMarking() { const q = Q(); q.stage = "mark"; q.mi = -1; q.elf.now = null; P2().setPrompt("idle", Object.assign(meta(), { rules: "swap sheets with another team and mark them as the answers come up." })); save(); renderHost(); }
+function finish() { const q = Q(), r = round(); q.stage = "done"; q.elf.now = null; P2().setPrompt("idle", { round: "round " + (q.r + 1) + " · " + r.title, rules: "round over. check the TV for the scores." }); save(); renderHost(); }
+function saveGrid() {
+  const q = Q(), r = round(), pts = {};
+  (S.teams || []).forEach((t, k) => { const el = document.getElementById("qg-" + k); const v = el ? num(el.value) : null; if (v) pts[k] = v; });
+  const label = r.title + (q.stage === "score" && !PAPER(r.type) ? " " + (q.i + 1) + " (paper)" : "");
+  addPts(label, pts);
+  if (PAPER(r.type)) finish();
+  else { const R = res(); if (R) { R.pts = pts; R.scored = true; R.logId = (q.log[q.log.length - 1] || {}).id; } q.stage = "reveal"; P2().patchPrompt({ pts, open: false }); save(); renderHost(); }
+}
 function primary() {
   const q = Q(), r = round(); if (!r) return;
-  if (q.stage === "intro" || q.stage === "reveal") ask();
-  else if (q.stage === "ask") { if (r.type === "clue") { if ((q.clue || 0) < item().clues.length - 1) { q.clue = (q.clue || 0) + 1; P2().patchPrompt({ clues: item().clues.slice(0, q.clue + 1), worth: Math.max(1, 5 - q.clue) }); save(); renderHost(); } else reveal(); } else if (r.type === "pixel") reveal(); else closeAsk(); }
-  else if (q.stage === "closed" || q.stage === "vote") reveal();
+  if (q.stage === "intro" || q.stage === "reveal") return ask();
+  if (q.stage === "ask") {
+    if (PAPER(r.type)) return ask();
+    if (r.type === "clue") { if ((q.clue || 0) < item().clues.length - 1) { q.clue = (q.clue || 0) + 1; P2().patchPrompt({ clues: item().clues.slice(0, q.clue + 1), worth: Math.max(1, 5 - q.clue) }); save(); renderHost(); } else reveal(); return; }
+    if (r.type === "pixel") return reveal();
+    return closeAsk();
+  }
+  if (q.stage === "closed" || q.stage === "vote") return reveal();
+  if (q.stage === "mark") { if (q.mi < r.items.length - 1) { q.mi++; save(); renderHost(); } else { q.stage = "score"; save(); renderHost(); } return; }
+  if (q.stage === "score") return saveGrid();
+  if (q.stage === "done") { if (q.r < q.rounds.length - 1) startRound(q.r + 1); }
 }
 function primaryLabel() {
   const q = Q(), r = round(); if (!r) return "";
-  const last = q.i >= r.items.length - 1;
-  if (q.stage === "intro") return "ask the first one →";
+  const n = items(r).length, last = q.i >= n - 1;
+  if (q.stage === "intro") return r.type === "elf" ? "ask the elf question →" : "ask the first one →";
   if (q.stage === "reveal") return last ? "finish the round →" : "next one →";
   if (q.stage === "ask") {
+    if (PAPER(r.type)) return last ? "start marking →" : "next " + (r.type === "tune" ? "song" : "question") + " →";
     if (r.type === "clue") return (q.clue || 0) < item().clues.length - 1 ? "next clue (now worth " + Math.max(1, 4 - (q.clue || 0)) + ") →" : "nobody got it: reveal →";
     if (r.type === "pixel") return "nobody got it: reveal →";
+    if (phonesDown() && PHONE(r.type)) return "close, then type scores →";
     if (r.type === "bluff") return "close writing, start voting →";
     return "close answers now";
   }
   if (q.stage === "closed" || q.stage === "vote") return "reveal on the tv →";
+  if (q.stage === "mark") return q.mi < r.items.length - 1 ? "reveal answer " + (q.mi + 2) + " →" : "type the scores →";
+  if (q.stage === "score") return "save scores →";
+  if (q.stage === "done") return q.r < q.rounds.length - 1 ? "start round " + (q.r + 2) + " →" : "";
   return "";
 }
 
 // timer + buzz watching runs on the host (it owns the phones); the tv only draws
 setInterval(() => {
-  if (view !== "host" || S.phase !== "quiz") return;
+  if (view !== "host") return;
   const q = Q(), r = round(); if (!r || !(q.stage === "ask" || q.stage === "vote")) return;
-  const dur = q.stage === "vote" ? 30 : r.dur;
-  if ((r.type === "clue" || r.type === "pixel") && q.stage === "ask") {
+  if (BUZZ(r.type) && q.stage === "ask") {
     const b = firstBuzz();
     if (b != null && !q.pause) { q.pause = Date.now(); save(); renderHost(); }
     if (r.type === "pixel" && !q.pause && Date.now() - q.t0 > r.dur * 1000 + 8000) reveal();
     const e = document.getElementById("qleft"); if (e) e.textContent = "worth " + pointsNow();
     return;
   }
+  if (PAPER(r.type)) return;
   liveList(q, r);
-  if (!dur) return;
+  const dur = q.stage === "vote" ? 30 : r.dur; if (!dur) return;
   const left = Math.ceil((q.t0 + dur * 1000 - Date.now()) / 1000);
   const el = document.getElementById("qleft"); if (el) el.textContent = Math.max(0, left) + "s left";
-  const got = Object.keys(liveAns()).length, ga = document.getElementById("qgot"); if (ga) ga.textContent = got + " of " + teamsN() + " in";
+  const got = Object.keys(liveAns()).length, ga = document.getElementById("qgot"); if (ga) ga.textContent = phonesDown() ? "phones off: paper answers" : got + " of " + teamsN() + " in";
   if (left <= 0) { if (q.stage === "vote") reveal(); else closeAsk(); }
 }, 250);
 
-// answers as they arrive, each with "send back" so a team can answer again (typo, nonsense, fake = the truth...)
+// answers as they arrive, each with "send back" so a team can answer again
 let liveSig = "";
 function liveList(q, r) {
   const box = document.getElementById("qlive"); if (!box) return;
@@ -191,6 +312,7 @@ function liveList(q, r) {
   const show = a => {
     const v = a && a.v; if (v == null) return "";
     if (typeof v === "object" && "lat" in v) return Math.round(miles(v, it)).toLocaleString() + " mi away";
+    if (r.type === "price") return "£" + (+v).toFixed(2) + (+v > it.price ? " · bust" : "");
     if (q.stage === "vote" && R && R.options) { const o = R.options[String(v).charCodeAt(0) - 65]; return v + ": " + (o ? o.text : ""); }
     const t = String(v), clash = r.type === "bluff" && norm(t) === norm(it.a);
     return "“" + t + "”" + (clash ? " · that's the real answer!" : "");
@@ -199,61 +321,64 @@ function liveList(q, r) {
   box.innerHTML = ks.length ? ks.map(k => '<div class="pitem"><b>' + esc3(tname(k)) + '</b><span>' + esc3(show(A[k])) + '</span><span class="grow"></span><button class="btn sm" data-q="back" data-k="' + k + '">send back</button></div>').join("") : '<p class="sub">answers appear here as they come in.</p>';
 }
 
-/* ---------- host screen ---------- */
+/* ---------- run show screen ---------- */
 function html() {
   const q = Q(), r = round();
-  let h = '<section class="panel lead"><div class="ph"><h2>quiz</h2></div>';
-  if (q.rounds.length) {
-    const mins = q.rounds.reduce((s, x) => s + estMin(x), 0);
-    h += '<div class="qsheet">' + q.rounds.map((x, k) => '<div class="qrow' + (k === q.r ? ' on' : '') + '"><b>' + (k + 1) + '</b><span>' + esc3(x.title) + '</span><span class="sub">' + x.items.length + ' ' + TYPES[x.type].unit + ' · ~' + Math.round(estMin(x)) + ' min</span><span class="grow"></span>' +
-      (k > 0 ? '<button class="btn sm" data-q="up" data-r="' + k + '" aria-label="move up">↑</button>' : '') +
-      (k === q.r ? '<span class="chip">now</span>' : '<button class="btn sm" data-q="go" data-r="' + k + '">run this</button>') + '<button class="btn sm warn" data-q="del" data-r="' + k + '">remove</button></div>').join("") +
-      '<p class="sub">about ' + Math.round(mins) + ' of 60 minutes planned.</p></div>';
-  }
+  let h = '<section class="panel lead"><div class="ph"><h2>run show</h2><div class="row"><label class="switch" title="flip every phone round to pen and paper"><input type="checkbox" id="qdown"' + (q.phonesDown ? ' checked' : '') + '><i></i>phones down (paper)</label></div></div>';
+  if (!q.rounds.length) h += '<p class="sub">no rounds yet. build them in the quiz builder tab.</p>';
+  else h += '<div class="qsheet">' + q.rounds.map((x, k) => '<div class="qrow' + (k === q.r ? ' on' : '') + '"><b>' + (k + 1) + '</b><span>' + esc3(x.title) + '</span><span class="sub">' + TYPES[x.type].how + ' · ~' + Math.round(estMin(x)) + ' min</span><span class="grow"></span>' +
+    (k === q.r ? '<span class="chip">' + (q.stage === "done" ? 'done' : 'now') + '</span>' : '<button class="btn sm" data-q="go" data-r="' + k + '">run this</button>') + '</div>').join("") + '</div>';
   if (r) h += nowHTML(q, r);
   if (teamsN()) {
-    const tot = S.teams.map((t, k) => ({ n: t.name, s: q.scores[k] || 0 })).sort((a, b) => b.s - a.s);
-    h += '<div class="qscores"><span class="sub">scores</span>' + tot.map(x => '<span class="chip">' + esc3(x.n) + ' · ' + x.s + '</span>').join("") + '<span class="grow"></span><button class="btn sm warn" data-q="zero">reset scores</button></div>';
+    const tot = S.teams.map((t, k) => ({ k, n: t.name, s: q.scores[k] || 0 })).sort((a, b) => b.s - a.s);
+    h += '<div class="qscores"><span class="sub">scores</span>' + tot.map(x => '<span class="chip sc">' + esc3(x.n) + ' · <b>' + x.s + '</b><button data-q="adj" data-k="' + x.k + '" data-d="-1" aria-label="minus one">−</button><button data-q="adj" data-k="' + x.k + '" data-d="1" aria-label="plus one">+</button></span>').join("") +
+      '<span class="grow"></span>' + (q.log.length ? '<button class="btn sm" data-q="undo" title="' + esc3(q.log[q.log.length - 1].label) + '">undo last score</button>' : '') + '<button class="btn sm warn" data-q="zero">reset scores</button></div>';
+    if (q.log.length) h += '<p class="sub">last scored: ' + esc3(q.log.slice(-3).reverse().map(l => l.label + " (" + Object.entries(l.pts).map(([k, p]) => tname(k) + " " + (p > 0 ? "+" : "") + p).join(", ") + ")").join(" · ")) + '</p>';
   }
-  h += '<details class="qload"' + (q.rounds.length ? '' : ' open') + '><summary>add a round</summary>' +
-    '<div class="row">' + Object.entries(TYPES).map(([k, t]) => '<label class="qtype"><input type="radio" name="qtype" value="' + k + '"' + (k === (window._qtype || "map") ? ' checked' : '') + '>' + t.title + '</label>').join("") + '</div>' +
-    '<p class="sub" id="qhelp">one per line: <code>' + esc3(TYPES[window._qtype || "map"].help) + '</code>. kept in this browser only.</p>' +
-    '<textarea id="qtext" aria-label="round content" placeholder="' + esc3(TYPES[window._qtype || "map"].example) + '"></textarea>' +
-    '<div class="row"><button class="btn" data-q="load">add round</button><label class="btn sm">load a file<input type="file" id="qfile" accept=".txt,.md,.csv" hidden></label><span class="sub" id="qmsg"></span></div></details>';
   return h + '</section>';
 }
-const estMin = x => x.items.length * ((x.dur || 25) + (x.type === "bluff" ? 60 : x.type === "clue" ? 40 : 20)) / 60;
 function nowHTML(q, r) {
-  const it = item(), R = res();
-  let h = '<div class="qnow"><div class="row"><h3>' + esc3(r.title) + '</h3><span class="grow"></span><span class="chip">' + (q.i >= 0 ? (q.i + 1) + ' of ' + r.items.length : 'not started') + '</span></div>';
-  if (q.stage === "intro") h += '<p class="sub">the tv shows the round title and rules. start when everyone is ready.</p>';
-  if (q.stage === "done") h += '<p class="sub">round finished. the tv shows the scores. run the next round from the list.</p>';
-  if (it && q.stage !== "intro" && q.stage !== "done") {
+  const it = item(), R = res(), n = items(r).length;
+  let h = '<div class="qnow"><div class="row"><h3>' + esc3(r.title) + '</h3><span class="sub">' + TYPES[r.type].how + '</span><span class="grow"></span><span class="chip">' + (q.i >= 0 ? Math.min(q.i + 1, n) + ' of ' + n : 'not started') + '</span></div>';
+  if (q.stage === "intro") h += '<p class="sub">the tv shows the round title and rules. start when everyone is ready.' + (r.type === "elf" ? ' the elf has appeared <b>' + q.elf.shown + '</b> times.' : '') + '</p>';
+  if (q.stage === "done") h += '<p class="sub">round finished. the tv shows the scores.</p>';
+  if (q.stage === "mark") { const m = r.items[q.mi]; h += m ? qitem("answer " + (q.mi + 1) + " on the tv", r.type === "tune" ? m.a : m.a, r.type === "tune" ? "" : m.q) : '<p class="sub">the tv says "swap sheets for marking". reveal the answers one by one.</p>'; }
+  if (q.stage === "score") h += gridHTML(r);
+  if (it && (q.stage === "ask" || q.stage === "closed" || q.stage === "vote" || q.stage === "reveal")) {
     if (r.type === "map") h += qitem("where is", it.q, it.map + " map · answer " + it.lat.toFixed(3) + ", " + it.lon.toFixed(3));
     if (r.type === "unique") h += qitem("prompt", it.q, "");
     if (r.type === "bluff") h += qitem("fact", it.q, "real answer: " + it.a);
+    if (r.type === "price") h += qitem("item", it.q, "price: £" + it.price.toFixed(2));
+    if (r.type === "elf") h += qitem("spot the elf", "how many times?", "the real answer: " + q.elf.shown);
     if (r.type === "clue") h += qitem("answer", it.a, "clue " + ((q.clue || 0) + 1) + " of " + it.clues.length + ": " + it.clues[q.clue || 0]);
     if (r.type === "pixel") h += qitem("answer", it.a, "");
-    if (q.stage === "ask" || q.stage === "vote") h += '<p class="sub"><span id="qleft"></span> <span id="qgot"></span></p>';
-    if ((q.stage === "ask" || q.stage === "vote") && r.type !== "clue" && r.type !== "pixel") h += '<div class="plist" id="qlive"></div>';
-    // buzzer rounds: judge the first team in
-    if ((r.type === "clue" || r.type === "pixel") && q.stage === "ask") {
-      const b = firstBuzz();
+    if (r.type === "paper") h += qitem("question " + (q.i + 1), it.q, "answer: " + it.a + (it.note ? " · " + it.note : ""));
+    if (r.type === "tune") h += qitem("song " + (q.i + 1) + " (play it now)", it.a, it.note || "");
+    if (q.elf.now && q.stage === "ask") h += '<p class="sub">🧝 the elf is peeking out on this screen (' + q.elf.shown + ' so far).</p>';
+    if ((q.stage === "ask" || q.stage === "vote") && !PAPER(r.type)) h += '<p class="sub"><span id="qleft"></span> <span id="qgot"></span></p>';
+    if ((q.stage === "ask" || q.stage === "vote") && !BUZZ(r.type) && !PAPER(r.type) && !(phonesDown() && PHONE(r.type))) h += '<div class="plist" id="qlive"></div>';
+    if (BUZZ(r.type) && q.stage === "ask") {
+      const b = firstBuzz(), lk = q.locked || [];
       h += b != null ? '<div class="qjudge"><b>' + esc3(tname(b)) + '</b> buzzed. worth ' + pointsNow() + '.<span class="grow"></span><button class="btn main" data-q="right">right</button><button class="btn warn" data-q="wrong">wrong, lock out</button></div>' : '<p class="sub">waiting for a buzz…</p>';
+      h += '<div class="row"><span class="sub">hands up instead?</span>' + (S.teams || []).map((t, k) => '<button class="btn sm" data-q="mbuzz" data-k="' + k + '"' + (lk.includes(k) ? ' disabled' : '') + '>' + esc3(t.name) + '</button>').join("") + '</div>';
     }
     if (R) h += resultHTML(r, R, q);
   }
   const label = primaryLabel();
   h += '<div class="row">' + (label ? '<button class="btn main" data-q="primary">' + label + '</button>' : '') +
-    ((q.stage === "ask" || q.stage === "vote") && r.type !== "clue" && r.dur ? '<button class="btn" data-q="more">+10 seconds</button>' : '') +
-    '<span class="grow"></span>' + (r.type !== "clue" ? '<label class="sub"><input type="number" id="qdur" min="5" max="180" value="' + r.dur + '" style="width:64px"> seconds</label>' : '') + '</div>' +
+    ((q.stage === "ask" || q.stage === "vote") && r.dur && !PAPER(r.type) && !BUZZ(r.type) ? '<button class="btn" data-q="more">+10 seconds</button>' : '') +
+    (q.stage !== "intro" ? '<button class="btn sm" data-q="restart">restart this round</button>' : '') + '</div>' +
     '<p class="sub">space or → does the main button.</p></div>';
   return h;
+}
+function gridHTML(r) {
+  return '<div class="qgrid"><p class="sub">type each team\'s points' + (PAPER(r.type) ? ' for this round (from the marked sheets)' : '') + ', then save.</p>' + (S.teams || []).map((t, k) => '<label class="qg"><span>' + esc3(t.name) + '</span><input type="number" inputmode="decimal" id="qg-' + k + '" min="-20" max="100" step="1" placeholder="0"></label>').join("") + '</div>';
 }
 const qitem = (l, v, s) => '<div class="qitem"><span class="sub">' + l + '</span><b>' + esc3(v) + '</b>' + (s ? '<span class="sub">' + esc3(s) + '</span>' : '') + '</div>';
 function resultHTML(r, R, q) {
   const row = (k, mid, pts, extra) => '<div class="pitem"><b>' + esc3(tname(k)) + '</b><span>' + mid + '</span><span class="grow"></span>' + (extra || '') + (pts ? '<span class="chip">+' + pts + '</span>' : '') + '</div>';
   if (r.type === "map" && R.order) return '<div class="plist">' + (R.order.length ? R.order.map(k => row(k, Math.round(R.dist[k]) + ' mi', R.pts[k])).join("") : '<p class="sub">no pins came in.</p>') + '</div>';
+  if ((r.type === "price" || r.type === "elf") && R.answers) return '<div class="plist">' + (Object.keys(R.answers).length ? R.order.concat(R.bust || []).map(k => row(k, (r.type === "price" ? '£' + R.answers[k].toFixed(2) : R.answers[k]) + ((R.bust || []).includes(k) ? ' · bust' : ''), R.pts[k])).join("") : '<p class="sub">no answers came in.</p>') + '</div>';
   if (r.type === "unique" && R.answers) {
     const ks = Object.keys(R.answers);
     return '<p class="sub">tap two answers to merge them (same answer, different spelling). mark nonsense as wrong.</p><div class="plist">' + (ks.length ? ks.map(k => {
@@ -265,23 +390,24 @@ function resultHTML(r, R, q) {
   if (r.type === "bluff" && R.options) return '<div class="plist">' + R.options.map((o, i) => '<div class="pitem' + (o.truth ? ' on' : '') + '"><b>' + String.fromCharCode(65 + i) + '</b><span>' + esc3(o.text) + (o.truth ? ' · real' : ' · by ' + o.teams.map(t => esc3(tname(t))).join(", ")) + '</span><span class="grow"></span><span class="sub">' + Object.values(R.votes || {}).filter(v => v === i).length + ' votes</span></div>').join("") +
     ((R.found || []).length ? '<p class="sub">wrote the real answer: ' + R.found.map(t => esc3(tname(t))).join(", ") + ' (+2 each)</p>' : '') + '</div>' +
     (q.stage === "reveal" ? '<div class="plist">' + Object.entries(R.pts).map(([k, p]) => row(k, '', p)).join("") + '</div>' : '');
-  if ((r.type === "clue" || r.type === "pixel") && q.stage === "reveal") return '<p class="sub">' + (R.winner != null ? esc3(tname(R.winner)) + ' got it (+' + R.pts[R.winner] + ')' : 'nobody got it') + '</p>';
+  if (BUZZ(r.type) && q.stage === "reveal") return '<p class="sub">' + (R.winner != null ? esc3(tname(R.winner)) + ' got it (+' + R.pts[R.winner] + ')' : 'nobody got it') + '</p>';
   return "";
 }
 
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-q]"); if (!b || S.phase !== "quiz" || view !== "host") return;
+  const b = e.target.closest("[data-q]"); if (!b || view !== "host") return;
   const a = b.dataset.q, q = Q(), R = res();
   if (a === "primary") primary();
   else if (a === "more") { q.t0 += 10000; save(); }
   else if (a === "go") startRound(+b.dataset.r);
-  else if (a === "up") { const k = +b.dataset.r; [q.rounds[k - 1], q.rounds[k]] = [q.rounds[k], q.rounds[k - 1]]; if (q.r === k) q.r--; else if (q.r === k - 1) q.r++; save(); renderHost(); }
-  else if (a === "del") { if (b.dataset.arm) { q.rounds.splice(+b.dataset.r, 1); if (q.r >= q.rounds.length) q.r = 0; q.i = -1; q.stage = "intro"; save(); renderHost(); } else { b.dataset.arm = 1; b.textContent = "tap again"; } }
-  else if (a === "zero") { if (b.dataset.arm) { q.scores = {}; Object.values(q.results).forEach(x => x.scored = false); save(); renderHost(); } else { b.dataset.arm = 1; b.textContent = "tap again to reset"; } }
-  else if (a === "load") addRound(document.getElementById("qtext").value);
-  else if (a === "back") { P2().sendBack && P2().sendBack(+b.dataset.k); liveSig = ""; }
+  else if (a === "restart") { if (b.dataset.arm) startRound(q.r); else { b.dataset.arm = 1; b.textContent = "tap again (keeps scores)"; } }
+  else if (a === "zero") { if (b.dataset.arm) { q.scores = {}; q.log = []; Object.values(q.results).forEach(x => x.scored = false); save(); renderHost(); } else { b.dataset.arm = 1; b.textContent = "tap again to reset"; } }
+  else if (a === "undo") undo();
+  else if (a === "adj") { addPts("adjusted by hand", { [b.dataset.k]: +b.dataset.d }); save(); renderHost(); }
+  else if (a === "back") { P2().sendBack(+b.dataset.k); liveSig = ""; }
   else if (a === "right") judge(true);
   else if (a === "wrong") judge(false);
+  else if (a === "mbuzz") { q.manualBuzz = +b.dataset.k; if (!q.pause) q.pause = Date.now(); save(); renderHost(); }
   else if (a === "bad" && R) { R.bad[b.dataset.k] = !R.bad[b.dataset.k]; uniqueScore(R); save(); renderHost(); }
   else if (a === "sel" && R) {
     const k = b.dataset.k;
@@ -291,19 +417,10 @@ document.addEventListener("click", e => {
   }
 });
 document.addEventListener("change", e => {
-  if (e.target.name === "qtype") { window._qtype = e.target.value; const t = TYPES[e.target.value]; const hp = document.getElementById("qhelp"); if (hp) hp.innerHTML = 'one per line: <code>' + esc3(t.help) + '</code>. kept in this browser only.'; const ta = document.getElementById("qtext"); if (ta) ta.placeholder = t.example; }
-  if (e.target.id === "qdur") { const r = round(); if (r) { r.dur = Math.max(5, Math.min(180, +e.target.value || 25)); save(); } }
-  if (e.target.id === "qfile" && e.target.files[0]) e.target.files[0].text().then(t => { document.getElementById("qtext").value = t; addRound(t); });
+  if (e.target.id === "qdown") { Q().phonesDown = e.target.checked; save(); renderHost(); }
 });
-function addRound(txt) {
-  const type = window._qtype || "map", T = TYPES[type], items = [], bad = [];
-  (txt || "").split(/\r?\n/).forEach((l, n) => { if (!l.trim() || l.trim().startsWith("#")) return; const it = T.parse(l.split("|").map(s => s.trim())); if (it) items.push(it); else bad.push(n + 1); });
-  const msg = document.getElementById("qmsg");
-  if (!items.length) { if (msg) msg.textContent = "nothing found. use: " + T.help; return; }
-  const q = Q(); q.rounds.push({ type, title: T.title, dur: T.dur, items });
-  if (q.rounds.length === 1) { q.r = 0; q.i = -1; q.stage = "intro"; }
-  save(); renderHost();
-  const m = document.getElementById("qmsg"); if (m) m.textContent = "added " + items.length + " " + T.unit + (bad.length ? ". skipped line " + bad.join(", ") : "") + ".";
-}
-window.QuizHost = { html, key(e) { if (e.key === " " || e.key === "ArrowRight") { e.preventDefault(); primary(); } } };
-if (view === "host" && S.phase === "quiz") renderHost();
+window.QuizHost = {
+  html, clock, Q, current: () => ({ r: round(), it: item(), stage: Q().stage }),
+  startRound, key(e) { if (e.key === " " || e.key === "ArrowRight") { e.preventDefault(); primary(); } }
+};
+if (view === "host") { Q(); renderHost(); }

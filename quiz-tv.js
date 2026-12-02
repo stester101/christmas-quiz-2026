@@ -1,5 +1,6 @@
 // tv side of the quiz: draws whatever the host is running (from S.quiz + S.live). never writes anything.
-import { Q, TYPES, norm } from "./quiz-host.js";
+import { Q, TYPES, norm, PAPER } from "./quiz-host.js";
+export const ELF_SVG = '<svg viewBox="0 0 100 124" aria-hidden="true"><path d="M22 50 L52 2 L80 50Z" fill="#2E9E5E"/><circle cx="52" cy="4" r="6" fill="#F5C451"/><rect x="16" y="45" width="68" height="11" rx="5.5" fill="#F3F3F1"/><path d="M26 68 L8 56 L28 82Z" fill="#E8B88C"/><path d="M74 68 L92 56 L72 82Z" fill="#E8B88C"/><ellipse cx="50" cy="74" rx="26" ry="24" fill="#F2C9A0"/><circle class="eye" cx="41" cy="70" r="3.2" fill="#262A26"/><circle class="eye" cx="59" cy="70" r="3.2" fill="#262A26"/><circle cx="35" cy="80" r="4" fill="#F0787D" opacity=".45"/><circle cx="65" cy="80" r="4" fill="#F0787D" opacity=".45"/><path d="M42 84 Q50 91 58 84" stroke="#262A26" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M26 96 L50 108 L74 96 L76 124 L24 124Z" fill="#D94B4B"/><circle cx="50" cy="110" r="3" fill="#F5C451"/></svg>';
 
 const RULES = {
   map: "drop a pin on your phone. closest pin gets 3 points, then 2, then 1.",
@@ -29,13 +30,13 @@ const BOX = { uk: [[-8.7, 49.8], [1.9, 60.9]], europe: [[-25, 34], [45, 71]], wo
 function render(el) {
   const q = Q(), r = q.rounds[q.r];
   if (!r) { if (sig !== "none") { sig = "none"; el.innerHTML = '<div class="qcenter"><h1 class="tvh">quiz <em>time</em></h1><p class="tvp">grab a pen. captains, keep your phone handy.</p></div>'; } return; }
-  const it = r.items[q.i];
-  const s = [q.r, q.i, q.stage, r.type, innerWidth, innerHeight, r.type === "clue" ? q.clue : "", r.items.length].join("|");
+  const it = r.type === "elf" ? { elf: 1 } : r.items[q.i];
+  const s = [q.r, q.i, q.stage, r.type, innerWidth, innerHeight, r.type === "clue" ? q.clue : "", r.items.length, q.mi].join("|");
   if (s !== sig) { sig = s; build(el, q, r, it); }
   update(el, q, r, it);
 }
 function head(q, r) {
-  return '<div class="qhead"><span class="qround">round ' + (q.r + 1) + ' · ' + e(r.title) + '</span>' + (q.i >= 0 && q.stage !== "done" ? '<span class="qcount">' + (q.i + 1) + ' / ' + r.items.length + '</span>' : '') + '<span class="qgrow"></span><span class="qtimer" id="qt" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><circle class="qtr" cx="20" cy="20" r="17"/></svg><b></b></span></div>';
+  return '<div class="qhead"><span class="qround">round ' + (q.r + 1) + ' · ' + e(r.title) + '</span>' + (q.i >= 0 && q.stage !== "done" ? '<span class="qcount">' + (q.stage === "mark" || q.stage === "score" ? "marking" : (q.i + 1) + ' / ' + (r.type === "elf" ? 1 : r.items.length)) + '</span>' : '') + '<span class="qgrow"></span><span class="qtimer" id="qt" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><circle class="qtr" cx="20" cy="20" r="17"/></svg><b></b></span></div>';
 }
 const chips = () => '<div class="qchips" id="qchips">' + (S.teams || []).map((t, k) => '<span data-k="' + k + '" style="--c:' + col(k) + '"><i></i>' + e(t.name) + '</span>').join("") + '</div>';
 const blankify = s => e(s).replace("____", '<span class="qblank">?</span>');
@@ -43,8 +44,14 @@ const blankify = s => e(s).replace("____", '<span class="qblank">?</span>');
 function build(el, q, r, it) {
   cancelAnimationFrame(raf);
   let h = head(q, r);
-  if (q.stage === "intro") h += '<div class="qcenter"><p class="qkick">round ' + (q.r + 1) + '</p><h1 class="qtitle">' + e(r.title) + '</h1><p class="qrules">' + RULES[r.type] + '</p></div>';
+  if (q.stage === "intro") h += '<div class="qcenter"><p class="qkick">round ' + (q.r + 1) + '</p><h1 class="qtitle">' + e(r.title) + '</h1><p class="qrules">' + (TYPES[r.type] ? TYPES[r.type].rules : "") + '</p></div>';
   else if (q.stage === "done") h += doneHTML(q, r);
+  else if (q.stage === "mark") h += markHTML(q, r);
+  else if (q.stage === "score") h += '<div class="qcenter"><p class="qkick">marking</p><h1 class="qtitle sm">scores coming up</h1><p class="qrules">hand your marked sheet to the host.</p></div>';
+  else if (r.type === "paper") h += '<div class="qcenter"><p class="qkick">question ' + (q.i + 1) + '</p><h1 class="qq big">' + e(it.q) + '</h1><p class="tvp">write your answer on your team\'s sheet.</p></div>';
+  else if (r.type === "tune") h += '<div class="qcenter"><p class="qkick">song ' + (q.i + 1) + '</p><div class="qeq">' + Array.from({ length: 9 }, (_, i) => '<i style="--d:' + (.5 + (i * 37 % 9) / 12).toFixed(2) + 's"></i>').join("") + '</div><p class="qrules">write the song and the artist on your sheet.</p></div>';
+  else if (r.type === "price") h += '<div class="qpricewrap">' + (it.img ? '<div class="qpimg"><img alt="" src="' + e(it.img) + '"></div>' : '') + '<div class="qpinfo"><p class="qkick">how much?</p><h1 class="qq">' + e(it.q) + '</h1>' + (q.stage === "reveal" ? '<div id="qpr"></div>' : '<p class="tvp">enter a price on the captain\'s phone. go over and you\'re bust.</p>') + '</div></div>' + chips();
+  else if (r.type === "elf") h += '<div class="qcenter qelfq"><div class="qelfbig">' + ELF_SVG + '</div><h1 class="qq">how many times did you <em>spot the elf</em>?</h1>' + (q.stage === "reveal" ? '<div id="qelfr"></div>' : '<p class="tvp">enter your count on the captain\'s phone.</p>') + '</div>' + chips();
   else if (r.type === "map") h += '<h1 class="qq"><span>where is</span> ' + e(it.q) + '?</h1><div class="qmapwrap"><div class="qmap" id="qmap"></div><div class="qrank" id="qrank"></div></div>' + chips();
   else if (r.type === "unique") h += '<h1 class="qq big">' + e(it.q) + '</h1>' + (q.stage === "reveal" ? '<div class="qcards" id="qcards"></div>' : '<p class="tvp qsub">' + (q.stage === "ask" ? "type your answer on the captain's phone" : "answers are in") + '</p>') + chips();
   else if (r.type === "bluff") h += '<h1 class="qq fact">' + blankify(it.q) + '</h1>' + (q.stage === "ask" ? '<p class="tvp qsub">write a believable fake answer on the captain\'s phone</p>' : '<div class="qopts" id="qopts"></div>') + chips();
@@ -57,6 +64,8 @@ function build(el, q, r, it) {
   if (r.type === "bluff" && (q.stage === "vote" || q.stage === "reveal")) bluffOptions(q, r, it);
   if (r.type === "clue" && it) clueLadder(q, it);
   if (r.type === "pixel" && it) pixel(q, r, it);
+  if (q.stage === "reveal" && (r.type === "price" || r.type === "elf")) numReveal(q, r, it);
+  if (q.stage === "mark" && !rm()) { const last = el.querySelector(".qmark li.now"); if (last) last.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: "cubic-bezier(.2,.8,.2,1)" }); }
   if (q.stage === "done" && !rm()) document.querySelectorAll(".qbar b").forEach((b, i) => b.animate([{ width: "0%" }, { width: b.style.width }], { duration: 900, delay: 200 + i * 120, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
 }
 function update(el, q, r, it) {
@@ -67,7 +76,7 @@ function update(el, q, r, it) {
     ch.hidden = !(q.stage === "ask" || q.stage === "vote" || q.stage === "closed"); }
   // countdown ring
   const t = document.getElementById("qt");
-  const timed = (q.stage === "ask" && r.dur && r.type !== "clue" && r.type !== "pixel") || q.stage === "vote";
+  const timed = (q.stage === "ask" && r.dur && r.type !== "clue" && r.type !== "pixel" && !PAPER(r.type)) || q.stage === "vote";
   if (t) t.hidden = !timed;
   if (timed && t) { cancelAnimationFrame(raf); const dur = (q.stage === "vote" ? 30 : r.dur) * 1000; const tick = () => { const left = Math.max(0, q.t0 + dur - Date.now()); t.querySelector("b").textContent = Math.ceil(left / 1000); t.querySelector(".qtr").style.strokeDashoffset = (106.8 * (1 - left / dur)).toFixed(1); t.classList.toggle("low", left < 5000); if (left > 0) raf = requestAnimationFrame(tick); }; tick(); }
   // buzzer worth
@@ -186,8 +195,24 @@ function doneHTML(q, r) {
   Object.entries(q.results).forEach(([k, R]) => { if (k.split(":")[0] !== String(q.r)) return; Object.entries(R.pts || {}).forEach(([t, p]) => { rp[t] = (rp[t] || 0) + p; }); });
   const rows = (S.teams || []).map((t, k) => ({ k, n: t.name, rp: rp[k] || 0, tot: q.scores[k] || 0 })).sort((a, b) => b.tot - a.tot || b.rp - a.rp);
   const max = Math.max(1, ...rows.map(x => x.tot));
-  return '<div class="qdone"><h1 class="qtitle sm">after round ' + (q.r + 1) + '</h1>' + rows.map((x, i) => '<div class="qbar" style="--c:' + col(x.k) + '"><span class="n"><i></i>' + e(x.n) + '</span><span class="track"><b style="width:' + (x.tot / max * 100).toFixed(1) + '%"></b></span><span class="tot">' + x.tot + '</span><span class="rp">+' + x.rp + '</span></div>').join("") + '</div>';
+  return '<div class="qdone"><h1 class="qtitle sm">' + (q.r >= q.rounds.length - 1 ? 'final scores' : 'after round ' + (q.r + 1)) + '</h1>' + rows.map((x, i) => '<div class="qbar" style="--c:' + col(x.k) + '"><span class="n"><i></i>' + e(x.n) + '</span><span class="track"><b style="width:' + (x.tot / max * 100).toFixed(1) + '%"></b></span><span class="tot">' + x.tot + '</span><span class="rp">+' + x.rp + '</span></div>').join("") + '</div>';
 }
 
+/* ---------- paper rounds: marking ---------- */
+function markHTML(q, r) {
+  if (q.mi < 0) return '<div class="qcenter"><p class="qkick">marking time</p><h1 class="qtitle sm">swap sheets with the team next to you</h1><p class="qrules">the answers come up one by one. a point for each right answer' + (r.type === "tune" ? ' (a point for the song, a point for the artist)' : '') + '.</p></div>';
+  const shown = r.items.slice(0, q.mi + 1);
+  return '<ol class="qmark' + (r.items.length > 6 ? ' two' : '') + '">' + shown.map((it, i) => '<li class="' + (i === q.mi ? 'now' : '') + '"><b>' + (i + 1) + '</b><span>' + (r.type === "tune" ? '' : '<small>' + e(it.q) + '</small>') + '<em>' + e(it.a) + '</em></span></li>').join("") + '</ol>';
+}
+/* ---------- price is right + spot the elf reveals ---------- */
+function numReveal(q, r, it) {
+  const R = q.results[q.r + ":" + q.i] || {}, box = document.getElementById(r.type === "price" ? "qpr" : "qelfr"); if (!box) return;
+  const truth = r.type === "price" ? it.price : R.truth, fmt = v => r.type === "price" ? "£" + (+v).toFixed(2) : String(v);
+  const all = (R.order || []).concat(R.bust || []);
+  box.innerHTML = '<div class="qbig">' + (r.type === "price" ? "it's" : "the elf appeared") + ' <b>' + fmt(truth) + (r.type === "elf" ? " times" : "") + '</b></div>' +
+    '<div class="qguess">' + (all.length ? all.map(k => '<div class="qg ' + ((R.bust || []).includes(k) ? 'bust' : '') + '" style="--c:' + col(k) + '"><i></i><span>' + e(tn(k)) + '</span><em>' + fmt(R.answers[k]) + '</em>' + ((R.bust || []).includes(k) ? '<b class="x">bust</b>' : R.pts[k] ? '<b>+' + R.pts[k] + '</b>' : '') + '</div>').join("") : '<p class="tvp">no guesses this time</p>') + '</div>';
+  if (!rm()) { const big = box.querySelector(".qbig b"); big.animate([{ transform: "scale(.4)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: .7 }, { transform: "none" }], { duration: 800, easing: "cubic-bezier(.3,1.3,.5,1)" });
+    box.querySelectorAll(".qg").forEach((g, i) => g.animate([{ opacity: 0, transform: "translateX(-20px)" }, { opacity: 1, transform: "none" }], { duration: 450, delay: 700 + i * 150, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" })); }
+}
 window.QuizTV = { render, reset() { sig = ""; } };
 if (view === "tv" && S.phase === "quiz") renderTv();
