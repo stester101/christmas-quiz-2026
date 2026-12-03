@@ -312,6 +312,15 @@ function back() {
   if (q.i > 0) return goto(q.r, q.i - 1);
   leave(); startRound(q.r);
 }
+function unjudge() {
+  const q = Q(), r = round(), R = res(); if (!R || q.stage !== "reveal") return;
+  if (R.scored) dropLog(R.logId); R.scored = false; R.logId = null;
+  const clear = { pts: null, answer: null, detail: null, reveal: null };
+  if (BUZZ(r.type)) { q.manualBuzz = R.winner != null ? R.winner : null; R.winner = null; R.pts = {}; q.stage = "ask"; q.pause = Date.now(); P2().patchPrompt(Object.assign(clear, { open: true })); }
+  else if (r.type === "bluff") { q.stage = "vote"; q.pause = Date.now(); P2().patchPrompt(Object.assign(clear, { open: true })); }
+  else { q.stage = "closed"; P2().patchPrompt(clear); }
+  save(); renderHost();
+}
 // ask a scored question again: its points come off first
 function reask() {
   const q = Q(), R = res(); if (!R) return;
@@ -506,10 +515,10 @@ setInterval(() => {
   if (PAPER(r.type)) return;
   liveList(q, r);
   const dur = q.stage === "vote" ? 30 : r.dur; if (!dur) return;
-  const left = Math.ceil((q.t0 + dur * 1000 - Date.now()) / 1000);
-  const el = document.getElementById("qleft"); if (el) el.textContent = Math.max(0, left) + "s left";
+  const left = Math.ceil((q.t0 + dur * 1000 - (q.pause || Date.now())) / 1000);
+  const el = document.getElementById("qleft"); if (el) el.textContent = Math.max(0, left) + "s left" + (q.pause ? " · paused" : "");
   const got = Object.keys(liveAns()).length, ga = document.getElementById("qgot"); if (ga) ga.textContent = phonesDown() ? "phones off: paper answers" : got + " of " + teamsN() + " in";
-  if (left <= 0) { if (q.stage === "vote") reveal(); else closeAsk(); }
+  if (left <= 0 && !q.pause) { if (q.stage === "vote") reveal(); else closeAsk(); }
 }, 250);
 
 // answers as they arrive, each with "send back" so a team can answer again
@@ -605,7 +614,9 @@ function nowHTML(q, r) {
   const label = primaryLabel();
   const nx = q.stage !== "done" && items(r)[q.i + 1], canBack = !(q.stage === "intro" && q.r === 0);
   h += '<div class="nowctl"><button class="btn" data-q="back"' + (canBack ? '' : ' disabled') + '>← back</button>' + (label ? '<button class="btn main big" data-q="primary">' + label + '</button>' : '<span class="sub grow">that was the last round. the tv shows the final scores.</span>') +
+    ((q.stage === "ask" || q.stage === "vote") && r.dur && !PAPER(r.type) && r.type !== "clue" && !(BUZZ(r.type) && firstBuzz() != null) ? '<button class="btn" data-q="hold">' + (q.pause ? '▶ resume timer' : '❚❚ pause timer') + '</button>' : '') +
     ((q.stage === "ask" || q.stage === "vote") && r.dur && !PAPER(r.type) && !BUZZ(r.type) ? '<button class="btn" data-q="more">+10 seconds</button>' : '') +
+    (q.stage === "reveal" && !q.review && !PAPER(r.type) && r.type !== "elf" && R && R.scored ? '<button class="btn warn" data-q="unjudge">↶ undo this result</button>' : '') +
     (q.review ? '<button class="btn warn" data-q="reask">ask it again (takes its points back)</button>' : '') + '</div>' +
     (nx && r.type !== "elf" ? '<p class="sub nextup">next: ' + esc3(itemLabel(r, nx)) + '</p>' : '') +
     '<p class="sub">space or → does the main button. ← goes back. tap any question on the run sheet to jump to it.</p></div>';
@@ -645,6 +656,8 @@ document.addEventListener("click", e => {
   const a = b.dataset.q, q = Q(), R = res();
   if (a === "primary") primary();
   else if (a === "more") { q.t0 += 10000; save(); }
+  else if (a === "hold") { if (q.pause) { q.t0 += Date.now() - q.pause; q.pause = 0; } else q.pause = Date.now(); save(); renderHost(); }
+  else if (a === "unjudge") unjudge();
   else if (a === "go") { leave(); startRound(+b.dataset.r); }
   else if (a === "goto") { openR = null; goto(+b.dataset.r, +b.dataset.i); }
   else if (a === "open") { const k = +b.dataset.r; openR = (openR == null ? q.r : openR) === k ? -1 : k; renderHost(); }

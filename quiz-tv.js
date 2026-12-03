@@ -185,7 +185,7 @@ function update(el, q, r, it) {
   const t = document.getElementById("qt");
   const timed = (q.stage === "ask" && r.dur && r.type !== "clue" && r.type !== "pixel" && !PAPER(r.type)) || q.stage === "vote";
   if (t) t.hidden = !timed;
-  if (timed && t) { cancelAnimationFrame(raf); const dur = (q.stage === "vote" ? 30 : r.dur) * 1000; const tick = () => { const left = Math.max(0, q.t0 + dur - Date.now()); t.querySelector("b").textContent = Math.ceil(left / 1000); t.querySelector(".qtr").style.strokeDashoffset = (106.8 * (1 - left / dur)).toFixed(1); t.classList.toggle("low", left < 5000); if (left > 0) raf = requestAnimationFrame(tick); }; tick(); }
+  if (timed && t) { cancelAnimationFrame(raf); const dur = (q.stage === "vote" ? 30 : r.dur) * 1000; const tick = () => { const lq = Q() || q, left = Math.max(0, lq.t0 + dur - (lq.pause || Date.now())); t.classList.toggle("paused", !!lq.pause); t.querySelector("b").textContent = Math.ceil(left / 1000); t.querySelector(".qtr").style.strokeDashoffset = (106.8 * (1 - left / dur)).toFixed(1); t.classList.toggle("low", left < 5000); if (left > 0) raf = requestAnimationFrame(tick); }; tick(); }
   buzzBanner();
 }
 

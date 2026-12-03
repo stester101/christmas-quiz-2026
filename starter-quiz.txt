@@ -1,0 +1,45 @@
+# STARTER QUIZ: 3 questions in every round type. load it, then change the questions to your own.
+# load it: quiz builder > load or save the whole quiz > load a quiz file.
+# lines starting with # are ignored. a line starting with ## starts a new round: ## type | round title
+
+## paper | general knowledge
+How many legs does a spider have? | 8
+What is the capital of Australia? | Canberra
+What is the largest ocean on Earth? | the Pacific
+
+## unique | be unique
+Name a type of cheese
+Name a colour
+Name a breakfast cereal
+
+## map | pin the map
+Manchester | uk | 53.4808, -2.2426
+Rome | europe | 41.9028, 12.4964
+New York | world | 40.7128, -74.0060
+
+## first | which came first?
+Netflix | 1997 | YouTube | 2005
+the Kit Kat | 1935 | the Mars bar | 1932
+the Moon landing | 1969 | the Mini car | 1959
+
+## bluff | bluffage
+A group of owls is called a ____ | parliament
+The dot over a lowercase i is called a ____ | tittle
+Scotland's national animal is the ____ | unicorn
+
+## clue | clue ladder
+Paddington Bear | I come from darkest Peru | I was created by Michael Bond in 1958 | I was found at a London railway station | I wear a duffel coat and a red hat | I love marmalade sandwiches
+Mount Everest | I sit on the border of Nepal and China | My Tibetan name is Chomolungma | I was first climbed in 1953 | I'm named after a Welsh surveyor | I'm the tallest mountain in the world
+Elvis Presley | I was born in Tupelo, Mississippi | My twin brother died at birth | I served in the US Army in Germany | My home was called Graceland | I'm the King of Rock and Roll
+
+## pixel | pixel reveal
+the Sydney Opera House | https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Sydney_Opera_House_-_Dec_2008.jpg/1280px-Sydney_Opera_House_-_Dec_2008.jpg
+the Statue of Liberty | https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Statue_of_Liberty%2C_NY.jpg/1280px-Statue_of_Liberty%2C_NY.jpg
+Christ the Redeemer | https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Christ_the_Redeemer_-_Cristo_Redentor.jpg/1280px-Christ_the_Redeemer_-_Cristo_Redentor.jpg
+
+## closest | closest wins
+How many bones are in an adult human body? | 206 | bones
+How tall is the Elizabeth Tower (Big Ben), in metres? | 96 | metres
+How many squares are on a chessboard? | 64 | squares
+
+## elf | spot the elf

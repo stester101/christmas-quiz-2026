@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz Night Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cabin:wght@500;600;700&family=DM+Mono:wght@400;500&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#373C37;--ink-deep:#2C302C;--panel:#424842;--paper:#F3F3F1;--stone:#CCCCC7;--muted:#A9ABA4;--lime:#D4FF52;--on-lime:#2B2F2B;--coral:#F0787D;--line:rgba(243,243,241,.14)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink-deep);color:var(--paper);font:16px/1.6 Onest,system-ui,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:32px 16px 80px}
+h1,h2,h3{font-family:Cabin,sans-serif;line-height:1.2;margin:0}
+h1{font-size:clamp(30px,6vw,44px)}
+h1 i{font-style:normal;color:var(--lime)}
+h2{font-size:24px;margin:48px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:24px 0 6px}
+p,li{color:var(--stone)}
+b,strong{color:var(--paper)}
+a{color:var(--lime)}
+code{font-family:"DM Mono",monospace;font-size:.88em;background:var(--panel);padding:1px 6px;border-radius:6px;color:var(--paper)}
+pre{font-family:"DM Mono",monospace;font-size:13.5px;background:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow-x:auto;color:var(--paper);white-space:pre}
+.lead{font-size:18px;color:var(--stone);max-width:60ch}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}
+nav.toc a{text-decoration:none;color:var(--paper);background:var(--panel);border-radius:999px;padding:6px 14px;font-size:14px}
+nav.toc a:hover{background:var(--lime);color:var(--on-lime)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.btn{display:inline-block;text-decoration:none;font-family:Cabin,sans-serif;font-weight:600;border-radius:12px;padding:10px 18px;background:var(--panel);color:var(--paper)}
+.btn.main{background:var(--lime);color:var(--on-lime)}
+ol.steps{padding-left:22px}
+ol.steps li{margin:6px 0}
+.tip{border-left:3px solid var(--lime);background:var(--ink);padding:10px 14px;border-radius:0 10px 10px 0;margin:16px 0}
+.tip.warn{border-color:var(--coral)}
+.types{display:grid;gap:12px}
+.type{background:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.type h3{margin:0 0 2px;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.type h3 code{background:var(--lime);color:var(--on-lime)}
+.type .how{font-size:13px;color:var(--muted);margin:0 0 8px}
+.type p{margin:4px 0}
+.type pre{margin:8px 0 0;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{border-top:1px solid var(--line);padding:8px 6px;vertical-align:top;color:var(--stone)}
+td:first-child{color:var(--paper);font-weight:600;white-space:nowrap;padding-right:14px}
+@media (max-width:560px){td:first-child{white-space:normal}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>quiz night <i>guide</i></h1>
+<p class="lead">Run a team quiz from a laptop and a TV. Team captains answer on their phones, and the app keeps the scores. You don't need to install anything.</p>
+<div class="btns">
+  <a class="btn main" href="./index.html">open the quiz app</a>
+  <a class="btn" href="./starter-quiz.txt" download>download the starter quiz</a>
+</div>
+<nav class="toc">
+  <a href="#need">what you need</a><a href="#start">get started</a><a href="#build">build your quiz</a><a href="#types">round types</a><a href="#file">quiz file format</a><a href="#before">before the night</a><a href="#night">on the night</a><a href="#fix">fixing mistakes</a>
+</nav>
+
+<h2 id="need">what you need</h2>
+<ul>
+  <li><b>A laptop or Chromebook</b> plugged into a TV with an HDMI cable. You run the quiz from the laptop and the TV shows the questions and scores.</li>
+  <li><b>A phone for each team captain.</b> Captains scan a QR code on the TV. There's no app to install.</li>
+  <li><b>A Google account</b>, so your quiz is saved and you can open it on any device.</li>
+  <li>Wifi or mobile data for the laptop and the phones.</li>
+  <li>Pens and paper, but only if you use the general knowledge or guess-that-tune rounds.</li>
+</ul>
+
+<h2 id="start">get started</h2>
+<ol class="steps">
+  <li>Open the <a href="./index.html">quiz app</a> on your laptop.</li>
+  <li>Tap <b>sign in to save</b> at the top and sign in with Google. Your quizzes are saved to your account. Other people using the app can't see them, and you can't see theirs.</li>
+  <li>Go to <b>quiz builder</b> to make your quiz (see the next section).</li>
+</ol>
+<div class="tip warn">If you don't sign in, the quiz is only kept in this browser. Clearing the browser or switching device loses it, so sign in before you start building.</div>
+
+<h2 id="build">build your quiz</h2>
+<p>There are two ways to build a quiz, and you can mix them.</p>
+<h3>1. in the app</h3>
+<ol class="steps">
+  <li>Open <b>quiz builder</b> and tap <b>add a round</b>. Pick a round type.</li>
+  <li>Type the questions into the boxes, or paste a block of lines in the format for that round type (shown in the builder and <a href="#types">below</a>).</li>
+  <li>Move rounds up or down to change the order. The builder shows roughly how long each round takes.</li>
+</ol>
+<h3>2. from a text file</h3>
+<ol class="steps">
+  <li>Download the <a href="./starter-quiz.txt" download>starter quiz</a>. It has 3 example questions in every round type.</li>
+  <li>Open it in any text editor (Notepad, TextEdit, Google Docs) and replace the questions with your own. Delete any rounds you don't want.</li>
+  <li>In the app, go to <b>quiz builder › load or save the whole quiz › load a quiz file</b> and pick the file.</li>
+  <li>To keep a copy, use <b>save this quiz to a file</b> in the same place.</li>
+</ol>
+<div class="tip">A good quiz for about an hour is 6 to 8 rounds of 5 to 10 questions. Mix pen-and-paper rounds with phone rounds so the room doesn't go quiet.</div>
+
+<h2 id="types">round types</h2>
+<p>Each round type has a short <b>keyword</b>. In a quiz file, each question goes on its own line, with the parts separated by <code>|</code>.</p>
+<div class="types">
+  <div class="type"><h3><code>paper</code> general knowledge</h3><p class="how">pen and paper · 2 points a question</p>
+    <p>Teams write their answers on paper. At the end of the round, teams swap sheets, the answers come up one at a time, and you type in each team's score.</p>
+    <pre>question | answer | host note (optional)
+What is the capital of Australia? | Canberra</pre></div>
+  <div class="type"><h3><code>tune</code> guess that tune</h3><p class="how">pen and paper · you play the songs yourself (Spotify etc.)</p>
+    <pre>song – artist | host note (optional)
+Fairytale of New York – The Pogues | start at 0:20</pre></div>
+  <div class="type"><h3><code>unique</code> be unique</h3><p class="how">phones · type an answer · 2 points for an answer no other team gave</p>
+    <p>After the answers are in, you can merge answers that mean the same thing (e.g. "Ronaldo" and "Cristiano Ronaldo") or mark one as wrong before the reveal.</p>
+    <pre>one prompt per line
+Name a planet</pre></div>
+  <div class="type"><h3><code>map</code> pin the map</h3><p class="how">phones · drop a pin · closest 3, then 2, then 1</p>
+    <p>The map can be <code>uk</code>, <code>europe</code> or <code>world</code>. To get the latitude and longitude, right-click the place in Google Maps and click the numbers to copy them.</p>
+    <pre>place | map | lat, long
+Cardiff | uk | 51.48, -3.18</pre></div>
+  <div class="type"><h3><code>first</code> which came first?</h3><p class="how">phones · tap A or B · 1 point for a right answer</p>
+    <p>For anything BC, use a minus year: <code>-2560</code>.</p>
+    <pre>thing A | year | thing B | year
+Netflix | 1997 | YouTube | 2005</pre></div>
+  <div class="type"><h3><code>closest</code> closest wins</h3><p class="how">phones · enter a number · closest 3, then 2, then 1, and 2 extra for spot on</p>
+    <pre>question | answer | unit (optional)
+How many bones are in an adult human body? | 206 | bones</pre></div>
+  <div class="type"><h3><code>bluff</code> bluffage</h3><p class="how">phones · write a fake answer, then vote</p>
+    <p>Teams write a fake answer that sounds real. Then everyone votes on which answer is the real one. Teams score for finding the truth and for every team their fake fools.</p>
+    <pre>fact with ____ for the blank | the real answer
+A group of owls is called a ____ | parliament</pre></div>
+  <div class="type"><h3><code>clue</code> clue ladder</h3><p class="how">phones · buzzer · fewer points with each clue</p>
+    <p>Clues start hard and get easier. Teams buzz in, and you say if the answer is right or wrong. A wrong answer locks that team out of the question and the other teams can buzz again.</p>
+    <pre>answer | clue 1 (hardest) | clue 2 | clue 3 | clue 4 | clue 5 (easiest)
+Paddington Bear | I come from darkest Peru | I was created in 1958 | I was found at a London station | I wear a duffel coat | I love marmalade</pre></div>
+  <div class="type"><h3><code>pixel</code> pixel reveal</h3><p class="how">phones · buzzer · the picture sharpens on the TV</p>
+    <p>Use a web address for a picture that is publicly available online (right-click an image › copy image address). The picture stops sharpening as soon as someone buzzes.</p>
+    <pre>answer | picture web address
+the Sydney Opera House | https://upload.wikimedia.org/…/Sydney_Opera_House.jpg</pre></div>
+  <div class="type"><h3><code>elf</code> spot the elf</h3><p class="how">running game all night · phones at the end</p>
+    <p>An elf peeks out on the TV at random moments during the quiz, and the host gets a warning just before it does. In this round, teams guess how many times it appeared. It has no questions, so the line is just the round heading.</p>
+    <pre>## elf | spot the elf</pre></div>
+</div>
+
+<h2 id="file">quiz file format</h2>
+<p>A quiz file is a plain text file (<code>.txt</code>):</p>
+<ul>
+  <li>A line starting with <code>##</code> starts a round: <code>## keyword | round title</code>.</li>
+  <li>The lines after it are that round's questions, one per line.</li>
+  <li>Lines starting with a single <code>#</code> are notes and are ignored. Blank lines are fine.</li>
+  <li>If a line doesn't fit the format, the app says which line it skipped so you can fix it.</li>
+</ul>
+<pre># my office quiz
+## paper | round 1: general knowledge
+How many legs does a spider have? | 8
+What is the capital of Australia? | Canberra | not Sydney
+
+## map | round 2: pin the map
+Manchester | uk | 53.48, -2.24
+
+## first | round 3: which came first?
+the Kit Kat | 1935 | the Mars bar | 1932
+
+## elf | spot the elf</pre>
+<p>Scoring, timers and round titles can all be changed for each round in the quiz builder after loading.</p>
+
+<h2 id="before">before the night</h2>
+<ol class="steps">
+  <li><b>arrivals:</b> load a guest list by pasting one name per line (or straight from a spreadsheet). On the night, tap people in as they arrive, or add walk-ins.</li>
+  <li><b>captains:</b> pick one captain for each team. Captains answer on their phone.</li>
+  <li><b>teams:</b> draw the teams. The draw plays out on the TV.</li>
+  <li><b>setup:</b> work through the checklist (TV window, full screen, phones joined).</li>
+  <li><b>Rehearse</b> with a couple of friends, or use the practice question in run show. It doesn't score anything.</li>
+</ol>
+<div class="tip">To check the whole quiz on your own, turn on <b>rehearsal bots</b> in setup. They answer and buzz for any team without a phone.</div>
+
+<h2 id="night">on the night</h2>
+<ol class="steps">
+  <li>Plug the laptop into the TV. Tap <b>open tv window</b>, drag that window onto the TV, then press <code>f</code> for full screen.</li>
+  <li>Turn on <b>show the join QR on the tv</b>. Captains scan it and pick their team. The <b>phones</b> pill at the top shows which captains are connected. Hover over it or tap it for the list.</li>
+  <li>Go to <b>run show</b>. The big button (or <code>space</code> / <code>→</code>) always does the next thing: ask, close the answers, reveal, next question.</li>
+  <li>Scores go up on the TV after every round.</li>
+  <li>If teams are level at the end, the app offers a <b>tie-breaker</b> closest-wins question just for those teams. Type your tie-breaker question into the run sheet before the night.</li>
+</ol>
+<table>
+  <tr><td>pause timer</td><td>freezes the countdown on the TV and the host screen. Tap again to carry on.</td></tr>
+  <tr><td>+10 seconds</td><td>gives everyone a little longer.</td></tr>
+  <tr><td>break</td><td>puts a 5, 10 or 15 minute countdown and the scores on the TV, and pauses any running timer.</td></tr>
+  <tr><td>send back</td><td>deletes one team's answer so they can answer again (for a typo, say).</td></tr>
+  <tr><td>hands up</td><td>in buzzer rounds, marks a team as buzzed when they put a hand up instead.</td></tr>
+  <tr><td>phones down</td><td>if the wifi fails, phone rounds switch to paper and you type the scores in.</td></tr>
+  <tr><td>score buttons</td><td>the − and + next to each team adjust a score by hand at any time.</td></tr>
+</table>
+
+<h2 id="fix">fixing mistakes</h2>
+<table>
+  <tr><td>↶ undo this result</td><td>on any revealed phone or buzzer question: takes the points back off and returns to judging. Use it if you marked a wrong answer as right. In buzzer rounds the same team is still in, so you can mark them wrong instead.</td></tr>
+  <tr><td>← back</td><td>steps back through questions and answers.</td></tr>
+  <tr><td>ask it again</td><td>on an earlier question: takes its points off and asks it fresh.</td></tr>
+  <tr><td>score log · undo</td><td>removes the last batch of points added.</td></tr>
+  <tr><td>reset the show</td><td>in run show: clears all scores and answers so you can start again. Your quiz itself is kept.</td></tr>
+</table>
+<div class="tip">If the laptop restarts mid-quiz, open the app again and sign in. The quiz picks up where it left off, and phones reconnect by themselves.</div>
+</div>
+</body>
+</html>
