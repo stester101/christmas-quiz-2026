@@ -3,6 +3,8 @@
 // local script and stylesheet with a fresh ?v= so a reload always picks up the newest version. an import map
 // makes the imports inside modules use the same stamped addresses (one copy of each module).
 const fs = require("fs"), path = require("path");
+// safety: refuse to stamp if any page script has a syntax error (a broken page would show blank)
+for (const f of ["index.html", "play.html"]) { const src = fs.readFileSync(path.join(__dirname, "..", f), "utf8"); for (const m of src.matchAll(/<script>([\s\S]*?)<\/script>/g)) { try { new Function(m[1]); } catch (e) { console.error(f + ": " + e.message); process.exit(1); } } }
 const dir = path.join(__dirname, ".."), v = Date.now().toString(36);
 const mods = fs.readdirSync(dir).filter(f => f.endsWith(".js"));
 const map = '<script type="importmap" id="vmap">' + JSON.stringify({ imports: Object.fromEntries(mods.map(m => ["./" + m, "./" + m + "?v=" + v])) }) + '</script>';

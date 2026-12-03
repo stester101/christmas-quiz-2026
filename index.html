@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mx7q0v2v","./extras.js":"./extras.js?v=mx7q0v2v","./firebase-config.js":"./firebase-config.js?v=mx7q0v2v","./library.js":"./library.js?v=mx7q0v2v","./phones-host.js":"./phones-host.js?v=mx7q0v2v","./pics.js":"./pics.js?v=mx7q0v2v","./quiz-host.js":"./quiz-host.js?v=mx7q0v2v","./quiz-link.js":"./quiz-link.js?v=mx7q0v2v","./quiz-tv.js":"./quiz-tv.js?v=mx7q0v2v","./rail.js":"./rail.js?v=mx7q0v2v","./setup.js":"./setup.js?v=mx7q0v2v","./sounds.js":"./sounds.js?v=mx7q0v2v","./tv-extras.js":"./tv-extras.js?v=mx7q0v2v"}}</script>
+<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mx7qkycq","./extras.js":"./extras.js?v=mx7qkycq","./firebase-config.js":"./firebase-config.js?v=mx7qkycq","./library.js":"./library.js?v=mx7qkycq","./phones-host.js":"./phones-host.js?v=mx7qkycq","./pics.js":"./pics.js?v=mx7qkycq","./quiz-host.js":"./quiz-host.js?v=mx7qkycq","./quiz-link.js":"./quiz-link.js?v=mx7qkycq","./quiz-tv.js":"./quiz-tv.js?v=mx7qkycq","./rail.js":"./rail.js?v=mx7qkycq","./setup.js":"./setup.js?v=mx7qkycq","./sounds.js":"./sounds.js?v=mx7qkycq","./tv-extras.js":"./tv-extras.js?v=mx7qkycq"}}</script>
 </head>
 <body>
 <title>quiz night host</title>
@@ -45,6 +45,21 @@ button{cursor:pointer}
 .tchip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);color:var(--stone);white-space:nowrap}
 .tchip b{color:var(--paper);font-weight:600}
 .tchip .pdot{margin-right:0}
+.phwrap{position:relative;display:inline-flex}
+.phbtn{background:none;cursor:pointer;font:inherit;font-size:12px}
+.phbtn:hover,.phwrap.open .phbtn{border-color:var(--stone)}
+.phpop{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:80;min-width:260px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.phwrap.open .phpop{display:block}
+@media (hover:hover){.phwrap:hover .phpop{display:block}}
+.phpop p{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.phpop ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.phpop li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--stone)}
+.phpop li span{display:flex;flex-direction:column;flex:1;min-width:0}
+.phpop li b{color:var(--paper);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phpop li small{font-size:11px;color:var(--muted)}
+.phpop li em{font-style:normal;font-size:12px;color:var(--coral)}
+.phpop li.on em{color:var(--lime)}
+.phpop li.none{color:var(--muted)}
 .tchip.behind b{color:var(--coral)}.tchip.ahead b{color:var(--lime)}
 .hbar2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:5;padding:8px 0;background:linear-gradient(var(--ink-deep) 75%,transparent)}
 .tabs{display:flex;gap:4px;flex-wrap:wrap}
@@ -706,7 +721,7 @@ details.backup summary{cursor:pointer;color:var(--muted);font-size:13px}
 #soundnote{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;font-family:var(--mono);font-size:12px;color:var(--muted);background:rgba(20,24,22,.85);border:1px solid var(--line);padding:6px 12px;border-radius:999px}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
-<link rel="stylesheet" href="./tv-rounds.css?v=mx7q0v2v">
+<link rel="stylesheet" href="./tv-rounds.css?v=mx7qkycq">
 
 <div id="sky" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <canvas id="snow" aria-hidden="true" hidden></canvas>
@@ -852,11 +867,21 @@ function renderSteps(){
   $("tvpick").innerHTML='<span class="sub">put on the tv</span>'+[["register","welcome"],["captains","captains"],["teams","drawing"],["reveal","team draw"],["quiz","quiz"]].map(([k,l])=>'<button class="tvb'+(S.phase===k?' on':'')+'" data-tv="'+k+'"'+(can[k]?'':' disabled')+'>'+l+'</button>').join("");
   renderTop();
 }
+// top bar: the phones pill opens a list of every team and whether its captain's phone is on (hover or tap)
+let phOpen=false;
+function phonesChip(on,nt){
+  const L=(S.live&&S.live.online)||{},teams=S.teams||[];
+  const rows=teams.length?teams.map((t,k)=>{const c=t.members&&P(t.members[0]),n=L[k]||0;
+    return '<li class="'+(n?'on':'')+'"><i class="pdot'+(n?' ok':'')+'"></i><span><b>'+esc(t.name)+'</b><small>'+(c?'captain: '+esc(c.name):'no captain yet')+'</small></span><em>'+(n?(n>1?n+' phones':'on'):'not on')+'</em></li>'}).join(''):'<li class="none">no teams yet. phones can join once teams are drawn.</li>';
+  return '<span class="phwrap'+(phOpen?' open':'')+'"><button class="tchip phbtn" data-top="phones" aria-expanded="'+phOpen+'" title="which captains are connected"><i class="pdot'+(nt&&on>=nt?' ok':'')+'"></i>phones <b>'+on+(nt?' / '+nt:'')+'</b></button>'+
+    '<div class="phpop" role="status"><p>captains&#39; phones</p><ul>'+rows+'</ul></div></span>';
+}
+document.addEventListener("click",e=>{if(phOpen&&!e.target.closest(".phwrap")){phOpen=false;renderTop()}});
 function renderTop(){
   const t=$("topbar");if(!t)return;
   const on=Object.keys((S.live&&S.live.online)||{}).length,nt=(S.teams||[]).length;
   t.innerHTML=(S.room?'<span class="tchip">room <b>'+esc(S.room)+'</b></span>':'')+
-    '<span class="tchip" title="captains connected"><i class="pdot'+(nt&&on>=nt?' ok':'')+'"></i>phones <b>'+on+(nt?' / '+nt:'')+'</b></span>'+
+    phonesChip(on,nt)+
     (window.QuizHost&&QuizHost.clock?'<span class="tchip" id="showclock">'+QuizHost.clock()+'</span>':'')+
     (window.Library?'<span class="tchip">'+Library.status()+'</span>':'')+
     
@@ -1118,6 +1143,7 @@ $("tvpick").addEventListener("click",e=>{const g=e.target.closest("[data-tv]");i
 $("topbar").addEventListener("click",e=>{const b=e.target.closest("[data-top]");if(!b)return;const a=b.dataset.top;
   if(a==="tvwin")window.open(location.href.split("#")[0]+"#tv","quiztv");
   else if(a==="mute"){S.soundOff=!S.soundOff;save();renderTop()}
+  else if(a==="phones"){phOpen=!phOpen;renderTop()}
   else if(a==="tab")$("tabs").querySelector('[data-tab="'+b.dataset.t+'"]').click();
   else if(window.TopActions&&TopActions[a])TopActions[a](b)});
 
@@ -1757,16 +1783,16 @@ const _renderTv=renderTv;renderTv=function(){_renderTv();tvLive()};
 setView();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script type="module" src="./phones-host.js?v=mx7q0v2v"></script>
-<script type="module" src="./quiz-host.js?v=mx7q0v2v"></script>
-<script type="module" src="./quiz-tv.js?v=mx7q0v2v"></script>
-<script type="module" src="./library.js?v=mx7q0v2v"></script>
-<script type="module" src="./builder.js?v=mx7q0v2v"></script>
-<script type="module" src="./setup.js?v=mx7q0v2v"></script>
-<script type="module" src="./tv-extras.js?v=mx7q0v2v"></script>
-<script type="module" src="./pics.js?v=mx7q0v2v"></script>
-<script type="module" src="./extras.js?v=mx7q0v2v"></script>
-<script type="module" src="./rail.js?v=mx7q0v2v"></script>
+<script type="module" src="./phones-host.js?v=mx7qkycq"></script>
+<script type="module" src="./quiz-host.js?v=mx7qkycq"></script>
+<script type="module" src="./quiz-tv.js?v=mx7qkycq"></script>
+<script type="module" src="./library.js?v=mx7qkycq"></script>
+<script type="module" src="./builder.js?v=mx7qkycq"></script>
+<script type="module" src="./setup.js?v=mx7qkycq"></script>
+<script type="module" src="./tv-extras.js?v=mx7qkycq"></script>
+<script type="module" src="./pics.js?v=mx7qkycq"></script>
+<script type="module" src="./extras.js?v=mx7qkycq"></script>
+<script type="module" src="./rail.js?v=mx7qkycq"></script>
 
 </body>
 </html>
