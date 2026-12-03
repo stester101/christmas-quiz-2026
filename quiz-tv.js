@@ -8,6 +8,7 @@ const e = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp
 const col = k => TEAM_COLS[(+k || 0) % TEAM_COLS.length];
 const tn = k => (S.teams && S.teams[k] && S.teams[k].name) || "team " + (+k + 1);
 const rm = () => typeof reduceMotion === "function" && reduceMotion();
+const yr = v => +v < 0 ? (-v).toLocaleString("en-GB") + " BC" : String(v);
 const ps = u => window.Pics ? Pics.src(u) : /^pic:/.test(u || "") ? "" : (u || "");
 const pic = it => ps(it.img) ? '<img class="qboxpic" alt="" src="' + e(ps(it.img)) + '" onerror="this.remove()">' : '';
 const isNum = v => v != null && v !== "" && isFinite(+v);
@@ -143,7 +144,7 @@ function askHTML(q, r, it, R) {
   if (t === "elf") return '<div class="qcenter qelfq"><div class="tvbox"><div class="qelfbig">' + ELF_SVG + '</div><h1 class="qq' + rvq + '">how many times did you <em>spot the elf</em>?</h1>' + (rev ? '' : sub("enter your count on the captain's phone.")) + '</div>' + (rev ? '<div id="qelfr"></div>' : '') + '</div>' + chips();
   if (t === "first") {
     const w = firstWinner(it, R);
-    return '<div class="qcenter qfirst"><div class="tvbox"><p class="qkick">which came first?</p></div><div class="qab">' + [[it.a, it.ya], [it.b, it.yb]].map((x, i) => '<div class="qabcol"><div class="qabc' + (rev && w >= 0 ? (i === w ? ' win' : ' lose') : '') + '"><b>' + "AB"[i] + '</b><span>' + e(x[0]) + '</span><em>' + (rev ? e(x[1]) : '') + '</em></div><div class="qvotes" data-i="' + i + '"></div></div>').join('<i class="qor">or</i>') + '</div>' + (rev ? '' : '<div class="tvbox"><p class="qsub">' + e(wait(q, "tap A or B on the captain's phone.")) + '</p></div>') + '</div>' + chips();
+    return '<div class="qcenter qfirst"><div class="tvbox"><p class="qkick">which came first?</p></div><div class="qab">' + [[it.a, it.ya], [it.b, it.yb]].map((x, i) => '<div class="qabcol"><div class="qabc' + (rev && w >= 0 ? (i === w ? ' win' : ' lose') : '') + '"><b>' + "AB"[i] + '</b><span>' + e(x[0]) + '</span><em>' + (rev ? e(yr(x[1])) : '') + '</em></div><div class="qvotes" data-i="' + i + '"></div></div>').join('<i class="qor">or</i>') + '</div>' + (rev ? '' : '<div class="tvbox"><p class="qsub">' + e(wait(q, "tap A or B on the captain's phone.")) + '</p></div>') + '</div>' + chips();
   }
   if (t === "map") return '<div class="tvbox"><h1 class="qq' + rvq + '"><span>where is</span> ' + e(it.q) + '?</h1></div><div class="qmapwrap"><div class="qmap" id="qmap"></div><div class="qrank" id="qrank"></div></div>' + chips();
   if (t === "unique") return '<div class="tvbox"><p class="qkick">be unique</p>' + (rev ? '' : pic(it)) + '<h1 class="qq big' + (rev ? " rv" : "") + qsize(it.q) + '">' + e(it.q) + '</h1>' + (rev ? '' : sub("type an answer no other team will think of, on the captain's phone")) + '</div>' + (rev ? '<div class="qcards" id="qcards"></div>' : '') + chips();

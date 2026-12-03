@@ -162,6 +162,7 @@ export const PAPER = t => t === "paper" || t === "tune";
 export const PHONE = t => ["unique", "map", "price", "bluff", "elf", "first", "closest"].includes(t);
 export { ranked };
 export const NUMQ = t => t === "price" || t === "elf" || t === "closest";
+const yr = v => +v < 0 ? (-v).toLocaleString("en-GB") + " BC" : String(v);
 const firstIdx = it => (+it.ya < +it.yb ? 0 : 1);
 const fmtN = (r, it, v) => r.type === "price" ? "£" + (+v).toFixed(2) : (+v).toLocaleString("en-GB") + (r.type === "closest" && it && it.u ? " " + it.u : "");
 export function estMin(x) {
@@ -428,7 +429,7 @@ function reveal() {
   if (BUZZ(r.type)) P2().closePrompt();
   q.stage = "reveal";
   if (!R.scored) { addPts(r.title + " " + (q.i + 1), R.pts); R.logId = (q.log[q.log.length - 1] || {}).id; R.scored = true; }
-  const answer = r.type === "map" ? it.q : r.type === "unique" ? null : r.type === "price" ? "£" + it.price.toFixed(2) : r.type === "elf" ? q.elf.shown + " elves" : r.type === "closest" ? fmtN(r, it, it.a) : r.type === "first" ? [it.a, it.b][firstIdx(it)] + " (" + [it.ya, it.yb][firstIdx(it)] + ")" : it.a;
+  const answer = r.type === "map" ? it.q : r.type === "unique" ? null : r.type === "price" ? "£" + it.price.toFixed(2) : r.type === "elf" ? q.elf.shown + " elves" : r.type === "closest" ? fmtN(r, it, it.a) : r.type === "first" ? [it.a, it.b][firstIdx(it)] + " (" + yr([it.ya, it.yb][firstIdx(it)]) + ")" : it.a;
   P2().patchPrompt(Object.assign({ pts: R.pts || {}, answer, open: false, detail: detail(r, it, R) }, r.type === "map" ? { reveal: { lat: it.lat, lon: it.lon, name: it.q } } : {}));
   save(); renderHost();
 }
@@ -584,7 +585,7 @@ function nowHTML(q, r) {
     if (r.type === "unique") h += qitem("prompt", it.q, "");
     if (r.type === "bluff") h += qitem("fact", it.q, "real answer: " + it.a);
     if (r.type === "price") h += qitem("item", it.q, "price: £" + it.price.toFixed(2));
-    if (r.type === "first") h += qitem("which came first?", it.a + " or " + it.b, "answer: " + [it.a, it.b][firstIdx(it)] + " · " + it.a + " " + it.ya + ", " + it.b + " " + it.yb);
+    if (r.type === "first") h += qitem("which came first?", it.a + " or " + it.b, "answer: " + [it.a, it.b][firstIdx(it)] + " · " + it.a + " " + yr(it.ya) + ", " + it.b + " " + yr(it.yb));
     if (r.type === "closest") h += qitem("question", it.q, "answer: " + fmtN(r, it, it.a));
     if (r.type === "elf") h += qitem("spot the elf", "how many times?", "the real answer: " + q.elf.shown);
     if (r.type === "clue") h += qitem("answer", it.a, "clue " + ((q.clue || 0) + 1) + " of " + it.clues.length + ": " + it.clues[q.clue || 0]);
