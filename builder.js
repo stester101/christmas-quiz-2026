@@ -173,7 +173,7 @@ function loadQuiz(txt, replace) {
   });
   const q = Q();
   if (out.length) {
-    if (replace) { q.roundsBackup = q.rounds; q.rounds = out; q.r = 0; q.i = -1; q.stage = "intro"; q.results = {}; q.seen = {}; sel = 0; } else q.rounds.push(...out);
+    if (replace) { q.roundsBackup = q.rounds; q.rounds = out; Object.assign(q, { r: 0, i: -1, stage: "intro", results: {}, seen: {}, scores: {}, log: [], started: 0, mi: -1, review: false, locked: [], pause: 0, brk: null, prac: null }); q.elf.shown = 0; q.elf.now = null; if (window.Phones) Phones.setPrompt("idle"); sel = 0; } else q.rounds.push(...out);
     if (out.some(r => r.type === "elf")) q.elf.on = true;
   }
   rerender();

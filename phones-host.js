@@ -41,6 +41,7 @@ async function start() {
     onValue(R(code, "answers"), s => { snap.answers = s.val() || {}; commit(); });
     onValue(R(code, "presence"), s => { snap.presence = s.val() || {}; commit(); });
     // make sure the room's prompt matches what the host thinks is open (e.g. after a reload)
+    if (!(S.quiz && S.quiz.started) && live().prompt && live().prompt.kind !== "idle") live().prompt = { id: Date.now(), kind: "idle", open: false, locked: [] };
     await set(R(code, "prompt"), live().prompt);
     pushTeams(true);
     err = "";

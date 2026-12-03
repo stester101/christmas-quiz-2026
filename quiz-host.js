@@ -193,7 +193,9 @@ function pointsNow() { // buzzer rounds: what a correct answer is worth right no
 function addPts(label, pts) {
   const q = Q(), clean = {};
   Object.entries(pts || {}).forEach(([k, p]) => { p = +p || 0; if (p) { clean[k] = p; q.scores[k] = (q.scores[k] || 0) + p; } });
-  if (Object.keys(clean).length) q.log.push({ id: Date.now(), label, pts: clean });
+  if (!Object.keys(clean).length) return null; // nothing scored: no log entry, so nothing to undo later
+  const id = Math.max(Date.now(), ((q.log[q.log.length - 1] || {}).id || 0) + 1);
+  q.log.push({ id, label, pts: clean }); return id;
 }
 function undo() {
   const q = Q(), last = q.log.pop(); if (!last) return;
@@ -437,7 +439,7 @@ function reveal() {
   }
   if (BUZZ(r.type)) P2().closePrompt();
   q.stage = "reveal";
-  if (!R.scored) { addPts(r.title + " " + (q.i + 1), R.pts); R.logId = (q.log[q.log.length - 1] || {}).id; R.scored = true; }
+  if (!R.scored) { R.logId = addPts(r.title + " " + (q.i + 1), R.pts); R.scored = true; }
   const answer = r.type === "map" ? it.q : r.type === "unique" ? null : r.type === "price" ? "£" + it.price.toFixed(2) : r.type === "elf" ? q.elf.shown + " elves" : r.type === "closest" ? fmtN(r, it, it.a) : r.type === "first" ? [it.a, it.b][firstIdx(it)] + " (" + yr([it.ya, it.yb][firstIdx(it)]) + ")" : it.a;
   P2().patchPrompt(Object.assign({ pts: R.pts || {}, answer, open: false, detail: detail(r, it, R) }, r.type === "map" ? { reveal: { lat: it.lat, lon: it.lon, name: it.q } } : {}));
   save(); renderHost();
@@ -460,9 +462,9 @@ function saveGrid() {
   (S.teams || []).forEach((t, k) => { const el = document.getElementById("qg-" + k); const v = el ? num(el.value) : null; if (v) pts[k] = v * mult; });
   const label = r.title + (q.stage === "score" && !PAPER(r.type) ? " " + (q.i + 1) + " (paper)" : "");
   const gk = q.r + ":grid"; if (PAPER(r.type) && q.results[gk]) dropLog(q.results[gk].logId);
-  addPts(label, pts);
-  if (PAPER(r.type)) { q.results[gk] = { scored: true, grid: true, pts, logId: (q.log[q.log.length - 1] || {}).id }; finish(); }
-  else { const R = res(); if (R) { R.pts = pts; R.scored = true; R.logId = (q.log[q.log.length - 1] || {}).id; } q.stage = "reveal"; P2().patchPrompt({ pts, open: false }); save(); renderHost(); }
+  const lid = addPts(label, pts);
+  if (PAPER(r.type)) { q.results[gk] = { scored: true, grid: true, pts, logId: lid }; finish(); }
+  else { const R = res(); if (R) { R.pts = pts; R.scored = true; R.logId = lid; } q.stage = "reveal"; P2().patchPrompt({ pts, open: false }); save(); renderHost(); }
 }
 function primary() {
   const q = Q(), r = round(); if (!r) return;
@@ -547,7 +549,7 @@ function liveList(q, r) {
     return "“" + t + "”" + (clash ? " · that's the real answer!" : "");
   };
   const ks = (S.teams || []).map((t, k) => String(k));
-  box.innerHTML = ks.length ? ks.map(k => '<div class="pitem"><b>' + esc3(tname(k)) + '</b>' + (A[k] ? '<span>' + esc3(show(A[k])) + (A[k].host ? ' · entered by you' : '') + '</span><span class="grow"></span><button class="btn sm" data-q="back" data-k="' + k + '">send back</button>' : '<span class="grow"></span>' + entry(k)) + '</div>').join("") : '<p class="sub">answers appear here as they come in.</p>';
+  box.innerHTML = ks.length ? ks.map(k => '<div class="pitem"><b>' + esc3(tname(k)) + '</b>' + (A[k] ? '<span>' + esc3(show(A[k])) + (A[k].host ? ' · entered by you' : '') + '</span><span class="grow"></span><button class="btn sm" data-q="sendback" data-k="' + k + '">send back</button>' : '<span class="grow"></span>' + entry(k)) + '</div>').join("") : '<p class="sub">answers appear here as they come in.</p>';
   Object.entries(keep).forEach(([k, v]) => { const i = box.querySelector('input[data-ty="' + k + '"]'); if (i) i.value = v; });
   if (foc != null) { const i = box.querySelector('input[data-ty="' + foc + '"]'); if (i) i.focus(); }
 }
@@ -673,7 +675,7 @@ document.addEventListener("click", e => {
   else if (a === "ty") { const i = document.querySelector('#qlive input[data-ty="' + b.dataset.k + '"]'), raw = i ? i.value.trim() : "", pk = ((S.live || {}).prompt || {}).kind, v = pk === "number" ? num(raw) : raw; if (v != null && v !== "") { i.value = ""; P2().hostAnswer(+b.dataset.k, v); liveSig = ""; } }
   else if (a === "tyc") { P2().hostAnswer(+b.dataset.k, b.dataset.v); liveSig = ""; }
   else if (a === "adj") { addPts("adjusted by hand", { [b.dataset.k]: +b.dataset.d }); save(); renderHost(); }
-  else if (a === "back") { P2().sendBack(+b.dataset.k); liveSig = ""; }
+  else if (a === "sendback") { P2().sendBack(+b.dataset.k); liveSig = ""; }
   else if (a === "right") judge(true);
   else if (a === "wrong") judge(false);
   else if (a === "mbuzz") { q.manualBuzz = +b.dataset.k; if (!q.pause) q.pause = Date.now(); save(); renderHost(); }
