@@ -362,25 +362,26 @@ function pixel(q, r, it, R) {
   const c = document.getElementById("qpix"); if (!c) return;
   const draw = () => {
     if (!c.isConnected) return;
+    const lq = Q() || q; // live state: the host pauses the picture when someone buzzes
     const W = c.clientWidth, H = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); c.width = W * dpr; c.height = H * dpr;
     const ctx = c.getContext("2d"); ctx.imageSmoothingEnabled = false;
     const wv = document.getElementById("qworth");
-    if (wv && q.stage === "ask") {
-      const lad = ladderOf(r), step = Math.min(lad.length - 1, Math.floor((((q.pause || Date.now()) - q.t0) / 1000) / ((r.dur || 30) / lad.length))), pts = lad[step], h = 'worth <b>' + pts + '</b><span class="tvpips">' + lad.map((n, k) => '<i class="' + (k >= step ? 'on' : 'off') + '"></i>').join("") + '</span>';
+    if (wv && lq.stage === "ask") {
+      const lad = ladderOf(r), step = Math.min(lad.length - 1, Math.floor((((lq.pause || Date.now()) - lq.t0) / 1000) / ((r.dur || 30) / lad.length))), pts = lad[step], h = 'worth <b>' + pts + '</b><span class="tvpips">' + lad.map((n, k) => '<i class="' + (k >= step ? 'on' : 'off') + '"></i>').join("") + '</span>';
       if (wv.dataset.h !== h) { wv.dataset.h = h; wv.innerHTML = h; }
       buzzBanner();
     }
     if (img && img.complete && img.naturalWidth) {
       const s = Math.min(c.width / img.naturalWidth, c.height / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s, x = (c.width - w) / 2, y = (c.height - h) / 2;
       let p = 1;
-      if (q.stage === "ask") { const el = ((q.pause || Date.now()) - q.t0) / 1000; p = Math.min(1, el / (r.dur || 30)); }
-      const block = q.stage === "reveal" ? 1 : Math.max(1, Math.round(70 * Math.pow(1 - p, 2.2) + 1));
+      if (lq.stage === "ask") { const el = ((lq.pause || Date.now()) - lq.t0) / 1000; p = Math.min(1, el / (r.dur || 30)); }
+      const block = lq.stage === "reveal" ? 1 : Math.max(1, Math.round(70 * Math.pow(1 - p, 2.2) + 1));
       const sw = Math.max(1, Math.round(w / block)), sh = Math.max(1, Math.round(h / block));
       const off = draw.off || (draw.off = document.createElement("canvas")); off.width = sw; off.height = sh;
       const o = off.getContext("2d"); o.imageSmoothingEnabled = true; o.drawImage(img, 0, 0, sw, sh);
       ctx.clearRect(0, 0, c.width, c.height); ctx.drawImage(off, 0, 0, sw, sh, x, y, w, h);
     }
-    if (q.stage === "ask") raf = requestAnimationFrame(draw);
+    if (lq.stage === "ask") raf = requestAnimationFrame(draw);
   };
   const src = ps(it.img); if (src && imgSrc !== src) { imgSrc = src; img = new Image(); img.onload = () => { cancelAnimationFrame(raf); draw(); }; img.src = src; }
   draw();
