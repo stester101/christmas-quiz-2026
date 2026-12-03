@@ -300,3 +300,10 @@
 .uqb small{font-size:var(--t);font-weight:600;background:rgba(255,255,255,.75);padding:.15em .7em;border-radius:999px}
 .uqb b{font-size:clamp(60px,7vw,150px);font-weight:700;line-height:1}
 .uqnone{grid-column:1/-1;text-align:center;margin:.6em 0 0;font-family:var(--display);font-weight:600;font-size:clamp(26px,3vw,60px);color:#F0787D}
+
+/* bluffage: options stay neutral until their turn, fakes get stamped */
+.qopt{position:relative}
+.qopt.pend .qod{visibility:hidden}
+.qfk{display:none;position:absolute;right:.6em;top:50%;margin-top:-.7em;transform:rotate(-10deg);font-style:normal;font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:clamp(16px,1.6vw,34px);color:#F0787D;border:.12em solid #F0787D;border-radius:.25em;padding:.05em .35em;background:rgba(31,35,31,.6)}
+.qopt.fake .qfk{display:block}
+.qopt.fake .t{opacity:.75}

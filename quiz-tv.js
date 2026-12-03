@@ -196,7 +196,7 @@ function drawMap(q, it, R) {
   const box = document.getElementById("qmap"); if (!box) return;
   const rev = q.stage === "reveal", ans = R.answers || {}, dist = R.dist || {}, pts = R.pts || {};
   const order = (R.order && R.order.length ? R.order : Object.keys(ans)).filter(k => ans[k]);
-  const nn = order.length, step = Math.max(300, Math.min(700, 4200 / Math.max(1, nn)));
+  const nn = order.length, step = Math.max(500, Math.min(1300, 5200 / Math.max(1, nn)));
   const landAt = i => MAP_T0 + (nn - 1 - i) * step;           // closest is order[0] and lands last
   const rank = document.getElementById("qrank");
   if (rank && rev) {
@@ -337,22 +337,24 @@ function bluffOptions(q, r, it, R) {
       else { const w = o.teams || [], fp = Math.min(v.length, s.cap || v.length) * (+s.fool || 1);
         det = '<div class="qod">' + (v.length ? '<span class="fl">fooled</span> ' + v.map(k => tchip(k)).join("") : '<span class="fl">fooled nobody</span>') + ' <span class="fl">· written by</span> ' + (w.length ? w.map(k => tchip(k, fp ? '+' + fp : '')).join("") : '<span class="fl">?</span>') + '</div>'; }
     }
-    return '<div class="qopt' + (rev ? (o.truth ? ' truth' : ' fake') : '') + '" data-i="' + i + '"><b>' + String.fromCharCode(65 + i) + '</b><div class="qot"><span class="t">' + e(o.text) + '</span>' + det + '</div></div>';
+    return '<div class="qopt' + (rev ? (still ? (o.truth ? ' truth' : ' fake') : ' pend') : '') + '" data-i="' + i + '"><b>' + String.fromCharCode(65 + i) + '</b><div class="qot"><span class="t">' + e(o.text) + '</span>' + det + '</div>' + (rev && !o.truth ? '<em class="qfk">fake</em>' : '') + '</div>';
   }).join("");
   box.className = "qopts";
   box.innerHTML = '<div class="qog' + (opts.length >= 4 ? ' two' : '') + '">' + rows + '</div>' + (rev ? '<div class="qchips qpts">' + Object.entries(pts).filter(([, p]) => p).sort((a, b) => b[1] - a[1]).map(([k, p]) => '<span class="on" style="--c:' + col(k) + '"><i></i>' + e(tn(k)) + ' +' + p + '</span>').join("") + '</div>' : '');
   if (!rev) { box.querySelectorAll(".qopt").forEach((c, i) => A(c, [{ opacity: 0, transform: "translateX(-24px)" }, { opacity: 1, transform: "none" }], { duration: 450, delay: 150 + i * 120 })); return; }
   // fakes one at a time, fewest votes first, then the truth
   const seq = opts.map((o, i) => i).filter(i => i !== ti).sort((a, b) => vot(a).length - vot(b).length || a - b); if (ti >= 0) seq.push(ti);
-  const step = Math.max(600, Math.min(1100, 5200 / seq.length));
-  seq.forEach((i, n) => {
-    const row = box.querySelector('.qopt[data-i="' + i + '"]'), d = 400 + n * step + (i === ti ? 500 : 0);
-    A(row.querySelector(".qod"), [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { delay: d });
-    A(row, [{ transform: "scale(1)" }, { transform: "scale(1.04)", offset: .4 }, { transform: "none" }], { duration: 700, delay: d, easing: SPR });
-  });
-  A(box.querySelector(".qpts"), [{ opacity: 0 }, { opacity: 1 }], { delay: 400 + seq.length * step + 900 });
+  const step = 2200, at = n => 900 + n * step + (seq[n] === ti ? 1200 : 0), end = at(seq.length - 1) + 1400;
+  seq.forEach((i, n) => later(at(n), () => {
+    const row = box.querySelector('.qopt[data-i="' + i + '"]'); if (!row) return;
+    row.classList.remove("pend"); row.classList.add(i === ti ? "truth" : "fake");
+    A(row.querySelector(".qod"), [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 450 });
+    A(row.querySelector(".qfk"), [{ opacity: 0, transform: "rotate(-10deg) scale(2.4)" }, { opacity: 1, transform: "rotate(-10deg) scale(.92)", offset: .7 }, { opacity: 1, transform: "rotate(-10deg)" }], { duration: 420 });
+    A(row, i === ti ? [{ transform: "scale(1)" }, { transform: "scale(1.07)", offset: .4 }, { transform: "none" }] : [{ transform: "none" }, { transform: "translateX(-10px)" }, { transform: "translateX(8px)" }, { transform: "none" }], { duration: i === ti ? 900 : 420, easing: i === ti ? SPR : OUT });
+  }));
+  A(box.querySelector(".qpts"), [{ opacity: 0 }, { opacity: 1 }], { delay: end });
   const bl = document.querySelector(".qblank"), ans = ti >= 0 ? opts[ti].text : it.a, fillBlank = () => { if (bl) { bl.textContent = ans; bl.classList.add("filled"); } };
-  if (still) fillBlank(); else { later(400 + seq.length * step + 900, fillBlank); A(bl, [{ transform: "scale(1)" }, { transform: "scale(1.15)", offset: .5 }, { transform: "none" }], { duration: 600, delay: 400 + seq.length * step + 900, easing: SPR }); }
+  if (still) fillBlank(); else { const tt = ti >= 0 ? at(seq.length - 1) : end; later(tt, fillBlank); A(bl, [{ transform: "scale(1)" }, { transform: "scale(1.15)", offset: .5 }, { transform: "none" }], { duration: 600, delay: tt, easing: SPR }); }
 }
 
 /* ---------- pixel reveal ---------- */
@@ -472,11 +474,11 @@ function closestReveal(q, r, it, R) {
   const ks = (R.order || []).concat(R.bust || []).filter((k, i, a) => a.indexOf(k) === i && isNum(ans[k])).sort((a, b) => ans[a] - ans[b]);
   const near = (R.order || [])[0], exact = ks.filter(k => isNum(truth) && +ans[k] === truth);
   box.innerHTML = '<div class="tvnum"><div class="tvbign"><small>the answer is</small><b id="qcu">' + fmt(truth) + '</b></div><div class="tvcol">' + (ks.length ? ks.map(k => gRow(k, (+ans[k]).toLocaleString("en-GB") + (it.u ? " " + it.u : ""), (k == near ? 'win' : '') + (exact.includes(k) ? ' exact' : ''), exact.includes(k) ? '<b class="pt">spot on!' + (pts[k] ? ' +' + pts[k] : '') + '</b>' : (pts[k] ? '<b class="pt">+' + pts[k] + '</b>' : ''))).join("") : '<p class="tvnote">no guesses this time</p>') + '</div></div>';
-  const st = Math.min(350, 2400 / Math.max(1, ks.length)), t1 = 200 + ks.length * st + 300;
+  const st = Math.min(800, 4000 / Math.max(1, ks.length)), t1 = 300 + ks.length * st + 1200;
   box.querySelectorAll(".tvg").forEach((g, i) => A(g, [{ opacity: 0, transform: "translateX(24px)" }, { opacity: 1, transform: "none" }], { delay: 200 + i * st }));
   A(box.querySelector(".tvbign"), [{ opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }], { delay: t1 - 200 });
-  countUp(box.querySelector("#qcu"), truth, fmt, 1800, t1);
-  const hi = t1 + 2000;
+  countUp(box.querySelector("#qcu"), truth, fmt, 2800, t1);
+  const hi = t1 + 3100;
   box.querySelectorAll(".tvg.win").forEach(g => { A(g, [{ background: NORMAL.background, borderColor: NORMAL.borderColor, transform: "scale(1)" }, { transform: "scale(1.05)", offset: .5 }, {}], { duration: 800, delay: hi, easing: SPR }); });
   box.querySelectorAll(".tvg b.pt").forEach(b => A(b, [{ transform: "scale(0)" }, { transform: "scale(1.4)", offset: .6 }, { transform: "none" }], { duration: 600, delay: hi + 200, easing: SPR }));
   if (exact.length && !still) later(hi, () => { const fl = document.createElement("div"); fl.className = "tvflash"; fl.innerHTML = '<b>spot on!</b>'; document.body.append(fl); fl.animate([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .6 }, { opacity: 0 }], { duration: 1500 }).finished.then(() => fl.remove(), () => fl.remove()); });
@@ -486,11 +488,12 @@ function elfReveal(q, r, it, R) {
   const ans = R.answers || {}, pts = R.pts || {}, truth = R.truth, fmt = v => isNum(v) ? (+v).toLocaleString("en-GB") : "?";
   const ks = (R.order || []).concat(R.bust || []).filter((k, i, a) => a.indexOf(k) === i && isNum(ans[k]));
   box.innerHTML = '<div class="tvbign"><small>the elf appeared</small><b id="qcu">' + fmt(truth) + '</b><small>times</small></div><div class="tvcol">' + (ks.length ? ks.map((k, i) => gRow(k, fmt(ans[k]), i === 0 && pts[k] ? 'win' : '', pts[k] ? '<b class="pt">+' + pts[k] + '</b>' : '')).join("") : '<p class="tvnote">no guesses this time</p>') + '</div>';
-  const st = Math.min(380, 2500 / Math.max(1, ks.length)), t1 = 2300;
-  A(box.querySelector(".tvbign"), [{ opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }], { delay: 200 });
-  countUp(box.querySelector("#qcu"), truth, fmt, 1800, 300);
-  box.querySelectorAll(".tvg").forEach((g, i) => A(g, [{ opacity: 0, transform: "translateX(-24px)" }, { opacity: 1, transform: "none" }], { delay: t1 + i * st }));
-  box.querySelectorAll(".tvg b.pt").forEach((b, i) => A(b, [{ transform: "scale(0)" }, { transform: "scale(1.4)", offset: .6 }, { transform: "none" }], { duration: 600, delay: t1 + ks.length * st + 200, easing: SPR }));
+  const st = Math.min(800, 4000 / Math.max(1, ks.length)), t1 = 300 + ks.length * st + 1000;
+  box.querySelectorAll(".tvg").forEach((g, i) => A(g, [{ opacity: 0, transform: "translateX(-24px)" }, { opacity: 1, transform: "none" }], { delay: 300 + i * st }));
+  A(box.querySelector(".tvbign"), [{ opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }], { delay: t1 - 300 });
+  countUp(box.querySelector("#qcu"), truth, fmt, 2600, t1);
+  box.querySelectorAll(".tvg.win").forEach(g => A(g, [{ background: NORMAL.background, borderColor: NORMAL.borderColor, transform: "scale(1)" }, { transform: "scale(1.05)", offset: .5 }, {}], { duration: 800, delay: t1 + 2800, easing: SPR }));
+  box.querySelectorAll(".tvg b.pt").forEach(b => A(b, [{ opacity: 0, transform: "scale(0)" }, { opacity: 1, transform: "scale(1.4)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 600, delay: t1 + 3000, easing: SPR }));
 }
 
 /* ---------- which came first ---------- */
@@ -502,12 +505,15 @@ function firstReveal(q, r, it, R) {
   const votes = R.votes || {}, pts = R.pts || {}, w = firstWinner(it, R);
   const ks = Object.keys(votes).filter(k => votes[k] === 0 || votes[k] === 1).sort((a, b) => (pts[b] || 0) - (pts[a] || 0) || a - b);
   const cols = document.querySelectorAll(".qabcol");
-  cols.forEach((c, i) => { const v = c.querySelector(".qvotes"); v.innerHTML = ks.filter(k => votes[k] === i).map(k => '<span class="tc' + (pts[k] ? ' ok' : '') + '" style="--c:' + col(k) + '"><i></i>' + e(tn(k)) + (pts[k] ? ' <b>+' + pts[k] + '</b>' : '') + '</span>').join(""); });
+  cols.forEach((c, i) => { const v = c.querySelector(".qvotes"); v.innerHTML = ks.filter(k => votes[k] === i).map(k => '<span class="tc' + (pts[k] && still ? ' ok' : '') + '" data-ok="' + (pts[k] ? 1 : "") + '" style="--c:' + col(k) + '"><i></i>' + e(tn(k)) + (pts[k] ? ' <b>+' + pts[k] + '</b>' : '') + '</span>').join(""); });
   const yrs = document.querySelectorAll(".qabc em"), cards = document.querySelectorAll(".qabc");
-  yrs.forEach(y => A(y, [{ opacity: 0, transform: "scale(.5)" }, { opacity: 1, transform: "scale(1.2)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 700, delay: 400, easing: SPR }));
-  if (w >= 0) { const wc = cards[w]; if (wc) A(wc, [{ boxShadow: "0 0 0 rgba(212,255,82,0)", transform: "scale(1)" }, { boxShadow: "0 0 90px rgba(212,255,82,.85)", transform: "scale(1.04)", offset: .5 }, {}], { duration: 1000, delay: 1300 }); }
-  const st = Math.min(320, 3000 / Math.max(1, ks.length));
-  document.querySelectorAll(".qvotes .tc").forEach((c, i) => A(c, [{ opacity: 0, transform: "translateY(-50px)" }, { opacity: 1, transform: "translateY(6px)", offset: .7 }, { opacity: 1, transform: "none" }], { duration: 600, delay: 2200 + (ks.length ? i * st : 0), easing: SPR }));
+  if (!still) cards.forEach(c => { c.dataset.cls = c.className; c.classList.remove("win", "lose"); });
+  const st = Math.min(700, 3500 / Math.max(1, ks.length)), tv = 600 + ks.length * st + 1400;
+  document.querySelectorAll(".qvotes .tc").forEach((c, i) => A(c, [{ opacity: 0, transform: "translateY(-50px)" }, { opacity: 1, transform: "translateY(6px)", offset: .7 }, { opacity: 1, transform: "none" }], { duration: 600, delay: 400 + i * st, easing: SPR }));
+  yrs.forEach(y => A(y, [{ opacity: 0, transform: "scale(.5)" }, { opacity: 1, transform: "scale(1.2)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 700, delay: tv, easing: SPR }));
+  later(tv + 900, () => { cards.forEach(c => { if (c.dataset.cls) c.className = c.dataset.cls; }); document.querySelectorAll('.qvotes .tc[data-ok="1"]').forEach(c => c.classList.add("ok")); });
+  if (w >= 0) { const wc = cards[w]; if (wc) A(wc, [{ boxShadow: "0 0 0 rgba(212,255,82,0)", transform: "scale(1)" }, { boxShadow: "0 0 90px rgba(212,255,82,.85)", transform: "scale(1.04)", offset: .5 }, {}], { duration: 1000, delay: tv + 900, fill: "none" }); }
+  document.querySelectorAll(".qvotes .tc b").forEach(b => A(b, [{ opacity: 0, transform: "scale(0)" }, { opacity: 1, transform: "scale(1.5)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 600, delay: tv + 1300, easing: SPR }));
 }
 window.QuizTV = { render, reset() { sig = ""; } };
 if (view === "tv" && S.phase === "quiz") renderTv();
