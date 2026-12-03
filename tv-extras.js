@@ -18,7 +18,10 @@ addEventListener("keydown", () => { if (isTv()) arm(); });
 async function keepAwake() { try { if (navigator.wakeLock && document.visibilityState === "visible") { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; status(); }); } } catch (e) { wake = null; } }
 document.addEventListener("visibilitychange", () => { if (isTv() && unlocked && document.visibilityState === "visible") keepAwake(); });
 document.addEventListener("fullscreenchange", () => status());
-function status() { if (ch && isTv()) ch.postMessage({ type: "tv-status", sound: unlocked, full: !!document.fullscreenElement, wake: !!wake }); }
+addEventListener("resize", () => status());
+// the chromebook full-screen key fills the screen without the page api, so also count a window that fills the screen
+const isFull = () => !!document.fullscreenElement || (innerWidth >= screen.width - 4 && innerHeight >= screen.height - 4);
+function status() { if (ch && isTv()) ch.postMessage({ type: "tv-status", sound: unlocked, full: isFull(), wake: !!wake }); }
 if (ch) ch.onmessage = e => { const m = e.data || {}; if (!isTv()) return; if (m.type === "tv-ping") status(); if (m.type === "tv-sound") snd(m.name); };
 function snd(name) { if (!isTv() || S.soundOff) return; setMuted(false); play(name); }
 
