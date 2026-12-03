@@ -415,11 +415,11 @@ function doneHTML(q, r) {
   return '<div class="qdone' + (last ? ' final' : '') + '"><h1 class="qtitle sm">' + (last ? 'final scores' : 'after round ' + (q.r + 1)) + '</h1>' +
     (win.length ? '<div class="tvwin">' + CROWN + '<span>winners: ' + win.map(x => e(x.n)).join(" & ") + '</span></div>' : '') +
     (after.length ? '<div class="qrows">' + after.map(x => { const d = x.was - x.rank, mt = !hasBefore ? '' : d > 0 ? '▲ ' + d : d < 0 ? '▼ ' + -d : '–', mc = !hasBefore ? '' : d > 0 ? 'up' : d < 0 ? 'dn' : '';
-      return '<div class="sb' + (win.includes(x) ? ' champ' : '') + '" data-rank="' + x.rank + '" style="--c:' + col(x.k) + '"><span class="sbk">' + x.rank + '</span><span class="sbn"><i></i><b>' + e(x.n) + '</b></span><span class="sbp">' + (x.rp > 0 ? '+' + x.rp : x.rp < 0 ? String(x.rp) : '') + '</span><span class="sbm ' + mc + '">' + mt + '</span><span class="sbt">' + x.tot + '</span></div>'; }).join("") + '</div>' : '<p class="qrules">no teams yet</p>') + '</div>';
+      return '<div class="sb' + (win.includes(x) ? ' champ' : '') + '" data-rank="' + x.rank + '" data-was="' + x.was + '" data-before="' + x.before + '" data-tot="' + x.tot + '" style="--c:' + col(x.k) + '"><span class="sbk">' + x.rank + '</span><span class="sbn"><i></i><b>' + e(x.n) + '</b></span><span class="sbp">' + (x.rp > 0 ? '+' + x.rp : x.rp < 0 ? String(x.rp) : '') + '</span><span class="sbm ' + mc + '">' + mt + '</span><span class="sbt">' + x.tot + '</span>' + (!last && x.rank === 1 && x.tot > 0 ? '<em class="sblead">in the lead</em>' : '') + '</div>'; }).join("") + '</div>' : '<p class="qrules">no teams yet</p>') + '</div>';
 }
 function doneAnim(el, q, r) {
   const last = q.r >= q.rounds.length - 1, rows = Array.from(el.querySelectorAll(".sb")), n = rows.length;
-  if (!last) { rows.forEach((b, i) => { A(b, [{ opacity: 0, transform: "translateX(-24px)" }, { opacity: 1, transform: "none" }], { delay: 150 + i * 110 }); A(b.querySelector(".track b"), [{ width: "0%" }, {}], { duration: 900, delay: 300 + i * 110 }); }); return; }
+  if (!last) return roundBoard(el, rows);
   // final: last place first, winner last
   const step = Math.max(350, Math.min(800, 5200 / Math.max(1, n)));
   rows.slice().reverse().forEach((b, i) => { const d = 400 + i * step, w = b.classList.contains("champ");
@@ -428,6 +428,31 @@ function doneAnim(el, q, r) {
   const end = 400 + n * step;
   A(el.querySelector(".tvwin"), [{ opacity: 0, transform: "scale(.5)" }, { opacity: 1, transform: "scale(1.12)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 800, delay: end, easing: SPR });
   later(end, () => confetti());
+}
+// between rounds: teams start in their old order with their old totals, this round's points land one by one,
+// the totals count up, then everyone slides into the new order and the arrows show who moved.
+function countFrom(node, from, to, dur, delay) {
+  if (!node) return; node.textContent = String(to); if (still || from === to) return;
+  node.textContent = String(from);
+  later(delay, () => { const t0 = performance.now(), g = gen; const step = now => { if (g !== gen || !node.isConnected) return; const p = Math.min(1, (now - t0) / dur); node.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
+}
+function roundBoard(el, rows) {
+  if (!rows.length) return;
+  const gap = rows.length > 1 ? rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().top : 0;
+  const byOld = rows.slice().sort((a, b) => a.dataset.was - b.dataset.was);
+  const t1 = 900, ps = 650, t2 = t1 + byOld.length * ps + 500, move = 1000, t3 = t2 + move;
+  if (!still) el.querySelector(".qrows").classList.add("anim");
+  rows.forEach((b, i) => {
+    const was = +b.dataset.was, rank = +b.dataset.rank, dy = (was - rank) * gap, tot = +b.dataset.tot, bef = +b.dataset.before;
+    const n = byOld.indexOf(b), at = t1 + n * ps;
+    A(b, [{ opacity: 0, transform: "translate(-30px," + dy + "px)" }, { opacity: 1, transform: "translate(0," + dy + "px)", offset: 300 / t3 }, { opacity: 1, transform: "translate(0," + dy + "px)", offset: t2 / t3, easing: "cubic-bezier(.5,0,.2,1)" }, { opacity: 1, transform: "none" }], { duration: t3, delay: 100 + was * 60, easing: "linear" });
+    const k = b.querySelector(".sbk"); if (k && !still) { k.textContent = was; later(t2 + move / 2, () => { k.textContent = rank; }); }
+    A(b.querySelector(".sbp"), [{ opacity: 0, transform: "scale(0)" }, { opacity: 1, transform: "scale(1.7)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 600, delay: at, easing: SPR });
+    if (tot !== bef) A(b, [{ boxShadow: "0 0 0 0 transparent" }, { boxShadow: "0 0 0 2px var(--c), 0 0 34px var(--c)", offset: .3 }, { boxShadow: "0 0 0 0 transparent" }], { duration: 900, delay: at, fill: "none" });
+    countFrom(b.querySelector(".sbt"), bef, tot, 700, at + 150);
+    A(b.querySelector(".sbm"), [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 400, delay: t3 + 100 });
+  });
+  const lead = el.querySelector('.sb[data-rank="1"]'); if (lead) { lead.classList.add("lead"); A(lead, [{ transform: "scale(1)" }, { transform: "scale(1.04)", offset: .5 }, { transform: "none" }], { duration: 700, delay: t3 + 200, easing: SPR, fill: "none" }); A(lead.querySelector(".sblead"), [{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: t3 + 300, easing: SPR }); }
 }
 function confetti() {
   const box = document.createElement("div"); box.className = "tvconf"; document.body.append(box);
