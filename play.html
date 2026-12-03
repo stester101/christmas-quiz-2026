@@ -348,7 +348,7 @@ const altBtn = (label, fn, quiet) => { const b = el("button", "big alt" + (quiet
 
 /* ---------- buzzer ---------- */
 function buzzScreen(p) {
-  const out = lst(p.locked).map(Number).includes(team), pos = buzzOrder.indexOf(team), mine = pos >= 0, first = buzzOrder.length ? buzzOrder[0] : null;
+  const lkd = lst(p.locked).map(Number), out = lkd.includes(team), act = buzzOrder.filter(t => !lkd.includes(t)), pos = act.indexOf(team), mine = buzzOrder.includes(team), first = act.length ? act[0] : null; // locked teams drop out of the queue
   const clues = Array.isArray(p.clues) ? p.clues : lst(p.clues);
   const wrap = el("div", "buzzwrap" + (clues.length ? " withclues" : ""));
   if (clues.length) { // clue ladder: the clues so far, newest at the bottom

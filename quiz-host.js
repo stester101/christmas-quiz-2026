@@ -460,7 +460,7 @@ function primary() {
   if (q.stage === "intro" || q.stage === "reveal") return ask();
   if (q.stage === "ask") {
     if (PAPER(r.type)) return ask();
-    if (r.type === "clue") { if ((q.clue || 0) < item().clues.length - 1) { q.clue = (q.clue || 0) + 1; P2().patchPrompt({ clues: item().clues.slice(0, q.clue + 1), worth: worthAt(r, q.clue) }); save(); renderHost(); } else reveal(); return; }
+    if (r.type === "clue") { if ((q.clue || 0) < item().clues.length - 1) { q.clue = (q.clue || 0) + 1; q.manualBuzz = null; if (q.pause) { q.t0 += Date.now() - q.pause; q.pause = 0; } P2().clearBuzz(true); P2().patchPrompt({ clues: item().clues.slice(0, q.clue + 1), worth: worthAt(r, q.clue) }); save(); renderHost(); } else reveal(); return; }
     if (r.type === "pixel") return reveal();
     return closeAsk();
   }

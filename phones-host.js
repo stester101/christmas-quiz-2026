@@ -107,10 +107,11 @@ function lockTeam(team) {
   if (code) update(R(code, "prompt"), { locked: p.locked });
   commit();
 }
-function clearBuzz() {
+function clearBuzz(keepLocked) { // keepLocked: a new clue wipes the buzz queue but wrong teams stay out
   const p = live().prompt; if (!p || !code) return;
-  remove(R(code, "buzz/" + p.id)); update(R(code, "prompt"), { locked: [], open: true });
-  p.locked = []; p.open = true; commit();
+  const lk = keepLocked ? (p.locked || []) : [];
+  remove(R(code, "buzz/" + p.id)); update(R(code, "prompt"), { locked: lk, open: true });
+  p.locked = lk; p.open = true; commit();
 }
 
 function patchPrompt(extra) {
