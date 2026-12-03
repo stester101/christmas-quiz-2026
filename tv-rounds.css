@@ -281,3 +281,22 @@
 .tvo-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(8px,1vw,18px);max-width:92vw}
 .tvo-chips span{display:flex;align-items:center;gap:.5em;padding:.5em 1em;border-radius:999px;border:2px solid rgba(243,243,241,.2);font-size:clamp(20px,2.2vw,44px);opacity:.55}
 .tvo-chips span.on{opacity:1;border-color:var(--c);background:rgba(243,243,241,.08)}
+
+/* be unique: flip reveal */
+.uqflip{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:clamp(10px,1.4vw,26px);perspective:1400px}
+.uqc{position:relative;min-height:clamp(150px,22vh,320px);border-radius:22px 6px 22px 22px;font-family:var(--display)}
+.uqf,.uqb{position:absolute;inset:0;border-radius:inherit;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.25em;padding:.7em 1em;backface-visibility:hidden;overflow:hidden}
+.uqf{background:var(--c);color:#1f231f;box-shadow:0 12px 34px rgba(0,0,0,.4)}
+.uqf small{display:flex;align-items:center;gap:.4em;font-size:var(--t);font-weight:600}
+.uqf small i{width:.6em;height:.6em;border-radius:50%;background:#1f231f}
+.uqf b{font-size:clamp(24px,3.2vw,70px);font-weight:600;letter-spacing:-.02em;overflow-wrap:anywhere;line-height:1.05;position:relative;z-index:1}
+.uqv{font-family:var(--mono);font-weight:700;font-size:clamp(18px,1.9vw,40px);position:relative;z-index:1}
+.uqgrey{position:absolute;inset:0;background:rgba(70,74,70,.93)}
+.uqc.gone .uqf{color:#1f231f}
+.uqc.gone .uqf small,.uqc.gone .uqf b,.uqc.gone .uqv{color:#d3d3cc;z-index:1;position:relative}
+.uqc.gone .uqf small i{background:var(--c)}
+.uqstamp{position:absolute;z-index:2;top:.45em;right:.5em;white-space:nowrap;text-align:center;transform:rotate(-14deg);font-style:normal;font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:clamp(16px,1.7vw,36px);color:#F0787D;border:.12em solid #F0787D;border-radius:.25em;padding:.05em .2em;background:rgba(31,35,31,.55)}
+.uqb{opacity:0;background:repeating-linear-gradient(135deg,var(--c) 0 18px,color-mix(in srgb,var(--c) 82%,#000) 18px 36px);color:#1f231f;box-shadow:0 12px 34px rgba(0,0,0,.4)}
+.uqb small{font-size:var(--t);font-weight:600;background:rgba(255,255,255,.75);padding:.15em .7em;border-radius:999px}
+.uqb b{font-size:clamp(60px,7vw,150px);font-weight:700;line-height:1}
+.uqnone{grid-column:1/-1;text-align:center;margin:.6em 0 0;font-family:var(--display);font-weight:600;font-size:clamp(26px,3vw,60px);color:#F0787D}

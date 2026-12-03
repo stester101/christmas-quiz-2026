@@ -1,6 +1,7 @@
 // tv side of the quiz: draws whatever the host is running (from S.quiz + S.live). never writes anything.
 // looks live in tv-rounds.css. every reveal is built in its final state first; animations only decorate it,
 // so with reduced motion (or a pulled-back review question) the final state shows straight away.
+import { play } from "./sounds.js";
 import { Q, TYPES, norm, PAPER, rulesText, sc, ladderOf, worthAt } from "./quiz-host.js";
 export const ELF_SVG = '<svg viewBox="0 0 100 124" aria-hidden="true"><path d="M22 50 L52 2 L80 50Z" fill="#2E9E5E"/><circle cx="52" cy="4" r="6" fill="#F5C451"/><rect x="16" y="45" width="68" height="11" rx="5.5" fill="#F3F3F1"/><path d="M26 68 L8 56 L28 82Z" fill="#E8B88C"/><path d="M74 68 L92 56 L72 82Z" fill="#E8B88C"/><ellipse cx="50" cy="74" rx="26" ry="24" fill="#F2C9A0"/><circle class="eye" cx="41" cy="70" r="3.2" fill="#262A26"/><circle class="eye" cx="59" cy="70" r="3.2" fill="#262A26"/><circle cx="35" cy="80" r="4" fill="#F0787D" opacity=".45"/><circle cx="65" cy="80" r="4" fill="#F0787D" opacity=".45"/><path d="M42 84 Q50 91 58 84" stroke="#262A26" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M26 96 L50 108 L74 96 L76 124 L24 124Z" fill="#D94B4B"/><circle cx="50" cy="110" r="3" fill="#F5C451"/></svg>';
 
@@ -259,27 +260,64 @@ function drawMap(q, it, R) {
 }
 
 /* ---------- be unique ---------- */
+// one face-down card per team. they flip one at a time; when an answer matches one already showing, every card
+// with it gets stamped CLASH. once all are up, the answers nobody else said light up one by one with their points.
+// the static html is the finished state, so a review or reduced motion just shows the result.
+const usnd = (ms, n) => later(ms, () => { if (!S.soundOff) play(n); });
 function uniqueReveal(q, r, it, R) {
   const box = document.getElementById("qcards"); if (!box) return;
   const ans = R.answers || {}, bad = R.bad || {}, pts = R.pts || {}, merge = R.merge || {};
-  const ks = Object.keys(ans), g = {};
-  ks.forEach(k => { if (bad[k]) return; const n = merge[k] || norm(ans[k]); (g[n] = g[n] || []).push(k); });
-  const clashes = Object.values(g).filter(a => a.length > 1), uniq = Object.values(g).filter(a => a.length === 1).map(a => a[0]).sort((a, b) => (pts[b] || 0) - (pts[a] || 0) || String(ans[a]).localeCompare(String(ans[b])));
-  const invalid = ks.filter(k => bad[k]);
+  const ks = Object.keys(ans);
   if (!ks.length) { box.innerHTML = '<div class="tvbox"><p class="qsub">no answers this time</p></div>'; return; }
-  const cols = n => n <= 4 ? Math.max(1, n) : n <= 6 ? 3 : 4;
-  const clash = a => '<div class="uq clash"><b>' + e(ans[a[0]]) + '</b><span>said by ' + a.length + ' teams</span><p>' + a.map(k => e(tn(k))).join(", ") + '</p></div>';
-  const bd = k => '<div class="uq clash bad"><b>' + e(ans[k]) + '</b><span>not valid</span><p>' + e(tn(k)) + '</p></div>';
-  const good = k => '<div class="uq good" style="--c:' + col(k) + '"><small><i></i>' + e(tn(k)) + '</small><b>' + e(ans[k]) + '</b><span>' + (pts[k] ? '+' + pts[k] : 'unique!') + '</span></div>';
-  box.innerHTML = (clashes.length || invalid.length ? '<div class="uqsec"><h3>clashed, no points</h3><div class="uqg" id="uqc" style="--cols:' + cols(clashes.length + invalid.length) + '">' + clashes.map(clash).join("") + invalid.map(bd).join("") + '</div></div>' : '') +
-    (uniq.length ? '<div class="uqsec"><h3>unique answers</h3><div class="uqg" id="uqu" style="--cols:' + cols(uniq.length) + '">' + uniq.map(good).join("") + '</div></div>' : '');
-  const nc = clashes.length + invalid.length, cs = Math.min(220, 1400 / Math.max(1, nc)), us = Math.max(350, Math.min(850, 5000 / Math.max(1, uniq.length)));
-  box.querySelectorAll("#uqc .uq").forEach((c, i) => A(c, [{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], { delay: 200 + i * cs }));
-  const base = 500 + nc * cs + (nc ? 500 : 0);
-  box.querySelectorAll("#uqu .uq").forEach((c, i) => {
-    A(c, [{ opacity: 0, transform: "translateY(24px) scale(.85)" }, { opacity: 1, transform: "scale(1.05)", offset: .65 }, { opacity: 1, transform: "none" }], { duration: 600, delay: base + i * us, easing: SPR });
-    A(c.querySelector("span"), [{ opacity: 0, transform: "scale(0)" }, { opacity: 1, transform: "scale(1.5)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 500, delay: base + i * us + 300, easing: SPR });
+  const grp = k => bad[k] ? "!" + k : merge[k] || norm(ans[k]);
+  // a steady shuffle (same order if the tv reloads)
+  let seed = (q.r + 1) * 97 + (q.i + 1) * 31;
+  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const order = ks.slice().sort((a, b) => a - b).map(k => [rnd(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const n = order.length, step = n <= 4 ? 1500 : n <= 6 ? 1150 : 900, t0 = 900;
+  const flipAt = {}, stampAt = {};
+  order.forEach((k, i) => {
+    flipAt[k] = t0 + i * step;
+    if (bad[k]) { stampAt[k] = flipAt[k] + 450; return; }
+    const before = order.slice(0, i).filter(x => !bad[x] && grp(x) === grp(k));
+    if (before.length) [k].concat(before).forEach(x => { if (stampAt[x] == null) stampAt[x] = flipAt[k] + 450; });
   });
+  const uniq = order.filter(k => stampAt[k] == null), done = t0 + n * step + 300;
+  const verdictAt = {}; uniq.forEach((k, i) => { verdictAt[k] = done + i * 900; });
+  const cols = n <= 4 ? Math.max(1, n) : n <= 6 ? 3 : 4;
+  box.innerHTML = '<div class="uqflip" style="--cols:' + cols + '">' + order.map(k => {
+    const u = stampAt[k] == null, tag = bad[k] ? 'not valid' : u ? (pts[k] ? '+' + pts[k] + ' unique!' : 'unique!') : 'clash';
+    return '<div class="uqc' + (u ? ' good' : ' gone') + '" data-k="' + k + '" style="--c:' + col(k) + '">' +
+      '<div class="uqf"><small><i></i>' + e(tn(k)) + '</small><b>' + e(ans[k]) + '</b><span class="uqv">' + tag + '</span>' + (u ? '' : '<div class="uqgrey"></div><em class="uqstamp">' + (bad[k] ? 'not valid' : 'clash!') + '</em>') + '</div>' +
+      '<div class="uqb"><small>' + e(tn(k)) + '</small><b>?</b></div></div>';
+  }).join("") + '</div>' + (uniq.length ? '' : '<p class="uqnone">nobody was unique. no points!</p>');
+  if (still) return;
+  usnd(150, "drumroll");
+  box.querySelectorAll(".uqc").forEach((c, i) => {
+    const k = c.dataset.k, f = flipAt[k];
+    A(c, [{ opacity: 0, transform: "translateY(30px) scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 100 + i * 90, easing: SPR });
+    const back = c.querySelector(".uqb"), front = c.querySelector(".uqf");
+    back.animate([{ opacity: 1, transform: "rotateY(0)" }, { opacity: 1, transform: "rotateY(0)", offset: f / (f + 260) }, { opacity: 0, transform: "rotateY(90deg)" }], { duration: f + 260, easing: "linear" });
+    A(front, [{ opacity: 0, transform: "rotateY(-90deg)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: f + 240, easing: OUT });
+    usnd(f + 240, "pop");
+    if (stampAt[k] != null) {
+      const t = stampAt[k];
+      A(c.querySelector(".uqgrey"), [{ opacity: 0 }, { opacity: 1 }], { duration: 350, delay: t });
+      A(c.querySelector(".uqstamp"), [{ opacity: 0, transform: "rotate(-14deg) scale(2.4)" }, { opacity: 1, transform: "rotate(-14deg) scale(.92)", offset: .7 }, { opacity: 1, transform: "rotate(-14deg) scale(1)" }], { duration: 420, delay: t, easing: OUT });
+      A(c.querySelector(".uqv"), [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: t + 200 });
+      A(c, [{ transform: "none" }, { transform: "translateX(-10px)" }, { transform: "translateX(9px)" }, { transform: "translateX(-5px)" }, { transform: "none" }], { duration: 420, delay: t, fill: "none" });
+    } else {
+      const t = verdictAt[k];
+      A(c.querySelector(".uqv"), [{ opacity: 0, transform: "scale(0)" }, { opacity: 1, transform: "scale(1.6)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 550, delay: t, easing: SPR });
+      A(c, [{ transform: "none", boxShadow: "0 0 0 0 transparent" }, { transform: "scale(1.08)", boxShadow: "0 0 60px 10px var(--c)", offset: .5 }, { transform: "none" }], { duration: 900, delay: t, fill: "none" });
+      A(front, [{ filter: "saturate(.35) brightness(.8)" }, { filter: "none" }], { duration: 400, delay: t, fill: "backwards" });
+    }
+  });
+  new Set(Object.values(stampAt)).forEach(t => usnd(t, "wrong"));
+  uniq.forEach(k => usnd(verdictAt[k], "right"));
+  const end = uniq.length ? done + (uniq.length - 1) * 900 + 300 : done;
+  if (uniq.length) later(end, () => confetti());
+  else { A(box.querySelector(".uqnone"), [{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: end, easing: SPR }); usnd(end, "wrong"); }
 }
 
 /* ---------- bluffage ---------- */
