@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mx85lqkq","./extras.js":"./extras.js?v=mx85lqkq","./firebase-config.js":"./firebase-config.js?v=mx85lqkq","./library.js":"./library.js?v=mx85lqkq","./phones-host.js":"./phones-host.js?v=mx85lqkq","./pics.js":"./pics.js?v=mx85lqkq","./quiz-host.js":"./quiz-host.js?v=mx85lqkq","./quiz-link.js":"./quiz-link.js?v=mx85lqkq","./quiz-tv.js":"./quiz-tv.js?v=mx85lqkq","./rail.js":"./rail.js?v=mx85lqkq","./setup.js":"./setup.js?v=mx85lqkq","./sounds.js":"./sounds.js?v=mx85lqkq","./tv-extras.js":"./tv-extras.js?v=mx85lqkq"}}</script>
+<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mx85rj1t","./extras.js":"./extras.js?v=mx85rj1t","./firebase-config.js":"./firebase-config.js?v=mx85rj1t","./library.js":"./library.js?v=mx85rj1t","./phones-host.js":"./phones-host.js?v=mx85rj1t","./pics.js":"./pics.js?v=mx85rj1t","./quiz-host.js":"./quiz-host.js?v=mx85rj1t","./quiz-link.js":"./quiz-link.js?v=mx85rj1t","./quiz-tv.js":"./quiz-tv.js?v=mx85rj1t","./rail.js":"./rail.js?v=mx85rj1t","./setup.js":"./setup.js?v=mx85rj1t","./sounds.js":"./sounds.js?v=mx85rj1t","./tv-extras.js":"./tv-extras.js?v=mx85rj1t"}}</script>
 </head>
 <body>
 <title>quiz night host</title>
@@ -721,7 +721,7 @@ details.backup summary{cursor:pointer;color:var(--muted);font-size:13px}
 #soundnote{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;font-family:var(--mono);font-size:12px;color:var(--muted);background:rgba(20,24,22,.85);border:1px solid var(--line);padding:6px 12px;border-radius:999px}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
-<link rel="stylesheet" href="./tv-rounds.css?v=mx85lqkq">
+<link rel="stylesheet" href="./tv-rounds.css?v=mx85rj1t">
 
 <div id="sky" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <canvas id="snow" aria-hidden="true" hidden></canvas>
@@ -794,11 +794,11 @@ let view="host";
 /* ---------- client colours + tags ---------- */
 function clientKeys(){const s=new Set();S.people.forEach(p=>norm(p.clients).forEach(c=>s.add(c)));return [...s].sort()}
 function ccol(c){const k=String(c).trim().toLowerCase();const i=clientKeys().indexOf(k);return PAL[(i<0?0:i)%PAL.length]}
-// consultants: their client(s). staff: job role, then any account(s).
-function tags(p){if(!p)return "";let h="";if(p.role==="staff")h+='<span class="tg staff">'+esc(p.title||"staff")+'</span>';(p.clients||[]).forEach(c=>{h+='<span class="tg" style="--c:'+ccol(c)+'">'+esc(c)+'</span>'});return h}
+// guests are just names (plus an optional captain preference), so there are no tags to show
+function tags(p){return ""}
 
 /* ---------- team maker ---------- */
-function shares(a,b){const A=norm(P(a)?.clients),B=norm(P(b)?.clients);return A.some(c=>B.includes(c))}
+function shares(a,b){return false}
 function clashWith(id,arr){let n=0;for(const m of arr)if(m!==id&&shares(id,m))n++;return n}
 function totalClashes(teams){let n=0;teams.forEach(t=>t.forEach((a,i)=>t.slice(i+1).forEach(b=>{if(shares(a,b))n++})));return n}
 const capSig=()=>S.captains.join(",")+"|"+S.nTeams;
@@ -914,29 +914,21 @@ function renderHost(){
 function counts(){const h=here(),c=h.filter(p=>p.role!=="staff").length;return {all:h.length,cons:c,staff:h.length-c,exp:expected().length}}
 
 function regHTML(){
-  const ed=editing?P(editing):null,isStaff=!!(ed&&ed.role==="staff");
-  const clients=[...new Set(S.people.flatMap(p=>(p.clients||[]).map(c=>c.trim())).filter(Boolean))].sort();
+  const ed=editing?P(editing):null;
   return '<section class="grid2"><div class="col">'+
   '<form class="panel lead" id="addForm" autocomplete="off">'+
     '<h2>'+(ed?'edit '+esc(ed.name):'add someone')+'</h2>'+
     (ed?'':'<p class="sub">for anyone not on the guest list. they\'re checked in straight away.</p>')+
     '<div class="field"><label for="fName">name</label><input type="text" id="fName" maxlength="40" required value="'+(ed?esc(ed.name):'')+'"></div>'+
-    '<div class="field"><span class="lbl" id="roleL">role</span><div class="seg" role="radiogroup" aria-labelledby="roleL">'+
-      '<input type="radio" name="role" id="rC" value="consultant"'+(!isStaff?' checked':'')+'><label for="rC">consultant</label>'+
-      '<input type="radio" name="role" id="rS" value="staff"'+(isStaff?' checked':'')+'><label for="rS">staff</label></div></div>'+
-    '<div class="field" id="titleF"'+(isStaff?'':' hidden')+'><label for="fTitle">job role</label><input type="text" id="fTitle" maxlength="40" placeholder="e.g. account manager" value="'+(ed?esc(ed.title||''):'')+'"></div>'+
-    '<div class="field" id="capF"'+(isStaff?'':' hidden')+'><span class="lbl" id="capL">captain</span><div class="seg" role="radiogroup" aria-labelledby="capL">'+
+    '<div class="field" id="capF"><span class="lbl" id="capL">captain</span><div class="seg" role="radiogroup" aria-labelledby="capL">'+
       [["","no"],["nominated","nominated"],["confirmed","confirmed"]].map(([v,l],i)=>'<input type="radio" name="capPref" id="cp'+i+'" value="'+v+'"'+(((ed&&ed.capPref)||"")===v?' checked':'')+'><label for="cp'+i+'">'+l+'</label>').join("")+
-      '</div><p class="sub">confirmed: always a captain. nominated: steps in when more teams are needed.</p></div>'+
-    '<div class="field"><label for="fClient" id="fClientL">'+(isStaff?'account(s)':'client(s)')+'</label><input type="text" id="fClient" list="clientList" maxlength="80" placeholder="e.g. northbank, meridian health" value="'+(ed?esc((ed.clients||[]).join(", ")):'')+'">'+
-      '<datalist id="clientList">'+clients.map(c=>'<option value="'+esc(c)+'">').join("")+'</datalist>'+
-      '<p class="sub">put a comma between several. shown on the tv, and used to keep people from the same client on different teams.</p></div>'+
+      '</div><p class="sub">optional. confirmed: always a captain. nominated: steps in when more teams are needed.</p></div>'+
     '<p class="sub" id="formMsg"></p>'+
     '<div class="row"><button class="btn main grow" type="submit">'+(ed?'save changes':'check in')+'</button>'+(ed?'<button class="btn" type="button" id="cancelEd">cancel</button>':'')+'</div>'+
   '</form>'+
   '<details class="panel" id="gl"'+(S.people.length?'':' open')+'><summary>load a guest list</summary>'+
-    '<p class="sub">paste from a spreadsheet, one person per row: <code>name</code>, <code>client(s)</code>, then for staff only <code>job role</code> and <code>captain</code> (confirmed or nominated, or leave blank). columns can be copied straight from the spreadsheet, or split with <code>|</code>. guests start as expected; tap arrived as they come in.</p>'+
-    '<textarea id="gText" aria-label="guest list" placeholder="Sam Ito&#9;northbank&#10;Ruby Cole&#9;meridian health, civic gov&#10;Jo Penn | northbank | account manager"></textarea>'+
+    '<p class="sub">one name per row. to mark captains, add <code>| confirmed</code> or <code>| nominated</code> after the name (or put it in a second spreadsheet column). guests start as expected; tap arrived as they come in.</p>'+
+    '<textarea id="gText" aria-label="guest list" placeholder="Sam Ito&#10;Ruby Cole | confirmed&#10;Jo Penn | nominated"></textarea>'+
     '<div class="row"><button class="btn" type="button" id="gAdd">add to guest list</button><span class="sub" id="gMsg"></span></div>'+
   '</details></div>'+
   '<div class="panel" id="listPanel"></div></section>';
@@ -950,16 +942,13 @@ function bindReg(){
     const dupe=S.people.find(p=>p.name.toLowerCase()===name.toLowerCase()&&p.id!==editing);
     if(dupe&&!editing&&dupe.arrived===false){arrive(dupe.id);$("fName").value="";return}
     if(dupe&&$("formMsg").dataset.ok!==name){$("formMsg").textContent=name+" is already checked in. press check in again to add a second "+name+".";$("formMsg").dataset.ok=name;return}
-    const clients=$("fClient").value.split(/[,;]/).map(s=>s.trim()).filter(Boolean);
-    const role=f.querySelector("input[name=role]:checked").value;
-    const title=role==="staff"?$("fTitle").value.trim():"";
-    const capPref=role==="staff"?((f.querySelector("input[name=capPref]:checked")||{}).value||""):"";
+    const clients=[],role="guest",title="";
+    const capPref=(f.querySelector("input[name=capPref]:checked")||{}).value||"";
     if(editing){const p=P(editing);Object.assign(p,{name,clients,role,title,capPref});say(name+" updated");editing=null}
     else{const p={id:S.nextId++,name,clients,role,title,capPref,arrived:true,t:Date.now(),at:Date.now()};S.people.push(p);justAdded=p.id;say(name+" checked in")}
     save();renderHost();$("fName").focus();
   });
   const c=$("cancelEd");if(c)c.addEventListener("click",()=>{editing=null;renderHost()});
-  f.querySelectorAll("input[name=role]").forEach(r=>r.addEventListener("change",()=>{const s=$("rS").checked;$("titleF").hidden=!s;$("capF").hidden=!s;$("fClientL").textContent=s?"account(s)":"client(s)"}));
   $("gAdd").addEventListener("click",importList);
   if(!editing&&!S.people.length)$("gText").focus();
 }
@@ -970,10 +959,9 @@ function importList(){
     const cols=(l.includes("\t")?l.split("\t"):l.split("|")).map(s=>s.trim());
     const name=(cols[0]||"").replace(/\s+/g," ");
     if(!name||(i===0&&/^name$/i.test(name)))return;
-    const clients=(cols[1]||"").split(/[,;]/).map(s=>s.trim()).filter(Boolean);
-    const title=cols[2]||"",cp=(cols[3]||"").trim().toLowerCase();
-    const capPref=/^c/.test(cp)?"confirmed":/^n/.test(cp)?"nominated":"";
-    const role=(title||capPref)?"staff":"consultant";
+    const cp=cols.slice(1).map(s=>s.toLowerCase()).find(s=>/^(confirmed|nominated|captain|yes)$/.test(s))||"";
+    const capPref=cp==="nominated"?"nominated":cp?"confirmed":"";
+    const clients=[],role="guest",title="";
     const ex=S.people.find(p=>p.name.toLowerCase()===name.toLowerCase());
     if(ex){Object.assign(ex,{clients,role,title,capPref});upd++}
     else{S.people.push({id:S.nextId++,name,clients,role,title,capPref,arrived:false,t:Date.now()+i});add++}
@@ -1000,7 +988,7 @@ function renderPeople(){
 }
 function renderHead(){
   syncTeams();const c=counts(),h=$("lhead");if(!h)return;
-  h.innerHTML='<div class="ph"><h2>'+c.all+' here'+(c.exp?' <span style="color:var(--muted)">· '+c.exp+' expected</span>':'')+'</h2><div class="stats"><span><b>'+c.cons+'</b> consultants</span><span><b>'+c.staff+'</b> staff</span><span>about <b>'+(c.all?Math.round(c.all/S.nTeams*10)/10:0)+'</b> per team</span></div></div>'+
+  h.innerHTML='<div class="ph"><h2>'+c.all+' here'+(c.exp?' <span style="color:var(--muted)">· '+c.exp+' expected</span>':'')+'</h2><div class="stats"><span>about <b>'+(c.all?Math.round(c.all/S.nTeams*10)/10:0)+'</b> per team</span></div></div>'+
     (S.example?'<div class="banner">these are made-up example guests. clear them before the night.<button class="btn sm warn" data-act="clearEx">clear examples</button></div>':'');
   const f=$("lfoot");
   if(f)f.innerHTML='<div class="row"><span class="sub grow">'+(c.all<S.nTeams?'you need at least '+S.nTeams+' people here for '+S.nTeams+' teams.':'everyone here? pick your captains next.'+(c.exp?' expected guests who haven\'t arrived are left out.':''))+'</span><button class="btn main" data-go="captains"'+(c.all<S.nTeams?' disabled':'')+'>pick captains →</button></div>';
@@ -1022,10 +1010,7 @@ function filterBar(pool){
   const clients=[...new Set(pool.flatMap(p=>norm(p.clients)))].sort();
   const group=(name,chips)=>chips.replace(/\s/g,"")?'<div class="fg"><span>'+name+'</span>'+chips+'</div>':'';
   return '<div class="filters">'+
-    group("who",chip("role","consultant","consultants",cnt(p=>p.role!=="staff"))+chip("role","staff","staff",cnt(p=>p.role==="staff")))+
     group("captain",chip("cap","confirmed","confirmed",cnt(p=>p.capPref==="confirmed"))+chip("cap","nominated","nominated",cnt(p=>p.capPref==="nominated")))+
-    group("team",titles.map(t=>chip("title",t,t,cnt(p=>(p.title||"").trim().toLowerCase()===t))).join(""))+
-    group("client",clients.map(c=>chip("client",c,c,cnt(p=>norm(p.clients).includes(c)),' style="--c:'+ccol(c)+'" data-dot="1"')).join(""))+
     (anyFilt()?'<div class="fg"><span></span><button type="button" class="btn sm" data-act="filtClear">clear filters</button></div>':'')+
   '</div>';
 }
@@ -1072,9 +1057,9 @@ function teamsHTML(){
   const cl=totalClashes(S.teams.map(t=>t.members));
   const hasClients=here().some(p=>norm(p.clients).length);
   return '<section class="panel lead">'+
-   '<div class="ph"><h2>teams</h2><div class="stats"><span><b'+(cl&&S.spread?' style="color:var(--coral)"':'')+'>'+cl+'</b> same-client pairs</span><span>sizes <b>'+S.teams.map(t=>t.members.length).join(" · ")+'</b></span></div></div>'+
+   '<div class="ph"><h2>teams</h2><div class="stats"><span>sizes <b>'+S.teams.map(t=>t.members.length).join(" · ")+'</b></span></div></div>'+
    lateBanner()+
-   '<div class="row"><label class="switch"><input type="checkbox" id="spread"'+(S.spread?' checked':'')+'><i></i>keep people from the same client apart</label>'+(hasClients?'':'<span class="sub">no clients entered yet, so this has no effect.</span>')+'<span class="grow"></span><button class="btn" data-act="shuffle">shuffle again</button></div>'+
+   '<div class="row"><span class="grow"></span><button class="btn" data-act="shuffle">shuffle again</button></div>'+
    '<p class="sub">'+(selMem?'now tap the team to move '+esc(P(selMem).name)+' to. tap them again to cancel.':'to move someone, tap their name, then tap another team. captains stay put; change them on the captains tab. edits show on the tv straight away.')+'</p>'+
   '</section>'+
   '<section class="teams">'+S.teams.map((t,k)=>'<div class="team'+(selMem&&!t.members.includes(selMem)?' target':'')+'" data-act="moveTo" data-k="'+k+'">'+
@@ -1122,7 +1107,7 @@ $("hmain").addEventListener("click",e=>{
     if(k>=0)S.captains.splice(k,1);else if(S.captains.length<S.nTeams)S.captains.push(id);else{say("already "+S.nTeams+" captains. tap one to remove them first.");return}
     save();renderHost();const nb=document.querySelector('.capbtn[data-id="'+id+'"]');if(nb){nb.classList.add("ack");nb.focus()}
   }
-  else if(a==="capRand"){const free=here().filter(p=>!S.captains.includes(p.id));const pool=shuffle(free.filter(p=>p.role!=="staff").map(p=>p.id)).concat(shuffle(free.filter(p=>p.role==="staff").map(p=>p.id)));while(S.captains.length<S.nTeams&&pool.length)S.captains.push(pool.shift());save();renderHost()}
+  else if(a==="capRand"){const free=here().filter(p=>!S.captains.includes(p.id));const rk={confirmed:0,nominated:1},pool=shuffle(free.map(p=>p.id)).sort((a,b)=>(rk[P(a).capPref]??2)-(rk[P(b).capPref]??2));while(S.captains.length<S.nTeams&&pool.length)S.captains.push(pool.shift());save();renderHost()}
   else if(a==="capClear"){S.captains=[];save();renderHost()}
   else if(a==="shuffle"){assign();save();renderHost();say("teams shuffled")}
   else if(a==="placeLate"){placeLate();save();renderHost();say("late arrivals added")}
@@ -1155,7 +1140,7 @@ function loadExamples(){
   const titles=["account manager","talent partner","delivery lead","marketing","finance","account director"];
   S=clone(BLANK);S.example=true;findQ="";
   names.forEach((n,i)=>{const staff=i%6===5,k=Math.floor(i/6);const c=staff?(k%2===0?[cl[k]]:[]):[cl[i%6===0?0:(i*7)%6]].concat(i%9===0?[cl[(i+2)%6]]:[]);
-    S.people.push({id:S.nextId++,name:n+" (example)",clients:[...new Set(c)],role:staff?"staff":"consultant",title:staff?titles[k]:"",capPref:staff?(k<2?"confirmed":k<4?"nominated":""):"",arrived:i<20,t:Date.now()+i,at:i<20?Date.now()+i:0})});
+    S.people.push({id:S.nextId++,name:n+" (example)",clients:[],role:"guest",title:"",capPref:i%9===0?(i<18?"confirmed":"nominated"):"",arrived:i<20,t:Date.now()+i,at:i<20?Date.now()+i:0})});
   save();renderHost();
 }
 
@@ -1226,7 +1211,7 @@ function tvCaptains(entering){
     const id=S.captains[k];if(lastCaps[k]===id&&!fresh)continue;
     const slot=$("cs-"+k);if(!slot)continue;const back=slot.querySelector(".cback"),p=id&&P(id);
     if(p){
-      back.className="cback"+(p.role==="staff"?" staff":"");back.style.setProperty("--c",bubColor(p));
+      back.className="cback"+"";back.style.setProperty("--c",bubColor(p));
       back.innerHTML='<b>'+esc(p.name)+'</b><small>'+esc(gSub(p))+'</small>';
       const nb=back.querySelector("b");nb.style.fontSize="";const max=back.clientWidth*.86;if(nb.scrollWidth>max)nb.style.fontSize=(parseFloat(getComputedStyle(nb).fontSize)*max/nb.scrollWidth).toFixed(1)+"px";
       const flipNow=()=>{slot.classList.remove("noanim");slot.classList.add("on");const r=slot.getBoundingClientRect();setTimeout(()=>burst(r.left+r.width/2,r.top+r.height/2,TEAM_COLS[k%TEAM_COLS.length]),450)};
@@ -1250,12 +1235,12 @@ function tvCaptains(entering){
 const G={el:null,svg:null,m:new Map(),slotOf:new Map(),slots:[],cap:0,fs:20,ready:false,mode:"welcome",geo:null};
 const LIGHTS=["#D4FF52","#F0787D","#F5C451","#8FD3FF","#F3F3F1"];
 function f1(n){return (+n).toFixed(1)}
-function bubColor(p){return p.role==="staff"?"#D4FF52":p.clients&&p.clients[0]?ccol(p.clients[0]):"#CCCCC7"}
-function gSub(p){return p.role==="staff"?(p.title||"staff")+((p.clients||[]).length?" · "+p.clients.join(" · "):""):(p.clients||[]).join(" · ")}
+function bubColor(p){return PAL[(p.id||0)%PAL.length]}
+function gSub(p){return ""}
 // confirmed captains (from the guest list) and anyone picked as captain get a badge on their name tag
 const isCap=p=>p.capPref==="confirmed"||(S.captains||[]).includes(p.id);
 function gTagHTML(p,sub){const th=[1.5,.7,1.1][p.id%3];
-  return '<div class="gdrop"><div class="gsw" style="--sd:'+(2.9+(p.id*37%17)/10).toFixed(1)+'s;--sdl:-'+((p.id*53)%40/10).toFixed(1)+'s;--th:'+th+'em"><div class="gcard'+(p.role==="staff"?" staff":"")+'">'+(isCap(p)?'<i class="gcap"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .6l1.3 2.8 3 .3-2.3 2 .7 3L5 7.2 2.3 8.7l.7-3L.7 3.7l3-.3z" fill="currentColor"/></svg>captain</i>':'')+'<b>'+esc(p.name)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div></div></div>'}
+  return '<div class="gdrop"><div class="gsw" style="--sd:'+(2.9+(p.id*37%17)/10).toFixed(1)+'s;--sdl:-'+((p.id*53)%40/10).toFixed(1)+'s;--th:'+th+'em"><div class="gcard'+""+'">'+(isCap(p)?'<i class="gcap"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .6l1.3 2.8 3 .3-2.3 2 .7 3L5 7.2 2.3 8.7l.7-3L.7 3.7l3-.3z" fill="currentColor"/></svg>captain</i>':'')+'<b>'+esc(p.name)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div></div></div>'}
 function gMount(el,mode){Object.assign(G,{el,svg:el.querySelector("svg"),mode:mode||"welcome",ready:false,cap:0,slots:[],geo:null});G.m.clear();G.slotOf.clear()}
 function gMake(p){const el=document.createElement("div");el.className="gtag wait";G.el.appendChild(el);const o={el,html:"",id:p.id,w:0,h:0};G.m.set(p.id,o);gFill(o,p);return o}
 function gFill(o,p){const html=gTagHTML(p,gSub(p));if(o.html!==html){o.el.innerHTML=html;o.html=html;o.w=0}o.el.style.setProperty("--c",bubColor(p))}
@@ -1600,7 +1585,7 @@ function castStart(){
    every flight is a smooth curve (many sampled points), elements are rendered at their landing size so they stay
    sharp, and each landing is a short crossfade into the real tag, so nothing jumps. */
 let lastShown=null;
-function mtHTML(id,cap){const p=P(id),sub=p.role==="staff"?(p.title||"staff"):(p.clients||[])[0]||"";return '<span data-id="'+id+'" class="mt'+(p.role==="staff"?" staff":"")+(cap?" cap":"")+'" style="--c:'+bubColor(p)+'"><b>'+esc(p.name)+'</b>'+(cap?'<em>captain</em>':sub?'<small>'+esc(sub)+'</small>':'')+'</span>'}
+function mtHTML(id,cap){const p=P(id),sub="";return '<span data-id="'+id+'" class="mt'+""+(cap?" cap":"")+'" style="--c:'+bubColor(p)+'"><b>'+esc(p.name)+'</b>'+(cap?'<em>captain</em>':sub?'<small>'+esc(sub)+'</small>':'')+'</span>'}
 function capEl(k,id){const c=$("bcap-"+k);c.innerHTML=mtHTML(id,true);return c.firstChild}
 function memEl(k,id){const li=document.createElement("li");li.innerHTML=mtHTML(id,false);$("bm-"+k).appendChild(li);return li.firstChild}
 function bump(k,n){const c=$("bc-"+k);if(!c)return;c.textContent=n;c.animate&&c.animate([{transform:"scale(1)"},{transform:"scale(1.45)"},{transform:"scale(1)"}],{duration:420,easing:"cubic-bezier(.3,1.3,.5,1)"})}
@@ -1640,7 +1625,7 @@ async function capMoment(k,id,tok){
   if(!p){target.style.opacity="";bump(k,1);return}
   board.classList.add("lit");
   const big=document.createElement("div");big.className="bigcard";big.style.setProperty("--tc",col);big.style.setProperty("--c",bubColor(p));
-  big.innerHTML='<div class="bigin'+(p.role==="staff"?" staff":"")+'"><span class="bk">captain of '+esc(t.name)+'</span><b>'+esc(p.name)+'</b><small>'+esc(gSub(p))+'</small></div>';
+  big.innerHTML='<div class="bigin'+""+'"><span class="bk">captain of '+esc(t.name)+'</span><b>'+esc(p.name)+'</b><small>'+esc(gSub(p))+'</small></div>';
   tvLayer().appendChild(big);const w=big.offsetWidth,h=big.offsetHeight;
   const centre={x:innerWidth/2,y:innerHeight*.47,s:1};
   let from={x:innerWidth/2,y:innerHeight+h,s:.5};
@@ -1783,16 +1768,16 @@ const _renderTv=renderTv;renderTv=function(){_renderTv();tvLive()};
 setView();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script type="module" src="./phones-host.js?v=mx85lqkq"></script>
-<script type="module" src="./quiz-host.js?v=mx85lqkq"></script>
-<script type="module" src="./quiz-tv.js?v=mx85lqkq"></script>
-<script type="module" src="./library.js?v=mx85lqkq"></script>
-<script type="module" src="./builder.js?v=mx85lqkq"></script>
-<script type="module" src="./setup.js?v=mx85lqkq"></script>
-<script type="module" src="./tv-extras.js?v=mx85lqkq"></script>
-<script type="module" src="./pics.js?v=mx85lqkq"></script>
-<script type="module" src="./extras.js?v=mx85lqkq"></script>
-<script type="module" src="./rail.js?v=mx85lqkq"></script>
+<script type="module" src="./phones-host.js?v=mx85rj1t"></script>
+<script type="module" src="./quiz-host.js?v=mx85rj1t"></script>
+<script type="module" src="./quiz-tv.js?v=mx85rj1t"></script>
+<script type="module" src="./library.js?v=mx85rj1t"></script>
+<script type="module" src="./builder.js?v=mx85rj1t"></script>
+<script type="module" src="./setup.js?v=mx85rj1t"></script>
+<script type="module" src="./tv-extras.js?v=mx85rj1t"></script>
+<script type="module" src="./pics.js?v=mx85rj1t"></script>
+<script type="module" src="./extras.js?v=mx85rj1t"></script>
+<script type="module" src="./rail.js?v=mx85rj1t"></script>
 
 </body>
 </html>
