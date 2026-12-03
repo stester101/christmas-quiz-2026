@@ -359,25 +359,29 @@ function bluffOptions(q, r, it, R) {
 
 /* ---------- pixel reveal ---------- */
 // reveal: the picture sharpens from wherever it stopped, a flash, then the answer drops in
-let pixLast = 40, pixRev = 0, pixFrom = 40;
+let pixLast = 40, pixRev = 0, pixFrom = 40, pixFreeze = 0;
 function pixel(q, r, it, R) {
   const c = document.getElementById("qpix"); if (!c) return;
   if (q.stage === "reveal") { pixRev = performance.now(); pixFrom = Math.max(2, pixLast); } else pixRev = 0;
   const draw = () => {
     if (!c.isConnected) return;
     const lq = Q() || q; // live state: the host pauses the picture when someone buzzes
+    // freeze the moment the tv sees a buzz (does not wait for the host window to pause the clock)
+    const lk = (S.live && S.live.prompt && S.live.prompt.locked) || [], buzzed = lq.manualBuzz != null || ((S.live && S.live.buzz) || []).some(x => !lk.includes(x.team));
+    if (lq.stage === "ask" && buzzed) { if (!pixFreeze) pixFreeze = Date.now(); } else pixFreeze = 0;
+    const now = lq.pause || pixFreeze || Date.now();
     const W = c.clientWidth, H = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); c.width = W * dpr; c.height = H * dpr;
     const ctx = c.getContext("2d"); ctx.imageSmoothingEnabled = false;
     const wv = document.getElementById("qworth");
     if (wv && lq.stage === "ask") {
-      const lad = ladderOf(r), step = Math.min(lad.length - 1, Math.floor((((lq.pause || Date.now()) - lq.t0) / 1000) / ((r.dur || 30) / lad.length))), pts = lad[step], h = 'worth <b>' + pts + '</b><span class="tvpips">' + lad.map((n, k) => '<i class="' + (k >= step ? 'on' : 'off') + '"></i>').join("") + '</span>';
+      const lad = ladderOf(r), step = Math.min(lad.length - 1, Math.floor(((now - lq.t0) / 1000) / ((r.dur || 30) / lad.length))), pts = lad[step], h = 'worth <b>' + pts + '</b><span class="tvpips">' + lad.map((n, k) => '<i class="' + (k >= step ? 'on' : 'off') + '"></i>').join("") + '</span>';
       if (wv.dataset.h !== h) { wv.dataset.h = h; wv.innerHTML = h; }
       buzzBanner();
     }
     if (img && img.complete && img.naturalWidth) {
       const s = Math.min(c.width / img.naturalWidth, c.height / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s, x = (c.width - w) / 2, y = (c.height - h) / 2;
       let p = 1;
-      if (lq.stage === "ask") { const el = ((lq.pause || Date.now()) - lq.t0) / 1000; p = Math.min(1, el / (r.dur || 30)); }
+      if (lq.stage === "ask") { const el = (now - lq.t0) / 1000; p = Math.min(1, el / (r.dur || 30)); }
       let block = Math.max(1, Math.round(70 * Math.pow(1 - p, 2.2) + 1));
       if (lq.stage === "ask") pixLast = block;
       if (lq.stage === "reveal") { const t = still || !pixRev ? 1 : (performance.now() - pixRev) / PIX_SHARP; block = t >= 1 ? 1 : Math.max(1, Math.round(1 + (pixFrom - 1) * Math.pow(1 - t, 1.8))); if (t < 1) raf = requestAnimationFrame(draw); }
