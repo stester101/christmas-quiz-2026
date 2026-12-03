@@ -53,7 +53,7 @@ function render() {
   const L = window.Library, info = L && L.info && L.info();
   el.innerHTML = '<div class="ph"><h2>pre-flight</h2><span class="chip">' + done + ' of ' + c.length + ' ready</span></div>' +
     '<ul class="checks">' + c.map(x => '<li class="' + (x.ok ? 'ok' : '') + '"><i></i><b>' + x.name + '</b><span>' + x.note + '</span></li>').join("") +
-    [["spotify", "spotify ready on the speaker for guess that tune"], ["pens", "pens and answer sheets on every table"], ["charge", "chromebook plugged in, captains' phones charged"], ["hotspot", "phone hotspot ready in case the wifi drops"]]
+    [((S.quiz || {}).rounds || []).some(r => r.type === "tune") ? ["spotify", "spotify ready on the speaker for guess that tune"] : null, ((S.quiz || {}).rounds || []).some(r => r.type === "paper") ? ["pens", "pens and answer sheets on every table"] : null, ["charge", "chromebook plugged in, captains' phones charged"], ["hotspot", "phone hotspot ready in case the wifi drops"]].filter(Boolean)
       .map(([k, t]) => '<li class="' + (man[k] ? 'ok' : '') + '"><label><input type="checkbox" data-man="' + k + '"' + (man[k] ? ' checked' : '') + '> ' + t + '</label></li>').join("") + '</ul>' +
     (issues.length ? '<details class="issues"><summary>' + issues.length + ' things to fix in the rounds</summary><ul>' + issues.slice(0, 30).map(i => '<li>' + e6(i) + '</li>').join("") + '</ul></details>' : '') +
     '<div class="row"><button class="btn sm" data-s="ping">test the wifi</button>' +

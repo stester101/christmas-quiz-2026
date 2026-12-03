@@ -79,6 +79,7 @@ function botsFor(p) {
   const cur = window.QuizHost && QuizHost.current(), it = cur && cur.it;
   (S.teams || []).forEach((t, k) => {
     if ((live().online || {})[k]) return;
+    if (p.kind === "buzzer" && (p.locked || []).includes(k)) return;
     const wait = 1500 + Math.random() * (p.kind === "buzzer" ? 9000 : 12000);
     botTimers.push(setTimeout(() => {
       const P = live().prompt; if (!P || P.id !== p.id || !P.open) return;
@@ -111,7 +112,7 @@ function clearBuzz(keepLocked) { // keepLocked: a new clue wipes the buzz queue 
   const p = live().prompt; if (!p || !code) return;
   const lk = keepLocked ? (p.locked || []) : [];
   remove(R(code, "buzz/" + p.id)); update(R(code, "prompt"), { locked: lk, open: true });
-  p.locked = lk; p.open = true; commit();
+  p.locked = lk; p.open = true; commit(); botsFor(p); // bots get another go too
 }
 
 function patchPrompt(extra) {
