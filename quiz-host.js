@@ -440,7 +440,7 @@ function firstBuzz() {
 function judge(ok) {
   const q = Q(), R = res(), b = firstBuzz(); if (b == null || q.stage !== "ask") return;
   if (ok) { R.winner = b; R.pts = { [b]: pointsNow() }; q.manualBuzz = null; reveal(); }
-  else { P2().lockTeam(b); if (round().type === "clue") P2().clearBuzz(true); /* clue ladder: everyone else gets a fresh buzz at the same clue */ q.locked = Array.from(new Set([...(q.locked || []), b])); q.manualBuzz = null; if (q.pause) { q.t0 += Date.now() - q.pause; q.pause = 0; } save(); renderHost(); }
+  else { P2().lockTeam(b); if (round().type === "clue" || round().type === "pixel") P2().clearBuzz(true); /* clue ladder and pixel: everyone else gets a fresh buzz */ q.locked = Array.from(new Set([...(q.locked || []), b])); q.manualBuzz = null; if (q.pause) { q.t0 += Date.now() - q.pause; q.pause = 0; } save(); renderHost(); }
 }
 // paper rounds: after the last question, swap sheets and reveal answers one by one, then type scores
 function startMarking() { const q = Q(); q.stage = "mark"; q.mi = -1; elfOff(); P2().setPrompt("idle", Object.assign(meta(), { rules: "swap sheets with another team and mark them as the answers come up." })); save(); renderHost(); }
