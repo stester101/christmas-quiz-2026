@@ -623,10 +623,14 @@ function resultHTML(r, R, q) {
   if (r.type === "first" && R.votes) { const ks = Object.keys(R.votes), it = item(); return '<div class="plist">' + (ks.length ? ks.map(k => row(k, esc3(R.votes[k] ? it.b : it.a) + (R.votes[k] === R.right ? ' · right' : ' · wrong'), R.pts[k])).join("") : '<p class="sub">no answers came in.</p>') + '</div>'; }
   if (r.type === "unique" && R.answers) {
     const ks = Object.keys(R.answers);
-    return '<p class="sub">tap two answers to merge them (same answer, different spelling). mark nonsense as wrong.</p><div class="plist">' + (ks.length ? ks.map(k => {
+    const sel = window._qsel != null && R.answers[window._qsel] != null ? window._qsel : null;
+    const tip = q.stage !== "closed" ? '' : sel != null ? '<p class="sub mergetip">now tap <b>same as this</b> on the answer that matches “' + esc3(R.answers[sel]) + '”, or <b>cancel</b>.</p>' : '<p class="sub">same answer spelt differently (Posh / Victoria Beckham)? tap <b>merge</b> on one, then <b>same as this</b> on the other. mark nonsense as wrong.</p>';
+    return tip + '<div class="plist">' + (ks.length ? ks.map(k => {
       const g = R.merge[k] || norm(R.answers[k]), clash = R.groups[g] && R.groups[g].length > 1;
-      return row(k, '“' + esc3(R.answers[k]) + '”' + (R.bad[k] ? ' · wrong' : clash ? ' · clash' : ''), R.pts[k],
-        (q.stage === "closed" ? '<button class="btn sm' + (window._qsel === k ? ' on' : '') + '" data-q="sel" data-k="' + k + '">merge</button><button class="btn sm warn" data-q="bad" data-k="' + k + '">' + (R.bad[k] ? 'undo' : 'wrong') + '</button>' : ''));
+      const twin = R.merge[k] ? ks.find(x => x !== k && (R.merge[x] || norm(R.answers[x])) === g && !R.merge[x]) : null;
+      const btn = sel == null ? '<button class="btn sm" data-q="sel" data-k="' + k + '">merge</button>' : sel === k ? '<button class="btn sm on" data-q="sel" data-k="' + k + '">cancel</button>' : '<button class="btn sm main" data-q="sel" data-k="' + k + '">same as this</button>';
+      return row(k, '“' + esc3(R.answers[k]) + '”' + (R.bad[k] ? ' · wrong' : R.merge[k] ? ' · merged' + (twin != null ? ' with “' + esc3(R.answers[twin]) + '”' : '') : clash ? ' · clash' : ''), R.pts[k],
+        (q.stage === "closed" ? (R.merge[k] && sel == null ? '<button class="btn sm" data-q="unmerge" data-k="' + k + '">unmerge</button>' : btn) + '<button class="btn sm warn" data-q="bad" data-k="' + k + '">' + (R.bad[k] ? 'undo' : 'wrong') + '</button>' : ''));
     }).join("") : '<p class="sub">no answers came in.</p>') + '</div>';
   }
   if (r.type === "bluff" && R.options) return '<div class="plist">' + R.options.map((o, i) => '<div class="pitem' + (o.truth ? ' on' : '') + '"><b>' + String.fromCharCode(65 + i) + '</b><span>' + esc3(o.text) + (o.truth ? ' · real' : ' · by ' + o.teams.map(t => esc3(tname(t))).join(", ")) + '</span><span class="grow"></span><span class="sub">' + Object.values(R.votes || {}).filter(v => v === i).length + ' votes</span></div>').join("") +
@@ -660,6 +664,7 @@ document.addEventListener("click", e => {
   else if (a === "right") judge(true);
   else if (a === "wrong") judge(false);
   else if (a === "mbuzz") { q.manualBuzz = +b.dataset.k; if (!q.pause) q.pause = Date.now(); save(); renderHost(); }
+  else if (a === "unmerge" && R) { delete R.merge[b.dataset.k]; uniqueScore(R); save(); renderHost(); }
   else if (a === "bad" && R) { R.bad[b.dataset.k] = !R.bad[b.dataset.k]; uniqueScore(R); save(); renderHost(); }
   else if (a === "sel" && R) {
     const k = b.dataset.k;
