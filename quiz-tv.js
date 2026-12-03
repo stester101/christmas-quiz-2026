@@ -358,8 +358,11 @@ function bluffOptions(q, r, it, R) {
 }
 
 /* ---------- pixel reveal ---------- */
+// reveal: the picture sharpens from wherever it stopped, a flash, then the answer drops in
+let pixLast = 40, pixRev = 0, pixFrom = 40;
 function pixel(q, r, it, R) {
   const c = document.getElementById("qpix"); if (!c) return;
+  if (q.stage === "reveal") { pixRev = performance.now(); pixFrom = Math.max(2, pixLast); } else pixRev = 0;
   const draw = () => {
     if (!c.isConnected) return;
     const lq = Q() || q; // live state: the host pauses the picture when someone buzzes
@@ -375,7 +378,9 @@ function pixel(q, r, it, R) {
       const s = Math.min(c.width / img.naturalWidth, c.height / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s, x = (c.width - w) / 2, y = (c.height - h) / 2;
       let p = 1;
       if (lq.stage === "ask") { const el = ((lq.pause || Date.now()) - lq.t0) / 1000; p = Math.min(1, el / (r.dur || 30)); }
-      const block = lq.stage === "reveal" ? 1 : Math.max(1, Math.round(70 * Math.pow(1 - p, 2.2) + 1));
+      let block = Math.max(1, Math.round(70 * Math.pow(1 - p, 2.2) + 1));
+      if (lq.stage === "ask") pixLast = block;
+      if (lq.stage === "reveal") { const t = still || !pixRev ? 1 : (performance.now() - pixRev) / PIX_SHARP; block = t >= 1 ? 1 : Math.max(1, Math.round(1 + (pixFrom - 1) * Math.pow(1 - t, 1.8))); if (t < 1) raf = requestAnimationFrame(draw); }
       const sw = Math.max(1, Math.round(w / block)), sh = Math.max(1, Math.round(h / block));
       const off = draw.off || (draw.off = document.createElement("canvas")); off.width = sw; off.height = sh;
       const o = off.getContext("2d"); o.imageSmoothingEnabled = true; o.drawImage(img, 0, 0, sw, sh);
@@ -385,15 +390,25 @@ function pixel(q, r, it, R) {
   };
   const src = ps(it.img); if (src && imgSrc !== src) { imgSrc = src; img = new Image(); img.onload = () => { cancelAnimationFrame(raf); draw(); }; img.src = src; }
   draw();
-  if (q.stage === "reveal") answerBox(q, it, R);
+  if (q.stage === "reveal") {
+    if (!still) {
+      const wrap = c.parentElement, fl = document.createElement("div"); fl.className = "qpixflash"; wrap.append(fl);
+      fl.animate([{ opacity: 0 }, { opacity: 0, offset: .01 }, { opacity: .85, offset: .08 }, { opacity: 0 }], { duration: 900, delay: PIX_SHARP - 60, fill: "both" });
+      A(c, [{ transform: "scale(1.08)" }, { transform: "none" }], { duration: PIX_SHARP + 300, easing: "cubic-bezier(.2,.7,.2,1)" });
+    }
+    answerBox(q, it, R, still ? 0 : PIX_SHARP + 400);
+  }
 }
+const PIX_SHARP = 2600;
 // clue ladder + pixel reveal: the answer and who got it
-function answerBox(q, it, R) {
+function answerBox(q, it, R, wait) {
+  wait = wait || 0;
   const A_ = document.getElementById("qans"); if (!A_) return;
   const w = R.winner, p = R.pts && R.pts[w];
   A_.innerHTML = '<small>the answer</small><b>' + e(it.a) + '</b>' + (w != null ? '<span style="--c:' + col(w) + '"><i></i>' + e(tn(w)) + ' got it' + (p ? ' +' + p : '') + '</span>' : '<span class="none">nobody got it</span>');
-  A(A_, [{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: SPR });
-  A(A_.querySelector("span"), [{ opacity: 0, transform: "scale(0)" }, { opacity: 1, transform: "scale(1.15)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 600, delay: 700, easing: SPR });
+  A(A_, [{ opacity: 0, transform: "translateY(30px) scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 650, delay: wait, easing: SPR });
+  A(A_.querySelector("b"), [{ opacity: 0, letterSpacing: ".3em" }, { opacity: 1, letterSpacing: "normal" }], { duration: 700, delay: wait + 150, easing: OUT });
+  A(A_.querySelector("span"), [{ opacity: 0, transform: "scale(0)" }, { opacity: 1, transform: "scale(1.15)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 600, delay: wait + 800, easing: SPR });
 }
 
 /* ---------- end of round ---------- */

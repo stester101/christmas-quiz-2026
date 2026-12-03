@@ -315,3 +315,6 @@
 .sb.lead .sbt,.sb.lead .sbk{color:var(--lime)}
 .sblead{position:absolute;right:.6em;top:-.75em;font-style:normal;font-family:var(--mono);font-size:clamp(11px,.85vw,18px);font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--lime);color:#1f231f;padding:.15em .7em;border-radius:999px}
 .qrows.anim .sb{will-change:transform}
+
+/* pixel reveal: flash as the picture comes sharp */
+.qpixflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:2}
