@@ -26,6 +26,7 @@ if (ch) ch.onmessage = e => { const m = e.data || {}; if (!isTv()) return; if (m
 function snd(name) { if (!isTv() || S.soundOff) return; setMuted(false); play(name); }
 
 function soundNote() {
+  return; // no sounds, so no "click for sound" note
   if (!isTv() || unlocked || document.getElementById("soundnote")) return;
   const n = document.createElement("div"); n.id = "soundnote"; n.textContent = "click anywhere for sound"; document.getElementById("tv").append(n);
 }

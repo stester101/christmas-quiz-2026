@@ -39,7 +39,6 @@ function checks() {
     ["signed in to your library", !!(window.Library && Library.user()), window.Library && Library.user() ? "saving to " + e6(Library.user().email) : "sign in so the quiz is saved and another device can take over"],
     ["tv window open", tvOpen, tvOpen ? "the tv window is answering" : "press \"open tv window\", drag it to the tv"],
     ["tv in full screen", tvOpen && tv.full, tvOpen && tv.full ? "full screen" : "click the tv window and press f"],
-    ["tv sound on", tvOpen && tv.sound, tvOpen && tv.sound ? (S.soundOff ? "unlocked, but sound is switched off in the top bar" : "sound unlocked") : "click once anywhere on the tv window to allow sound"],
     ["keep-awake", !!wake && (!tvOpen || tv.wake), (wake ? "this window stays awake" : "this window can't stay awake (plug in the charger)") + (tvOpen ? (tv.wake ? " · tv stays awake" : " · tv window can't stay awake") : "")],
     ["teams drawn", teams.length > 0, teams.length ? teams.length + " teams" : "draw the teams first"],
     ["captains' phones", teams.length && on >= teams.length, on + " of " + teams.length + " teams connected"],
@@ -57,7 +56,7 @@ function render() {
     [["spotify", "spotify ready on the speaker for guess that tune"], ["pens", "pens and answer sheets on every table"], ["charge", "chromebook plugged in, captains' phones charged"], ["hotspot", "phone hotspot ready in case the wifi drops"]]
       .map(([k, t]) => '<li class="' + (man[k] ? 'ok' : '') + '"><label><input type="checkbox" data-man="' + k + '"' + (man[k] ? ' checked' : '') + '> ' + t + '</label></li>').join("") + '</ul>' +
     (issues.length ? '<details class="issues"><summary>' + issues.length + ' things to fix in the rounds</summary><ul>' + issues.slice(0, 30).map(i => '<li>' + e6(i) + '</li>').join("") + '</ul></details>' : '') +
-    '<div class="row"><button class="btn sm" data-s="sound">play a test sound on the tv</button><button class="btn sm" data-s="ping">test the wifi</button>' +
+    '<div class="row"><button class="btn sm" data-s="ping">test the wifi</button>' +
     '<button class="btn sm" data-s="bots">' + (S.bots ? 'rehearsal bots: on' : 'rehearsal bots: off') + '</button></div>' +
     '<p class="sub">rehearsal bots answer and buzz for any team without a phone connected, so you can run the whole show on your own. turn them off before guests arrive.</p>' +
     '<div class="ph" style="margin-top:12px"><h2>print</h2></div><div class="row"><button class="btn sm" data-s="sheets">answer sheets for paper rounds</button><button class="btn sm" data-s="cards">table cards with the join qr</button></div>' +

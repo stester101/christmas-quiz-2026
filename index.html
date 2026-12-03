@@ -858,7 +858,7 @@ function renderTop(){
     '<span class="tchip" title="captains connected"><i class="pdot'+(nt&&on>=nt?' ok':'')+'"></i>phones <b>'+on+(nt?' / '+nt:'')+'</b></span>'+
     (window.QuizHost&&QuizHost.clock?'<span class="tchip" id="showclock">'+QuizHost.clock()+'</span>':'')+
     (window.Library?'<span class="tchip">'+Library.status()+'</span>':'')+
-    '<button class="btn sm" data-top="mute" title="sound on the tv">'+(S.soundOff?'sound off':'sound on')+'</button>'+
+    
     '<button class="btn sm" data-top="tvwin">open tv window</button>';
 }
 setInterval(()=>{if(view==="host"){const c=$("showclock");if(c&&window.QuizHost&&QuizHost.clock)c.innerHTML=QuizHost.clock()}},1000);

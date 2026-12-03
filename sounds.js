@@ -143,6 +143,7 @@ const sounds = {
 };
 
 export function play(name, opts) {
+  return; // sounds are switched off for the whole quiz
   try {
     if (muted || !ctx || !master || ctx.state !== "running") return;
     const fn = sounds[name];
