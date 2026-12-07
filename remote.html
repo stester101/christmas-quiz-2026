@@ -195,7 +195,7 @@ let openD = {}, pickTeam = null, msgDraft = "", lastView = "";
 const fmtP = n => { const a = Math.abs(n), w = Math.floor(a), h = a - w >= .5 ? "\u00bd" : ""; return (n < 0 ? "\u2212" : "+") + (w || !h ? w : "") + h; };
 function adjRow(name, val, a, k) {
   const r = el("div", "adjrow");
-  r.append(el("span", null, str(name)), el("b", null, fmtP(+val || 0).replace(/^[+]/, "")));
+  r.append(el("span", null, str(name)), el("b", null, String(Math.round((+val || 0) * 2) / 2)));
   [-1, -.5, .5, 1].forEach(d => { const b = el("button", "ghost", fmtP(d)); tap(b, a, () => ({ k, d })); r.append(b); });
   return r;
 }

@@ -528,7 +528,7 @@ function judge(ok, half) {
   else { P2().lockTeam(b); if (round().type === "clue" || round().type === "pixel") P2().clearBuzz(true); /* clue ladder and pixel: everyone else gets a fresh buzz */ q.locked = Array.from(new Set([...(q.locked || []), b])); q.manualBuzz = null; if (q.pause) { q.t0 += Date.now() - q.pause; q.pause = 0; } save(); renderHost(); }
 }
 // paper rounds: after the last question, swap sheets and reveal answers one by one, then type scores
-function startMarking() { const q = Q(); q.stage = "mark"; q.mi = -1; elfOff(); const sw = swapOf(), mk = {}, n = teamsN(); Object.entries(sw).forEach(([a, b]) => { mk[a] = { m: tname(b), g: tname((+a - 1 + n) % n) }; }); P2().setPrompt("idle", Object.assign(meta(), { rules: "swap sheets and mark them as the answers come up.", marks: mk })); save(); renderHost(); }
+function startMarking() { const q = Q(); q.stage = "mark"; q.mi = -1; elfOff(); const sw = swapOf(), mk = {}, n = teamsN(); Object.entries(sw).forEach(([a, b]) => { mk[a] = { m: tname(b), g: tname((+a - 1 + n) % n) }; }); P2().setPrompt("idle", Object.assign(meta(), { n: null, how: null, rules: "swap sheets and mark them as the answers come up.", marks: mk })); save(); renderHost(); }
 function finish() { const q = Q(), r = round(); q.stage = "done"; elfOff(); P2().setPrompt("idle", { round: "round " + (q.r + 1) + " · " + r.title, rules: "round over. check the TV for the scores." }); save(); renderHost(); }
 function saveGrid(vals) {
   const q = Q(), r = round(), pts = {};

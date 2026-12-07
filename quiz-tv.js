@@ -425,7 +425,7 @@ function roundPts(q, r) {
   if (!n) Object.entries(q.results || {}).forEach(([key, R]) => { if (key.split(":")[0] !== String(q.r)) return; Object.entries((R && R.pts) || {}).forEach(([k, p]) => { rp[k] = (rp[k] || 0) + (+p || 0); }); });
   return rp;
 }
-const hp = n => { n = +n || 0; const a = Math.abs(n), w = Math.floor(a), h = a - w >= .5 ? "½" : ""; return (n < 0 ? "−" : "") + (w || !h ? w : "") + h; };
+const hp = n => { n = Math.round((+n || 0) * 2) / 2; return n < 0 ? "−" + Math.abs(n) : String(n); }; // the number font has no ½, so halves show as .5
 // the scoreboard after the middle round gets the big last-to-first reveal too
 const isHalfway = q => { const n = (q.rounds || []).filter(x => !x.tb).length; return n >= 4 && q.r === Math.ceil(n / 2) - 1; };
 function doneHTML(q, r) {

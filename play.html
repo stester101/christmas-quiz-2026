@@ -147,7 +147,7 @@ h1 em{font-style:normal;color:var(--lime)}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdtwphu","./extras.js":"./extras.js?v=mxdtwphu","./firebase-config.js":"./firebase-config.js?v=mxdtwphu","./library.js":"./library.js?v=mxdtwphu","./phones-host.js":"./phones-host.js?v=mxdtwphu","./pics.js":"./pics.js?v=mxdtwphu","./present.js":"./present.js?v=mxdtwphu","./quiz-host.js":"./quiz-host.js?v=mxdtwphu","./quiz-link.js":"./quiz-link.js?v=mxdtwphu","./quiz-tv.js":"./quiz-tv.js?v=mxdtwphu","./rail.js":"./rail.js?v=mxdtwphu","./setup.js":"./setup.js?v=mxdtwphu","./sounds.js":"./sounds.js?v=mxdtwphu","./tv-extras.js":"./tv-extras.js?v=mxdtwphu","./tv-night.js":"./tv-night.js?v=mxdtwphu","./winners.js":"./winners.js?v=mxdtwphu"}}</script>
+<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdua1z7","./extras.js":"./extras.js?v=mxdua1z7","./firebase-config.js":"./firebase-config.js?v=mxdua1z7","./library.js":"./library.js?v=mxdua1z7","./phones-host.js":"./phones-host.js?v=mxdua1z7","./pics.js":"./pics.js?v=mxdua1z7","./present.js":"./present.js?v=mxdua1z7","./quiz-host.js":"./quiz-host.js?v=mxdua1z7","./quiz-link.js":"./quiz-link.js?v=mxdua1z7","./quiz-tv.js":"./quiz-tv.js?v=mxdua1z7","./rail.js":"./rail.js?v=mxdua1z7","./setup.js":"./setup.js?v=mxdua1z7","./sounds.js":"./sounds.js?v=mxdua1z7","./tv-extras.js":"./tv-extras.js?v=mxdua1z7","./tv-night.js":"./tv-night.js?v=mxdua1z7","./winners.js":"./winners.js?v=mxdua1z7"}}</script>
 </head>
 <body>
 <div class="top">
@@ -296,7 +296,7 @@ function idleScreen(p) {
     }
   }
   const mk = p.marks && team != null ? p.marks[team] : null;
-  if (mk && typeof mk === "object") { const w = el("div", "swap"); w.append(el("span", null, "give your sheet to " + String(mk.g || "")), el("span", null, "you mark:"), el("b", null, String(mk.m || "") + "\u2019s sheet")); wrap.append(w); }
+  if (mk && typeof mk === "object") { const w = el("div", "swap"); w.append(el("span", null, "give your sheet to " + String(mk.g || "")), el("span", null, "you mark:"), el("b", null, String(mk.m || "") + (/s$/i.test(String(mk.m || "")) ? "\u2019 sheet" : "\u2019s sheet"))); wrap.append(w); }
   if (p.q) wrap.append(el("div", "paperq", String(p.q)));
   const m = p.mark && typeof p.mark === "object" ? p.mark : null;
   if (m && m.a != null) {
@@ -306,7 +306,7 @@ function idleScreen(p) {
     d.append(el("span", "ma", String(m.a)));
     wrap.append(d);
   }
-  if (!p.q && !m) { const s = el("p", "lead"); s.append(el("span", "pulse"), document.createTextNode("the question will pop up here.")); wrap.append(s); }
+  if (!p.q && !m && !mk) { const s = el("p", "lead"); s.append(el("span", "pulse"), document.createTextNode("the question will pop up here.")); wrap.append(s); }
   main.replaceChildren(wrap);
 }
 function waiting(title, sub) {
