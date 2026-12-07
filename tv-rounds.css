@@ -318,3 +318,4 @@
 
 /* pixel reveal: flash as the picture comes sharp */
 .qpixflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:2}
+.qhead .qcount.qprac{background:#D4FF52;color:#2B2F2B;font-weight:700}.qexans{font-family:Cabin,sans-serif;font-size:clamp(36px,6vw,80px);font-weight:700;color:#D4FF52;margin:10px 0 0}

@@ -15,7 +15,7 @@ function tvText() {
     const q = QuizHost.Q(), r = q.rounds[q.r]; if (!r) return "quiz time";
     const n = r.type === "elf" ? 1 : r.items.length;
     const st = { intro: "round intro and rules", ask: (r.type === "paper" || r.type === "tune" ? "question " : "question ") + (q.i + 1) + " of " + n, closed: "answers are in (" + (q.i + 1) + " of " + n + ")", vote: "voting", reveal: "the answer (" + (q.i + 1) + " of " + n + ")", mark: "marking: answers one by one", score: "\"scores coming up\"", done: "the scoreboard" }[q.stage] || q.stage;
-    return "round " + (q.r + 1) + " · " + r.title + ": " + st;
+    return "round " + (q.r + 1) + " · " + r.title + ": " + (q.ex && q.stage !== "intro" ? "practice question (no points)" : st);
   }
   return S.phase;
 }

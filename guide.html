@@ -80,8 +80,9 @@ td:first-child{color:var(--paper);font-weight:600;white-space:nowrap;padding-rig
 <p>There are two ways to build a quiz, and you can mix them.</p>
 <h3>1. in the app</h3>
 <ol class="steps">
-  <li>Open <b>quiz builder</b> and tap <b>add a round</b>. Pick a round type.</li>
-  <li>Type the questions into the boxes, or paste a block of lines in the format for that round type (shown in the builder and <a href="#types">below</a>).</li>
+  <li>Open <b>quiz builder</b> and press <b>+ add a round</b>. Each kind of round is explained in plain words, with an example. Pick one.</li>
+  <li>Type the questions into the boxes. For a map round, just type the place name: the app finds it on the map for you. Pictures and notes for yourself are under <b>more options</b> on each question.</li>
+  <li>Set a <b>timer</b> for the round if you want one (0 means no timer, and you move on when you're ready). Points are under <b>points · change</b>.</li>
   <li>Move rounds up or down to change the order. The builder shows roughly how long each round takes.</li>
 </ol>
 <h3>2. from a text file</h3>
@@ -91,6 +92,7 @@ td:first-child{color:var(--paper);font-weight:600;white-space:nowrap;padding-rig
   <li>In the app, go to <b>quiz builder › load or save the whole quiz › load a quiz file</b> and pick the file.</li>
   <li>To keep a copy, use <b>save this quiz to a file</b> in the same place.</li>
 </ol>
+<div class="tip">Every round starts with a short <b>practice question</b> (always the same one for each kind of round, and worth no points), so everyone sees how the round works before it counts.</div>
 <div class="tip">A good quiz for about an hour is 6 to 8 rounds of 5 to 10 questions. Mix pen-and-paper rounds with phone rounds so the room doesn't go quiet.</div>
 
 <h2 id="types">round types</h2>
@@ -138,7 +140,7 @@ the Sydney Opera House | https://upload.wikimedia.org/…/Sydney_Opera_House.jpg
 <h2 id="file">quiz file format</h2>
 <p>A quiz file is a plain text file (<code>.txt</code>):</p>
 <ul>
-  <li>A line starting with <code>##</code> starts a round: <code>## keyword | round title</code>.</li>
+  <li>A line starting with <code>##</code> starts a round: <code>## keyword | round title</code>. Add a timer as a third part if you like: <code>## closest | closest wins | 40 sec</code> (<code>0 sec</code> means no timer).</li>
   <li>The lines after it are that round's questions, one per line.</li>
   <li>Lines starting with a single <code>#</code> are notes and are ignored. Blank lines are fine.</li>
   <li>If a line doesn't fit the format, the app says which line it skipped so you can fix it.</li>

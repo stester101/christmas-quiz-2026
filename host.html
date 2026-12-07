@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdpni5l","./extras.js":"./extras.js?v=mxdpni5l","./firebase-config.js":"./firebase-config.js?v=mxdpni5l","./library.js":"./library.js?v=mxdpni5l","./phones-host.js":"./phones-host.js?v=mxdpni5l","./pics.js":"./pics.js?v=mxdpni5l","./quiz-host.js":"./quiz-host.js?v=mxdpni5l","./quiz-link.js":"./quiz-link.js?v=mxdpni5l","./quiz-tv.js":"./quiz-tv.js?v=mxdpni5l","./rail.js":"./rail.js?v=mxdpni5l","./setup.js":"./setup.js?v=mxdpni5l","./sounds.js":"./sounds.js?v=mxdpni5l","./tv-extras.js":"./tv-extras.js?v=mxdpni5l"}}</script>
+<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdqq6d3","./extras.js":"./extras.js?v=mxdqq6d3","./firebase-config.js":"./firebase-config.js?v=mxdqq6d3","./library.js":"./library.js?v=mxdqq6d3","./phones-host.js":"./phones-host.js?v=mxdqq6d3","./pics.js":"./pics.js?v=mxdqq6d3","./quiz-host.js":"./quiz-host.js?v=mxdqq6d3","./quiz-link.js":"./quiz-link.js?v=mxdqq6d3","./quiz-tv.js":"./quiz-tv.js?v=mxdqq6d3","./rail.js":"./rail.js?v=mxdqq6d3","./setup.js":"./setup.js?v=mxdqq6d3","./sounds.js":"./sounds.js?v=mxdqq6d3","./tv-extras.js":"./tv-extras.js?v=mxdqq6d3"}}</script>
 </head>
 <body>
 <link rel="icon" href="./img/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./img/icon-180.png">
@@ -640,6 +640,16 @@ details.backup summary{cursor:pointer;color:var(--muted);font-size:13px}
 .bmove button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--stone);font-size:13px}
 .bmove button:disabled{opacity:.3}
 .btypes{display:flex;flex-wrap:wrap;gap:6px}
+.bpickgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));margin-top:10px}
+.bpcard{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--paper);cursor:pointer;font:inherit;transition:border-color .2s,transform .2s}
+.bpcard:hover,.bpcard:focus-visible{border-color:var(--lime);transform:translateY(-2px)}
+.bpcard b{font-size:17px}.bpcard small{font-family:var(--mono);font-size:12px;color:var(--lime)}.bpcard span{font-size:14px;color:var(--stone);line-height:1.45}.bpcard em{font-style:normal;font-size:13px;color:var(--muted);margin-top:4px}
+.bex{font-size:14px;color:var(--stone);background:rgba(212,255,82,.07);border-radius:10px;padding:8px 12px}.bex i{font-style:normal;color:var(--paper)}
+.bptsd{margin:6px 0 14px}.bptsd>summary{cursor:pointer;color:var(--stone);font-size:14px}
+.bqh{font-size:16px;margin:8px 0 8px}
+.bmore{flex-basis:100%;text-align:left;font-size:13px}.bset{color:var(--lime)}
+.bmorebox{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}
+.bgeo{flex-direction:row;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .bitems{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .bitems>li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px}
 .bitems>li>b{font-family:var(--mono);color:var(--muted);font-weight:500;padding-top:22px;width:1.6em}
@@ -725,7 +735,7 @@ details.backup summary{cursor:pointer;color:var(--muted);font-size:13px}
 .coach{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:10px 0 0;padding:12px 16px;border-radius:14px;background:rgba(212,255,82,.1);border:1px solid rgba(212,255,82,.35);font-size:15px;line-height:1.45}.coach[hidden]{display:none}.coach b{color:var(--lime)}.coach span{color:var(--stone)}.coach .cbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.coach .cx{background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;text-decoration:underline}
 .demonote{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;max-width:min(640px,calc(100vw - 24px));background:#D4FF52;color:#2B2F2B;border-radius:14px;padding:12px 44px 12px 16px;font-size:14.5px;line-height:1.45;box-shadow:0 8px 30px rgba(0,0,0,.4)}.demonote b.tag{text-transform:uppercase;font-size:11px;letter-spacing:.08em;margin-right:6px}.demonote button{position:absolute;right:8px;top:8px;background:none;border:0;font-size:16px;cursor:pointer;color:inherit;padding:4px 8px}
 </style>
-<link rel="stylesheet" href="./tv-rounds.css?v=mxdpni5l">
+<link rel="stylesheet" href="./tv-rounds.css?v=mxdqq6d3">
 
 <div id="sky" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <canvas id="snow" aria-hidden="true" hidden></canvas>
@@ -1815,16 +1825,16 @@ const _renderTv=renderTv;renderTv=function(){_renderTv();tvLive()};
 setView();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script type="module" src="./phones-host.js?v=mxdpni5l"></script>
-<script type="module" src="./quiz-host.js?v=mxdpni5l"></script>
-<script type="module" src="./quiz-tv.js?v=mxdpni5l"></script>
-<script type="module" src="./library.js?v=mxdpni5l"></script>
-<script type="module" src="./builder.js?v=mxdpni5l"></script>
-<script type="module" src="./setup.js?v=mxdpni5l"></script>
-<script type="module" src="./tv-extras.js?v=mxdpni5l"></script>
-<script type="module" src="./pics.js?v=mxdpni5l"></script>
-<script type="module" src="./extras.js?v=mxdpni5l"></script>
-<script type="module" src="./rail.js?v=mxdpni5l"></script>
+<script type="module" src="./phones-host.js?v=mxdqq6d3"></script>
+<script type="module" src="./quiz-host.js?v=mxdqq6d3"></script>
+<script type="module" src="./quiz-tv.js?v=mxdqq6d3"></script>
+<script type="module" src="./library.js?v=mxdqq6d3"></script>
+<script type="module" src="./builder.js?v=mxdqq6d3"></script>
+<script type="module" src="./setup.js?v=mxdqq6d3"></script>
+<script type="module" src="./tv-extras.js?v=mxdqq6d3"></script>
+<script type="module" src="./pics.js?v=mxdqq6d3"></script>
+<script type="module" src="./extras.js?v=mxdqq6d3"></script>
+<script type="module" src="./rail.js?v=mxdqq6d3"></script>
 
 </body>
 </html>

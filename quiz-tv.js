@@ -2,7 +2,9 @@
 // looks live in tv-rounds.css. every reveal is built in its final state first; animations only decorate it,
 // so with reduced motion (or a pulled-back review question) the final state shows straight away.
 import { play } from "./sounds.js";
-import { Q, TYPES, norm, PAPER, rulesText, sc, ladderOf, worthAt } from "./quiz-host.js";
+import { Q as Q0, TYPES, norm, PAPER, rulesText, sc, ladderOf, worthAt, EXQ, askDur, voteDur } from "./quiz-host.js";
+// during a practice question the tv draws it as question 1 of a one-question round, with its own result
+const Q = () => { const q = Q0(); if (!q || !q.ex || !q.rounds || !q.rounds[q.r] || !EXQ[q.rounds[q.r].type]) return q; const v = Object.assign({}, q, { i: 0, results: Object.assign({}, q.results, { [q.r + ":0"]: q.results[q.r + ":ex"] }) }); v.rounds = q.rounds.slice(); v.rounds[q.r] = Object.assign({}, q.rounds[q.r], { items: [EXQ[q.rounds[q.r].type]] }); v.exReal = q; return v; };
 export const ELF_SVG = '<svg viewBox="0 0 100 124" aria-hidden="true"><path d="M22 50 L52 2 L80 50Z" fill="#2E9E5E"/><circle cx="52" cy="4" r="6" fill="#F5C451"/><rect x="16" y="45" width="68" height="11" rx="5.5" fill="#F3F3F1"/><path d="M26 68 L8 56 L28 82Z" fill="#E8B88C"/><path d="M74 68 L92 56 L72 82Z" fill="#E8B88C"/><ellipse cx="50" cy="74" rx="26" ry="24" fill="#F2C9A0"/><circle class="eye" cx="41" cy="70" r="3.2" fill="#262A26"/><circle class="eye" cx="59" cy="70" r="3.2" fill="#262A26"/><circle cx="35" cy="80" r="4" fill="#F0787D" opacity=".45"/><circle cx="65" cy="80" r="4" fill="#F0787D" opacity=".45"/><path d="M42 84 Q50 91 58 84" stroke="#262A26" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M26 96 L50 108 L74 96 L76 124 L24 124Z" fill="#D94B4B"/><circle cx="50" cy="110" r="3" fill="#F5C451"/></svg>';
 
 const e = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -72,14 +74,14 @@ function render(el) {
   if (!r) { if (sig !== "none") { sig = "none"; el.innerHTML = '<div class="qcenter"><div class="tvbox"><h1 class="tvh">quiz <em>time</em></h1><p class="tvp">grab a pen. captains, keep your phone handy.</p></div></div>'; } return; }
   const items = r.items || [];
   const it = r.type === "elf" ? { elf: 1 } : items[q.i];
-  const s = [q.r, q.i, q.stage, r.type, innerWidth, innerHeight, r.type === "clue" ? q.clue : "", items.length, q.mi, q.review ? 1 : 0, (S.teams || []).length, q.stage === "done" ? JSON.stringify(q.scores || {}) + (q.log || []).length : "", it && it.img && window.Pics ? Pics.state(it.img) : ""].join("|");
+  const s = [q.ex ? "ex" : "", q.r, q.i, q.stage, r.type, innerWidth, innerHeight, r.type === "clue" ? q.clue : "", items.length, q.mi, q.review ? 1 : 0, (S.teams || []).length, q.stage === "done" ? JSON.stringify(q.scores || {}) + (q.log || []).length : "", it && it.img && window.Pics ? Pics.state(it.img) : ""].join("|");
   if (s !== sig) { sig = s; build(el, q, r, it); }
   update(el, q, r, it);
 }
 function head(q, r) {
   const n = r.type === "elf" ? 1 : (r.items || []).length;
   const showCount = q.i >= 0 && q.stage !== "done" && q.stage !== "intro" && !((PAPER(r.type)) && (q.stage === "ask" || q.stage === "closed")) && q.stage !== "mark" && q.stage !== "score";
-  return '<div class="qhead"><span class="qround">round ' + (q.r + 1) + ' · ' + e(r.title) + '</span>' + (showCount ? '<span class="qcount">' + (q.i + 1) + ' / ' + n + '</span>' : '') + '<span class="qgrow"></span><span class="qtimer" id="qt" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><circle class="qtr" cx="20" cy="20" r="17"/></svg><b></b></span></div>';
+  return '<div class="qhead"><span class="qround">round ' + (q.r + 1) + ' · ' + e(r.title) + '</span>' + (q.ex && q.stage !== "intro" ? '<span class="qcount qprac">practice · no points</span>' : showCount ? '<span class="qcount">' + (q.i + 1) + ' / ' + n + '</span>' : '') + '<span class="qgrow"></span><span class="qtimer" id="qt" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><circle class="qtr" cx="20" cy="20" r="17"/></svg><b></b></span></div>';
 }
 const chips = () => '<div class="qchips" id="qchips">' + (S.teams || []).map((t, k) => '<span data-k="' + k + '" style="--c:' + col(k) + '"><i></i>' + e(t && t.name) + '</span>').join("") + '</div>';
 const blankify = s => e(s).replace("____", '<span class="qblank">?</span>');
@@ -133,6 +135,7 @@ function introAnim(el) {
 }
 function askHTML(q, r, it, R) {
   const st = q.stage, rev = st === "reveal", n = (r.items || []).length, t = r.type;
+  if (PAPER(t) && q.ex) return '<div class="qcenter"><div class="tvbox"><p class="qkick">practice ' + (t === "tune" ? 'song' : 'question') + '</p>' + (t === "tune" ? '<h1 class="qq big">' + (rev ? e(it.a) : 'listen…') + '</h1>' : '<h1 class="qq big">' + e(it.q) + '</h1>' + (rev ? '<p class="qexans">' + e(it.a) + '</p>' : '')) + '<p class="qsub">' + (rev ? 'that’s how it works. the real questions are next.' : t === "tune" ? 'write the song and the artist on your sheet.' : 'write your answer on your team’s sheet.') + '</p></div></div>';
   if (PAPER(t)) {
     const prev = !rev && t === "paper" && q.i > 0 && r.items[q.i - 1] ? r.items[q.i - 1].q : "";
     if (t === "tune") return '<div class="qcenter"><div class="tvbox"><p class="qkick">song ' + (q.i + 1) + ' of ' + n + pips(n, q.i) + '</p><div class="qeq' + (rm() ? ' still' : '') + '">' + Array.from({ length: 9 }, (_, i) => '<i style="--d:' + (.5 + (i * 37 % 9) / 12).toFixed(2) + 's"></i>').join("") + '</div><p class="qrules">write the song and the artist on your sheet.</p></div></div>';
@@ -183,9 +186,9 @@ function update(el, q, r, it) {
     ch.querySelectorAll("span").forEach(s => { const k = s.dataset.k; const on = (q.stage === "ask" || q.stage === "vote") ? !!a[k] : q.stage === "closed" ? !!((R.answers || R.fakes || R.votes || {})[k] != null) : false; s.classList.toggle("on", on); });
     ch.hidden = !(q.stage === "ask" || q.stage === "vote" || q.stage === "closed"); }
   const t = document.getElementById("qt");
-  const timed = (q.stage === "ask" && r.dur && r.type !== "clue" && r.type !== "pixel" && !PAPER(r.type)) || q.stage === "vote";
+  const timed = (q.stage === "ask" && askDur(r) && r.type !== "pixel") || q.stage === "vote";
   if (t) t.hidden = !timed;
-  if (timed && t) { cancelAnimationFrame(raf); const dur = (q.stage === "vote" ? 30 : r.dur) * 1000; const tick = () => { const lq = Q() || q, left = Math.max(0, lq.t0 + dur - (lq.pause || Date.now())); t.classList.toggle("paused", !!lq.pause); t.querySelector("b").textContent = Math.ceil(left / 1000); t.querySelector(".qtr").style.strokeDashoffset = (106.8 * (1 - left / dur)).toFixed(1); t.classList.toggle("low", left < 5000); if (left > 0) raf = requestAnimationFrame(tick); }; tick(); }
+  if (timed && t) { cancelAnimationFrame(raf); const dur = (q.stage === "vote" ? voteDur(r) : askDur(r)) * 1000; const tick = () => { const lq = Q() || q, left = Math.max(0, lq.t0 + dur - (lq.pause || Date.now())); t.classList.toggle("paused", !!lq.pause); t.querySelector("b").textContent = Math.ceil(left / 1000); t.querySelector(".qtr").style.strokeDashoffset = (106.8 * (1 - left / dur)).toFixed(1); t.classList.toggle("low", left < 5000); if (left > 0) raf = requestAnimationFrame(tick); }; tick(); }
   buzzBanner();
 }
 

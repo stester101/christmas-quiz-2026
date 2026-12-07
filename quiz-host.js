@@ -169,12 +169,29 @@ export function estMin(x) {
   const T = TYPES[x.type]; if (!T) return 0;
   if (x.type === "elf") return 2;
   const n = x.items.length, base = n * (T.perItem || 40) / 60;
-  return PAPER(x.type) ? base + 1 + n * 12 / 60 + 1 : base + .5;
+  return (PAPER(x.type) ? base + 1 + n * 12 / 60 + 1 : base + .5) + (hasEx(x) ? (T.perItem || 40) / 60 : 0);
 }
+// practice question at the start of every round: always the same one for each round type, never scores
+export const EXQ = {
+  paper: { q: "What colour is a London bus?", a: "red" },
+  tune: { a: "Happy Birthday", note: "hum it or sing it yourself" },
+  unique: { q: "Name a fruit" },
+  map: { q: "London", map: "uk", lat: 51.507, lon: -0.128 },
+  price: { q: "A first class stamp (2025)", price: 1.7 },
+  first: { a: "The telephone", ya: 1876, b: "The television", yb: 1927 },
+  closest: { q: "How many keys are there on a piano?", a: 88, u: "keys" },
+  bluff: { q: "A group of crows is called a ____", a: "murder" },
+  clue: { a: "a banana", clues: ["I'm technically a berry", "I grow in bunches called hands", "I go brown as I get older", "Monkeys are famous for loving me", "I'm long and yellow, and you peel me"] },
+  pixel: { a: "an apple", img: "./img/example-pixel.png" }
+};
+// seconds on the clock while a question is open (0 = no timer, the host moves on). paper rounds and clue ladders are off unless set
+export const askDur = r => !r ? 0 : PAPER(r.type) ? (+r.pdur || 0) : r.type === "clue" ? (+r.cdur || 0) : r.dur != null ? +r.dur : (TYPES[r.type] || {}).dur || 0;
+export const voteDur = r => +(r && r.vdur) || 30;
+export const hasEx = r => !!(r && EXQ[r.type] && !r.tb && r.ex !== false);
 const round = () => Q().rounds[Q().r];
 const items = r => r ? (r.type === "elf" ? [{ elf: 1 }] : r.items) : [];
-const item = () => { const r = round(); return r && items(r)[Q().i]; };
-const key = () => Q().r + ":" + Q().i;
+const item = () => { const r = round(); return r && (Q().ex ? EXQ[r.type] : items(r)[Q().i]); };
+const key = () => Q().r + ":" + (Q().ex ? "ex" : Q().i);
 const res = () => Q().results[key()];
 const teamsN = () => (S.teams || []).length;
 const tname = k => (S.teams && S.teams[k] && S.teams[k].name) || "team " + (+k + 1);
@@ -294,7 +311,7 @@ function saveResults() {
 
 /* ---------- stages ---------- */
 function ensureTv() { if (S.phase !== "quiz") S.phase = "quiz"; const q = Q(); if (!q.started) q.started = Date.now(); }
-function meta() { const q = Q(), r = round(); return { round: "round " + (q.r + 1) + " · " + r.title, n: (q.i + 1) + " / " + items(r).length, type: r.type, how: PAPER(r.type) ? "pen" : "phone" }; }
+function meta() { const q = Q(), r = round(); return { round: "round " + (q.r + 1) + " · " + r.title, n: q.ex ? "practice · no points" : (q.i + 1) + " / " + items(r).length, type: r.type, how: PAPER(r.type) ? "pen" : "phone" }; }
 // leaving a question that is open and not scored yet: close the phones and forget the half-collected answers
 function leave() {
   const q = Q(); if (!round()) return;
@@ -303,12 +320,13 @@ function leave() {
 // pull up any question in any round. scored questions come back as a review of their reveal (no points change).
 function goto(r, i) {
   const q = Q(); if (!q.rounds[r]) return;
-  leave(); if (i < 0) return startRound(r);
+  leave(); q.ex = false; if (i < 0) return startRound(r);
   if (r !== q.r) { q.r = r; q.mi = -1; }
   q.i = Math.min(i, items(q.rounds[r]).length - 1) - 1; ask();
 }
 function back() {
   const q = Q(), r = round(); if (!r) return;
+  if (q.ex) { leave(); return startRound(q.r); }
   if (q.stage === "intro") { if (q.r > 0) startRound(q.r - 1); return; }
   if (q.stage === "score") {
     if (PAPER(r.type)) { q.stage = "mark"; q.mi = r.items.length - 1; }
@@ -333,6 +351,7 @@ function unjudge() {
 function reask() {
   const q = Q(), R = res(); if (!R) return;
   if (R.scored) dropLog(R.logId);
+  if (q.ex) return ask(true);
   delete q.results[key()]; q.i--; ask();
 }
 export function dropLog(id) {
@@ -352,22 +371,27 @@ function detail(r, it, R) {
   return d;
 }
 function startRound(k) {
-  const q = Q(); q.r = k; q.i = -1; q.stage = "intro"; q.mi = -1; q.review = false; ensureTv();
+  const q = Q(); q.r = k; q.i = -1; q.ex = false; q.stage = "intro"; q.mi = -1; q.review = false; ensureTv();
   const r = round(); P2().setPrompt("idle", { round: "round " + (k + 1) + " · " + r.title, rules: rulesText(r), type: r.type, how: PAPER(r.type) ? "pen" : "phone" });
   save(); renderHost();
 }
-function ask() {
+function ask(exStart) {
   const q = Q(), r = round(); if (!r) return;
-  if (q.i + 1 >= items(r).length) return PAPER(r.type) ? startMarking() : finish();
+  if (exStart === true) { q.ex = true; q.i = -1; delete q.results[key()]; }
+  else {
+    if (q.ex) { q.ex = false; q.i = -1; }
+    if (q.i + 1 >= items(r).length) return PAPER(r.type) ? startMarking() : finish();
+  }
   ensureTv();
-  q.i++; q.review = false; q.locked = [];
+  if (!q.ex) q.i++;
+  q.review = false; q.locked = [];
   if (q.prac) q.prac = null; // a real question ends any practice overlay; the prompt set below replaces the practice prompt
   const old = res();
   if (old && old.scored && !PAPER(r.type)) { q.stage = "reveal"; q.review = true; elfOff(); P2().setPrompt("idle", Object.assign(meta(), { rules: "looking back at an earlier question." })); save(); renderHost(); return; }
   q.stage = "ask"; q.t0 = Date.now(); q.pause = 0; q.clue = 0; q.manualBuzz = null;
   const it = item(), m = meta();
   q.results[key()] = { scored: false, pts: {} };
-  if (r.type !== "elf" && !q.seen[key()]) { q.seen[key()] = 1; maybeElf(); } else elfOff();
+  if (r.type !== "elf" && !q.ex && !q.seen[key()]) { q.seen[key()] = 1; maybeElf(); } else elfOff();
   if (phonesDown() && (PHONE(r.type))) P2().setPrompt("idle", Object.assign(m, { rules: "phones are off for this one: write your answer on paper." }));
   else if (r.type === "map") P2().setPrompt("map", Object.assign(m, { map: it.map, title: "where is " + it.q + "?" }));
   else if (r.type === "unique") P2().setPrompt("text", Object.assign(m, { title: it.q, sub: "only answers no other team gives will score" }));
@@ -378,11 +402,12 @@ function ask() {
   else if (r.type === "elf") P2().setPrompt("number", Object.assign(m, { title: "how many times did you spot the elf?", sub: "count every time it peeked out tonight", fmt: "int" }));
   else if (r.type === "clue") P2().setPrompt("buzzer", Object.assign(m, { title: "who or what am I?", clues: it.clues.slice(0, 1), worth: worthAt(r, 0), ladder: ladderOf(r) }));
   else if (r.type === "pixel") P2().setPrompt("buzzer", Object.assign(m, { title: "what's in the picture?", sub: "watch the TV: it gets sharper. buzz early for more points." }));
-  else P2().setPrompt("idle", Object.assign(m, { rules: r.type === "tune" ? "listen, then write the song and artist on your sheet." : "write your answer on your team's sheet.", q: r.type === "paper" ? it.q : "", title: r.type === "tune" ? "song " + (q.i + 1) : "question " + (q.i + 1) }));
+  else P2().setPrompt("idle", Object.assign(m, { rules: r.type === "tune" ? "listen, then write the song and artist on your sheet." : "write your answer on your team's sheet.", q: r.type === "paper" ? it.q : "", title: q.ex ? "practice " + (r.type === "tune" ? "song" : "question") : r.type === "tune" ? "song " + (q.i + 1) : "question " + (q.i + 1) }));
   save(); renderHost();
 }
 function closeAsk() {
   const q = Q(), r = round(), it = item(), R = res(); if (!it || q.stage !== "ask") return;
+  if (phonesDown() && PHONE(r.type) && q.ex) { P2().closePrompt(); return reveal(); }
   if (phonesDown() && PHONE(r.type)) { P2().closePrompt(); q.stage = "score"; q.grid = {}; save(); renderHost(); return; }
   if (r.type === "map") {
     P2().closePrompt(); q.stage = "closed";
@@ -446,7 +471,7 @@ function reveal() {
   }
   if (BUZZ(r.type)) P2().closePrompt();
   q.stage = "reveal";
-  if (!R.scored) { R.logId = addPts(r.title + " " + (q.i + 1), R.pts); R.scored = true; }
+  if (!R.scored) { R.logId = q.ex ? null : addPts(r.title + " " + (q.i + 1), R.pts); R.scored = true; }
   const answer = r.type === "map" ? it.q : r.type === "unique" ? null : r.type === "price" ? "£" + it.price.toFixed(2) : r.type === "elf" ? q.elf.shown + " elves" : r.type === "closest" ? fmtN(r, it, it.a) : r.type === "first" ? [it.a, it.b][firstIdx(it)] + " (" + yr([it.ya, it.yb][firstIdx(it)]) + ")" : it.a;
   P2().patchPrompt(Object.assign({ pts: R.pts || {}, answer, open: false, detail: detail(r, it, R) }, r.type === "map" ? { reveal: { lat: it.lat, lon: it.lon, name: it.q } } : {}));
   save(); renderHost();
@@ -475,10 +500,11 @@ function saveGrid() {
 }
 function primary() {
   const q = Q(), r = round(); if (!r) return;
-  if (q.stage === "intro" || q.stage === "reveal") return ask();
+  if (q.stage === "intro") return ask(hasEx(r) ? true : undefined);
+  if (q.stage === "reveal") return ask();
   if (q.stage === "ask") {
-    if (PAPER(r.type)) return ask();
-    if (r.type === "clue") { if ((q.clue || 0) < item().clues.length - 1) { q.clue = (q.clue || 0) + 1; q.manualBuzz = null; if (q.pause) { q.t0 += Date.now() - q.pause; q.pause = 0; } P2().clearBuzz(true); P2().patchPrompt({ clues: item().clues.slice(0, q.clue + 1), worth: worthAt(r, q.clue) }); save(); renderHost(); } else reveal(); return; }
+    if (PAPER(r.type)) return q.ex ? reveal() : ask();
+    if (r.type === "clue") { if ((q.clue || 0) < item().clues.length - 1) { q.clue = (q.clue || 0) + 1; q.manualBuzz = null; q.t0 = Date.now(); q.pause = 0; P2().clearBuzz(true); P2().patchPrompt({ clues: item().clues.slice(0, q.clue + 1), worth: worthAt(r, q.clue) }); save(); renderHost(); } else reveal(); return; }
     if (r.type === "pixel") return reveal();
     return closeAsk();
   }
@@ -490,9 +516,11 @@ function primary() {
 function primaryLabel() {
   const q = Q(), r = round(); if (!r) return "";
   const n = items(r).length, last = q.i >= n - 1;
-  if (q.stage === "intro") return r.type === "elf" ? "ask the elf question →" : "ask the first one →";
+  if (q.stage === "intro") return r.type === "elf" ? "ask the elf question →" : hasEx(r) ? "try the practice question →" : "ask the first one →";
+  if (q.ex && q.stage === "reveal") return "start the real questions →";
   if (q.stage === "reveal") return last ? "finish the round →" : "next one →";
   if (q.stage === "ask") {
+    if (PAPER(r.type) && q.ex) return "show the answer →";
     if (PAPER(r.type)) return last ? "start marking →" : "next " + (r.type === "tune" ? "song" : "question") + " →";
     if (r.type === "clue") return (q.clue || 0) < item().clues.length - 1 ? "next clue (now worth " + worthAt(r, (q.clue || 0) + 1) + ") →" : "nobody got it: reveal →";
     if (r.type === "pixel") return "nobody got it: reveal →";
@@ -518,12 +546,19 @@ setInterval(() => {
     const b = firstBuzz();
     if (b != null && !q.pause) { q.pause = Date.now(); save(); renderHost(); }
     if (r.type === "pixel" && !q.pause && Date.now() - q.t0 > r.dur * 1000 + 8000) reveal();
-    const e = document.getElementById("qleft"); if (e) e.textContent = "worth " + pointsNow();
+    const cd = r.type === "clue" ? askDur(r) : 0, cl = cd ? Math.ceil((q.t0 + cd * 1000 - (q.pause || Date.now())) / 1000) : 0;
+    if (cd && cl <= 0 && !q.pause && b == null) { primary(); return; }
+    const e = document.getElementById("qleft"); if (e) e.textContent = "worth " + pointsNow() + (cd ? " · " + Math.max(0, cl) + "s on this clue" + (q.pause ? " · paused" : "") : "");
     return;
   }
-  if (PAPER(r.type)) return;
+  if (PAPER(r.type)) {
+    const pd = askDur(r); if (q.stage !== "ask" || !pd) return;
+    const pl2 = Math.ceil((q.t0 + pd * 1000 - (q.pause || Date.now())) / 1000), pe = document.getElementById("qleft");
+    if (pe) pe.textContent = pl2 > 0 ? pl2 + "s left" + (q.pause ? " · paused" : "") : "time's up: move on when you're ready";
+    return;
+  }
   liveList(q, r);
-  const dur = q.stage === "vote" ? 30 : r.dur; if (!dur) return;
+  const dur = q.stage === "vote" ? voteDur(r) : askDur(r); if (!dur) return;
   const left = Math.ceil((q.t0 + dur * 1000 - (q.pause || Date.now())) / 1000);
   const el = document.getElementById("qleft"); if (el) el.textContent = Math.max(0, left) + "s left" + (q.pause ? " · paused" : "");
   const got = Object.keys(liveAns()).length, ga = document.getElementById("qgot"); if (ga) ga.textContent = phonesDown() ? "phones off: paper answers" : got + " of " + teamsN() + " in";
@@ -593,8 +628,9 @@ function nowHTML(q, r) {
   if (q.brk && q.brk.on) h += '<div class="banner info">a break is on the tv. timers are paused.<button class="btn sm main" data-x="brkend">end the break</button></div>';
   if (q.prac && q.prac.on) h += '<div class="banner info">the practice question is on the tv and the phones.<button class="btn sm main" data-x="pracend">end practice</button></div>';
   if (q.stage === "done" && q.r === q.rounds.length - 1 && tiedTop().length) { const ks = tiedTop(); h += '<div class="tiebox"><b>' + ks.map(k => esc3(tname(k))).join(" and ") + ' are level on ' + (q.scores[ks[0]] || 0) + '.</b><span class="sub">run one closest-wins question just for them. the winner gets 1 point. everyone else can play along but cannot score.</span>' + tieFields() + '<div class="row"><button class="btn main" data-q="tie">run the tie-breaker →</button><span class="sub" id="tiemsg"></span></div></div>'; }
+  if (q.ex && q.stage !== "intro") h += '<div class="banner info">practice question: it shows everyone how this round works. no points are added.</div>';
   if (q.review) h += '<p class="sub">this one is already scored. the tv shows its answer again. nothing changes unless you ask it again.</p>';
-  if (q.stage === "intro") h += '<p class="sub">the tv shows the round title and rules. start when everyone is ready.' + (r.type === "elf" ? ' the elf has appeared <b>' + q.elf.shown + '</b> times.' : '') + '</p>';
+  if (q.stage === "intro") h += '<p class="sub">the tv shows the round title and rules. ' + (hasEx(r) ? 'next comes a practice question (no points), so everyone sees how the round works.' : 'start when everyone is ready.') + (r.type === "elf" ? ' the elf has appeared <b>' + q.elf.shown + '</b> times.' : '') + '</p>';
   if (q.stage === "done") h += '<p class="sub">round finished. the tv shows the scores.</p>';
   if (q.stage === "mark") { const m = r.items[q.mi]; h += m ? qitem("answer " + (q.mi + 1) + " on the tv", r.type === "tune" ? m.a : m.a, r.type === "tune" ? "" : m.q) : '<p class="sub">the tv says "swap sheets for marking". reveal the answers one by one.</p>'; }
   if (q.stage === "score") h += gridHTML(r);
@@ -608,10 +644,10 @@ function nowHTML(q, r) {
     if (r.type === "elf") h += qitem("spot the elf", "how many times?", "the real answer: " + q.elf.shown);
     if (r.type === "clue") h += qitem("answer", it.a, "clue " + ((q.clue || 0) + 1) + " of " + it.clues.length + ": " + it.clues[q.clue || 0]);
     if (r.type === "pixel") h += qitem("answer", it.a, "");
-    if (r.type === "paper") h += qitem("question " + (q.i + 1), it.q, "answer: " + it.a + (it.note ? " · " + it.note : ""));
-    if (r.type === "tune") h += qitem("song " + (q.i + 1) + " (play it now)", it.a, it.note || "");
+    if (r.type === "paper") h += qitem(q.ex ? "practice question" : "question " + (q.i + 1), it.q, "answer: " + it.a + (it.note ? " · " + it.note : ""));
+    if (r.type === "tune") h += qitem(q.ex ? "practice song (hum it or play it now)" : "song " + (q.i + 1) + " (play it now)", it.a, it.note || "");
     if (q.elf.now) { const n = elfNote(); h += '<div class="elfwarn ' + n.cls + '" id="elfwarn" role="status">' + elfHTML() + '</div>'; }
-    if ((q.stage === "ask" || q.stage === "vote") && !PAPER(r.type)) h += '<p class="qtime"><b id="qleft"></b> <span id="qgot"></span></p>';
+    if ((q.stage === "ask" || q.stage === "vote") && (!PAPER(r.type) || askDur(r))) h += '<p class="qtime"><b id="qleft"></b> <span id="qgot"></span></p>';
     if ((q.stage === "ask" || q.stage === "vote") && !BUZZ(r.type) && !PAPER(r.type) && !(phonesDown() && PHONE(r.type))) h += '<div class="plist" id="qlive"></div>';
     if (BUZZ(r.type) && q.stage === "ask") {
       const b = firstBuzz(), lk = q.locked || [];
@@ -621,10 +657,10 @@ function nowHTML(q, r) {
     if (R) h += resultHTML(r, R, q);
   }
   const label = primaryLabel();
-  const nx = q.stage !== "done" && items(r)[q.i + 1], canBack = !(q.stage === "intro" && q.r === 0);
+  const nx = q.stage !== "done" && (q.stage === "intro" && hasEx(r) ? EXQ[r.type] : items(r)[q.ex ? 0 : q.i + 1]), canBack = !(q.stage === "intro" && q.r === 0);
   h += '<div class="nowctl"><button class="btn" data-q="back"' + (canBack ? '' : ' disabled') + '>← back</button>' + (label ? '<button class="btn main big" data-q="primary">' + label + '</button>' : '<span class="sub grow">that was the last round. the tv shows the final scores.</span>') +
-    ((q.stage === "ask" || q.stage === "vote") && r.dur && !PAPER(r.type) && r.type !== "clue" && !(BUZZ(r.type) && firstBuzz() != null) ? '<button class="btn" data-q="hold">' + (q.pause ? '▶ resume timer' : '❚❚ pause timer') + '</button>' : '') +
-    ((q.stage === "ask" || q.stage === "vote") && r.dur && !PAPER(r.type) && !BUZZ(r.type) ? '<button class="btn" data-q="more">+10 seconds</button>' : '') +
+    ((q.stage === "vote" || (q.stage === "ask" && askDur(r))) && !(BUZZ(r.type) && firstBuzz() != null) ? '<button class="btn" data-q="hold">' + (q.pause ? '▶ resume timer' : '❚❚ pause timer') + '</button>' : '') +
+    ((q.stage === "vote" || (q.stage === "ask" && askDur(r))) && r.type !== "pixel" ? '<button class="btn" data-q="more">+10 seconds</button>' : '') +
     (q.stage === "reveal" && !q.review && !PAPER(r.type) && r.type !== "elf" && R && R.scored ? '<button class="btn warn" data-q="unjudge">↶ undo this result</button>' : '') +
     (q.review ? '<button class="btn warn" data-q="reask">ask it again (takes its points back)</button>' : '') + '</div>' +
     (nx && r.type !== "elf" ? '<p class="sub nextup">next: ' + esc3(itemLabel(r, nx)) + '</p>' : '') +
