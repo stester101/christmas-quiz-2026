@@ -30,7 +30,7 @@ function html() {
   h += rs.length ? '<ol class="blist">' + rs.map((r, k) => '<li class="' + (k === sel ? 'on' : '') + '"><button class="bpick" data-b="pick" data-r="' + k + '"><b>' + (k + 1) + '</b><span>' + e5(r.title) + '<small>' + TYPES[r.type].how + ' · ' + (r.type === "elf" ? "running game" : r.items.length + ' ' + TYPES[r.type].unit) + ' · ~' + Math.round(estMin(r)) + ' min · up to ' + maxPts(r) + ' pts</small></span></button>' +
     '<span class="bmove"><button data-b="up" data-r="' + k + '" aria-label="move up"' + (k ? '' : ' disabled') + '>↑</button><button data-b="down" data-r="' + k + '" aria-label="move down"' + (k < rs.length - 1 ? '' : ' disabled') + '>↓</button></span></li>').join("") + '</ol>' : '<p class="sub">no rounds yet. add one below.</p>';
   h += '<p class="sub">add a round</p><div class="btypes">' + Object.entries(TYPES).filter(([k]) => k !== "elf" || (typeof S !== "undefined" && S.theme !== "plain")).map(([k, t]) => '<button class="btn sm" data-b="add" data-t="' + k + '" title="' + e5(t.how) + '">' + t.title + '</button>').join("") + '</div>' +
-    '<details class="bpaste"><summary>load or save the whole quiz</summary><p class="sub">one text file for every round: a line like <code>## map | pin the map</code> starts a round, then one question per line in the usual format for that round. <a href="./guide.html#types" target="_blank" rel="noopener">format guide</a> · <a href="./starter-quiz.txt" download>starter quiz file</a></p>' +
+    '<details class="bpaste"><summary>load or save the whole quiz</summary><p class="sub">one text file for every round: a line like <code>## map | pin the map</code> starts a round, then one question per line in the usual format for that round. <a href="./guide.html#types" target="_blank" rel="noopener">format guide</a> · <a href="./quizzes/starter.txt" download>starter quiz file</a></p>' +
     '<div class="row"><label class="btn sm">load a quiz file<input type="file" id="bqfile" accept=".txt,.md" hidden></label><button class="btn sm" data-b="qsave">save this quiz to a file</button></div>' +
     '<label class="switch"><input type="checkbox" id="bqrep" checked><i></i>replace the rounds here (off = add to the end)</label>' +
     '<p class="sub" id="bqmsg">' + (Q().roundsBackup ? 'the rounds from before the last load are kept. <button class="linkbtn" data-b="qundo">put them back</button>' : '') + '</p></details></div></div>';
@@ -198,15 +198,27 @@ function loadQuiz(txt, replace) {
 window.Builder = { html, bind() {}, loadQuiz, quizText };
 // one-tap ready-made quiz: host.html?quiz=<name> loads quizzes/<name>.txt (a show already running is never replaced)
 (function readyMade() {
-  const u = new URLSearchParams(location.search), name = u.get("quiz"); if (!name || !/^[a-z0-9-]+$/.test(name) || view !== "host") return;
+  const u = new URLSearchParams(location.search), name = u.get("quiz"), demo = u.has("demo"); if (!name || !/^[a-z0-9-]+$/.test(name) || view !== "host") return;
   history.replaceState(null, "", location.pathname + location.hash);
-  const q = Q(); if (q.started && q.stage !== "done") { if (window.say) say("a show is running, so the ready-made quiz was not loaded. reset the show first."); return; }
+  if (!demo && S.example) clearExamples(); // leaving the demo: pretend guests, bots and the practice show go
+  const q = Q(); if (q.started && q.stage !== "done") { note("A quiz is already running on this laptop, so the new one wasn't loaded. To swap, open <b>run show</b> and reset the show first."); return; }
   fetch("./quizzes/" + name + ".txt").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
     if (name === "christmas") S.theme = "christmas"; else if (!S.theme || S.theme === "christmas") S.theme = "plain";
-    loadQuiz(t, true); save(); if (window.applyTheme) applyTheme();
-    try { localStorage.setItem("cq_tab", "builder"); } catch (_) {}
-    hostTab = "builder"; renderHost();
+    loadQuiz(t, true);
+    if (demo) { if (!S.people.length || S.example) loadExamples(); S.bots = true; }
+    save(); if (window.applyTheme) applyTheme();
+    const tab = demo ? "arrivals" : "builder";
+    try { localStorage.setItem("cq_tab", tab); } catch (_) {}
+    hostTab = tab; renderHost();
+    if (demo) demoNote();
     const m = document.getElementById("bqmsg"); if (m) m.textContent = "loaded the ready-made quiz." + (Q().roundsBackup ? " your previous rounds are kept as a backup." : "");
-  }).catch(() => { if (window.say) say("couldn't load that quiz. check your internet connection."); });
+  }).catch(() => note("Couldn't load that quiz. Check the internet connection and try again."));
 })();
+// demo note: what to press next, dismissable
+function note(h) {
+  const d = document.createElement("div"); d.className = "demonote"; d.setAttribute("role", "status");
+  d.innerHTML = h + ' <button type="button" aria-label="close">✕</button>';
+  d.querySelector("button").onclick = () => d.remove(); document.body.appendChild(d);
+}
+function demoNote() { note('<b class="tag">demo</b> 20 pretend guests are filled in, and practice bots answer for every team, so you can try the whole night on your own. Follow the <b>next step</b> bar at the top. When you choose a real quiz from the front page, the pretend guests are cleared for you.'); }
 if (view === "host" && hostTab === "builder") renderHost();

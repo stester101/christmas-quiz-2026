@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdedz92","./extras.js":"./extras.js?v=mxdedz92","./firebase-config.js":"./firebase-config.js?v=mxdedz92","./library.js":"./library.js?v=mxdedz92","./phones-host.js":"./phones-host.js?v=mxdedz92","./pics.js":"./pics.js?v=mxdedz92","./quiz-host.js":"./quiz-host.js?v=mxdedz92","./quiz-link.js":"./quiz-link.js?v=mxdedz92","./quiz-tv.js":"./quiz-tv.js?v=mxdedz92","./rail.js":"./rail.js?v=mxdedz92","./setup.js":"./setup.js?v=mxdedz92","./sounds.js":"./sounds.js?v=mxdedz92","./tv-extras.js":"./tv-extras.js?v=mxdedz92"}}</script>
+<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdpni5l","./extras.js":"./extras.js?v=mxdpni5l","./firebase-config.js":"./firebase-config.js?v=mxdpni5l","./library.js":"./library.js?v=mxdpni5l","./phones-host.js":"./phones-host.js?v=mxdpni5l","./pics.js":"./pics.js?v=mxdpni5l","./quiz-host.js":"./quiz-host.js?v=mxdpni5l","./quiz-link.js":"./quiz-link.js?v=mxdpni5l","./quiz-tv.js":"./quiz-tv.js?v=mxdpni5l","./rail.js":"./rail.js?v=mxdpni5l","./setup.js":"./setup.js?v=mxdpni5l","./sounds.js":"./sounds.js?v=mxdpni5l","./tv-extras.js":"./tv-extras.js?v=mxdpni5l"}}</script>
 </head>
 <body>
-<title>quiz night host</title>
+<link rel="icon" href="./img/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./img/icon-180.png">
+quiz night host</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -721,8 +722,10 @@ details.backup summary{cursor:pointer;color:var(--muted);font-size:13px}
 .qfirst .qguess{max-width:900px}
 #soundnote{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;font-family:var(--mono);font-size:12px;color:var(--muted);background:rgba(20,24,22,.85);border:1px solid var(--line);padding:6px 12px;border-radius:999px}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important;animation-iteration-count:1!important}}
+.coach{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:10px 0 0;padding:12px 16px;border-radius:14px;background:rgba(212,255,82,.1);border:1px solid rgba(212,255,82,.35);font-size:15px;line-height:1.45}.coach[hidden]{display:none}.coach b{color:var(--lime)}.coach span{color:var(--stone)}.coach .cbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.coach .cx{background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;text-decoration:underline}
+.demonote{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;max-width:min(640px,calc(100vw - 24px));background:#D4FF52;color:#2B2F2B;border-radius:14px;padding:12px 44px 12px 16px;font-size:14.5px;line-height:1.45;box-shadow:0 8px 30px rgba(0,0,0,.4)}.demonote b.tag{text-transform:uppercase;font-size:11px;letter-spacing:.08em;margin-right:6px}.demonote button{position:absolute;right:8px;top:8px;background:none;border:0;font-size:16px;cursor:pointer;color:inherit;padding:4px 8px}
 </style>
-<link rel="stylesheet" href="./tv-rounds.css?v=mxdedz92">
+<link rel="stylesheet" href="./tv-rounds.css?v=mxdpni5l">
 
 <div id="sky" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <canvas id="snow" aria-hidden="true" hidden></canvas>
@@ -733,6 +736,7 @@ details.backup summary{cursor:pointer;color:var(--muted);font-size:13px}
     <div class="topbar" id="topbar"></div>
   </div>
   <div class="hbar2"><nav class="tabs" id="tabs" aria-label="sections"></nav><div class="tvpick" id="tvpick" aria-label="what the tv shows"></div></div>
+  <div id="coach" class="coach" role="status"></div>
   <div class="hlayout"><div class="hcol">
   <main id="hmain"></main>
   <div id="setupWrap" hidden>
@@ -878,8 +882,42 @@ function renderSteps(){
   $("tabs").innerHTML=TABS.map(([k,l],i)=>'<button class="tab'+(k===hostTab?' on':'')+'" data-tab="'+k+'"'+(k===hostTab?' aria-current="page"':'')+'><b>'+(i+1)+'</b>'+l+(badge[k]?'<small>'+badge[k]+'</small>':'')+'</button>').join("");
   const n=here().length,can={register:true,captains:n>=2,teams:S.captains.length>=2||S.teams.length>0,reveal:S.teams.length>0||S.captains.length>=2,quiz:S.teams.length>0};
   $("tvpick").innerHTML='<span class="sub">put on the tv</span>'+[["register","welcome"],["captains","captains"],["teams","drawing"],["reveal","team draw"],["quiz","quiz"]].map(([k,l])=>'<button class="tvb'+(S.phase===k?' on':'')+'" data-tv="'+k+'"'+(can[k]?'':' disabled')+'>'+l+'</button>').join("");
-  renderTop();
+  renderTop();renderCoach();
 }
+/* next-step coach: one plain-English instruction and one button, for first-time hosts */
+function coachStep(){
+  const q=S.quiz||{},nr=(q.rounds||[]).filter(r=>!r.tb).length,n=here().length,nt=(S.teams||[]).length;
+  const on=Object.keys((S.live&&S.live.online)||{}).length;
+  if(!nr)return["Choose your questions.","Pick a ready-made quiz on the front page, or write your own in the quiz builder.",[["pick a ready-made quiz","home"],["write my own","tab:builder"]]];
+  if(q.started){const last=q.r>=(q.rounds.length-1)&&q.stage==="done";
+    return last?["That's the end of the quiz!","The winners are on the TV. To run another night, open setup and press start a new night.",[["go to setup","tab:setup"]]]
+      :["The quiz is running.","Press the big button on the run show page to move on (or the space bar). The TV and phones follow you."+(on<nt&&!S.bots?" "+(nt-on)+" team"+(nt-on>1?"s have":" has")+" no phone on: anyone in that team can scan the code.":""),(hostTab==="show"?[]:[["go to run show","tab:show"]]).concat(on<nt&&!S.bots?[[(S.live&&S.live.showJoin)?"hide the code":"show the code on the tv","join"]]:[])]}
+  if(!S.tvOpened)return["Put the quiz on the TV.","Plug the laptop into the TV. Press the button, then drag the new window onto the TV and press F for full screen.",[["open tv window","tv"]]];
+  if(n<2)return["Add your guests.","Type each person's name as they arrive and press enter. You need at least 2 people.",hostTab==="arrivals"?[]:[["add guests","tab:arrivals"]]];
+  if(S.captains.length<Math.max(2,S.nTeams)&&!nt)return["Choose your team captains.","Each team has one captain, who answers on their phone. You need "+Math.max(2,S.nTeams)+" (you have "+S.captains.length+"). Tap names on the captains page, or let it pick the rest at random.",hostTab==="captains"?[]:[["choose captains","tab:captains"]]];
+  if(!nt)return["Draw the teams.","Everyone else is shared out between the captains, live on the TV.",[["draw the teams","go:teams"]]];
+  if(on<nt&&S.bots&&S.example)return["Start the quiz.","In this demo, practice bots answer for every team, so there's no need to connect phones. Want to see the phone screen? Scan the code on the TV with your own phone.",hostTab==="show"?[]:[["start the quiz","tab:show"]]];
+  if(on<nt)return["Get the captains' phones connected.","Each captain points their phone camera at the QR code on the TV and taps the link. "+on+" of "+nt+" phones are on. You can start without them; paper rounds still work.",(S.live&&S.live.showJoin)?[["start the quiz","tab:show"],["hide the code","join"]]:[["show the code on the tv","join"],["start the quiz","tab:show"]]];
+  return["Everyone's ready.","All "+nt+" captains are connected. Start the quiz when the room is ready.",hostTab==="show"?[]:[["start the quiz","tab:show"]]];
+}
+function renderCoach(){
+  const c=$("coach");if(!c)return;
+  let off=false;try{off=localStorage.getItem("cq_coach")==="off"}catch(_){}
+  if(off||view!=="host"){c.hidden=true;return}
+  const [h,p,btns]=coachStep();c.hidden=false;
+  c.innerHTML='<div><b>next step:</b> '+esc(h)+' <span>'+esc(p)+'</span></div><div class="cbtns">'+btns.map(([l,a],i)=>'<button class="btn sm'+(i?'':' main')+'" data-coach="'+a+'">'+esc(l)+'</button>').join("")+'<button class="cx" data-coach="hide" title="hide these tips">hide tips</button></div>';
+}
+document.addEventListener("click",e=>{
+  if(e.target.closest('[data-top="tvwin"]')&&!S.tvOpened){S.tvOpened=1;save();renderCoach()}
+  if(e.target.closest('[data-top="tips"]')){try{localStorage.removeItem("cq_coach")}catch(_){}renderTop();renderCoach();return}
+  const b=e.target.closest("[data-coach]");if(!b)return;const a=b.dataset.coach;
+  if(a==="hide"){try{localStorage.setItem("cq_coach","off")}catch(_){}renderCoach();renderTop()}
+  else if(a==="home")location.href="./#quizzes";
+  else if(a==="tv"){window.open(location.href.split("#")[0]+"#tv","quiztv");S.tvOpened=1;save();renderCoach()}
+  else if(a==="join"){const L=S.live||(S.live={});L.showJoin=!L.showJoin;save();renderHost()}
+  else if(a.startsWith("go:"))go(a.slice(3));
+  else if(a.startsWith("tab:"))$("tabs").querySelector('[data-tab="'+a.slice(4)+'"]').click();
+});
 // top bar: the phones pill opens a list of every team and whether its captain's phone is on (hover or tap)
 let phOpen=false;
 function phonesChip(on,nt){
@@ -898,7 +936,7 @@ function renderTop(){
     (window.QuizHost&&QuizHost.clock?'<span class="tchip" id="showclock">'+QuizHost.clock()+'</span>':'')+
     (window.Library?'<span class="tchip">'+Library.status()+'</span>':'')+
     
-    '<a class="btn sm" href="./guide.html" target="_blank" rel="noopener">guide</a><button class="btn sm" data-top="tvwin">open tv window</button>';
+    '<a class="btn sm" href="./guide.html" target="_blank" rel="noopener">guide</a><button class="btn sm" data-top="tvwin">open tv window</button>'+((()=>{try{return localStorage.getItem("cq_coach")==="off"}catch(_){return false}})()?'<button class="btn sm" data-top="tips">show tips</button>':'');
 }
 setInterval(()=>{if(view==="host"){const c=$("showclock");if(c&&window.QuizHost&&QuizHost.clock)c.innerHTML=QuizHost.clock()}},1000);
 function go(ph,keepTab){
@@ -916,7 +954,7 @@ function renderHost(){
   $("setupWrap").hidden=!setup;
   if(hostTab==="arrivals"){m.innerHTML=regHTML();bindReg();renderPeople()}
   else if(hostTab==="captains")m.innerHTML=capHTML();
-  else if(hostTab==="teams")m.innerHTML=(S.teams.length?teamsHTML()+revealHTML():'<section class="panel"><p class="sub">teams appear here once captains are picked. pick captains, then press "make the teams".</p></section>');
+  else if(hostTab==="teams")m.innerHTML=(S.teams.length?teamsHTML()+revealHTML():'<section class="panel"><p class="sub">teams appear here once every team has a captain.</p><div class="row">'+(S.captains.length>=S.nTeams?'<button class="btn main" data-go="teams">make the teams →</button>':'<button class="btn" data-coach="tab:captains">choose captains</button>')+'</div></section>');
   else if(hostTab==="builder")m.innerHTML=window.Builder?Builder.html():'<section class="panel"><p class="sub">loading the builder…</p></section>';
   else if(hostTab==="show")m.innerHTML=window.QuizHost?QuizHost.html():'<section class="panel"><p class="sub">loading the quiz…</p></section>';
   else {m.innerHTML="";window.Setup&&Setup.render()}
@@ -1111,7 +1149,7 @@ $("hmain").addEventListener("click",e=>{
     b.textContent="tap again";confirmT[id]=setTimeout(()=>{delete confirmT[id];b.textContent="remove"},3000);
   }
   else if(a==="loadEx")loadExamples();
-  else if(a==="clearEx"){S=keepQuiz(clone(BLANK));findQ="";save();renderHost()}
+  else if(a==="clearEx"){clearExamples();renderHost()}
   else if(a==="nm"||a==="np"){S.teamSize=Math.max(3,Math.min(12,(S.teamSize||6)+(a==="np"?1:-1)));syncTeams(true);applyCaptainList(false);save();renderHost()}
   else if(a==="capList"){applyCaptainList(true);save();renderHost();say("captains set from the captain list")}
   else if(a==="cap"){
@@ -1144,6 +1182,7 @@ $("topbar").addEventListener("click",e=>{const b=e.target.closest("[data-top]");
   else if(a==="tab")$("tabs").querySelector('[data-tab="'+b.dataset.t+'"]').click();
   else if(window.TopActions&&TopActions[a])TopActions[a](b)});
 
+function clearExamples(){S=keepQuiz(clone(BLANK));findQ="";save()}
 function loadExamples(){
   const names=["Ava Hart","Ben Okafor","Chloe Nash","Dev Patel","Ellie Stone","Finn Walsh","Grace Liu","Harry Doyle","Isla Brooks","Jack Moran","Kira Shah","Leo Grant","Maya Ford","Noah Reid","Orla Quinn","Priya Rao","Quentin Hale","Ruby Cole","Sam Ito","Tara Byrne","Umar Khan","Vicky Lane","Will Ashby","Xena Pike","Yusuf Ali","Zoe Marsh","Alfie Dunn","Bea Lowe","Cal Fisher","Dina Park","Eli Rowe","Faye Hunt","Gus Webb","Hana Kerr","Ivan Cross","Jo Penn"];
   S=keepQuiz(clone(BLANK));S.example=true;findQ="";
@@ -1776,16 +1815,16 @@ const _renderTv=renderTv;renderTv=function(){_renderTv();tvLive()};
 setView();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script type="module" src="./phones-host.js?v=mxdedz92"></script>
-<script type="module" src="./quiz-host.js?v=mxdedz92"></script>
-<script type="module" src="./quiz-tv.js?v=mxdedz92"></script>
-<script type="module" src="./library.js?v=mxdedz92"></script>
-<script type="module" src="./builder.js?v=mxdedz92"></script>
-<script type="module" src="./setup.js?v=mxdedz92"></script>
-<script type="module" src="./tv-extras.js?v=mxdedz92"></script>
-<script type="module" src="./pics.js?v=mxdedz92"></script>
-<script type="module" src="./extras.js?v=mxdedz92"></script>
-<script type="module" src="./rail.js?v=mxdedz92"></script>
+<script type="module" src="./phones-host.js?v=mxdpni5l"></script>
+<script type="module" src="./quiz-host.js?v=mxdpni5l"></script>
+<script type="module" src="./quiz-tv.js?v=mxdpni5l"></script>
+<script type="module" src="./library.js?v=mxdpni5l"></script>
+<script type="module" src="./builder.js?v=mxdpni5l"></script>
+<script type="module" src="./setup.js?v=mxdpni5l"></script>
+<script type="module" src="./tv-extras.js?v=mxdpni5l"></script>
+<script type="module" src="./pics.js?v=mxdpni5l"></script>
+<script type="module" src="./extras.js?v=mxdpni5l"></script>
+<script type="module" src="./rail.js?v=mxdpni5l"></script>
 
 </body>
 </html>

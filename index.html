@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quiz Night: run a team quiz from your laptop</title>
+<link rel="icon" href="./img/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./img/icon-180.png"><meta name="description" content="Run a team pub quiz from a laptop and a TV. Captains answer on their phones and the scores add up themselves. Free, nothing to install."><meta name="theme-color" content="#2C302C"><meta property="og:title" content="Quiz Night"><meta property="og:description" content="Run a team pub quiz from a laptop and a TV. Captains answer on their phones and the scores add up themselves. Free, nothing to install."><meta property="og:image" content="https://stester101.github.io/christmas-quiz-2026/img/og.png"><meta property="og:url" content="https://stester101.github.io/christmas-quiz-2026/"><meta name="twitter:card" content="summary_large_image">
+Quiz Night: run a team quiz from your laptop</title>
 <script>if(location.hash==="#tv")location.replace("./host.html#tv");</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cabin:wght@500;600;700&family=DM+Mono:wght@400;500&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
@@ -35,42 +36,66 @@ ol.how li{counter-increment:s;background:var(--ink);border-radius:14px;padding:1
 ol.how li::before{content:counter(s);position:absolute;left:14px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--lime);color:var(--on-lime);font:700 14px/26px Cabin,sans-serif;text-align:center}
 ol.how b{color:var(--paper)}
 .foot{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.hint{font-size:15px;color:var(--muted);margin:14px 0 0;max-width:60ch}.hint b{color:var(--paper)}
+a.card.pick{display:block;text-decoration:none;color:inherit;transition:border-color .2s,transform .2s}
+a.card.pick:hover{border-color:var(--lime);transform:translateY(-2px)}
+.card .go{font-family:Cabin,sans-serif;font-weight:600;color:var(--lime)}
+ol.how i,.faq i{font-style:normal;color:var(--paper)}
+.faq{display:grid;gap:8px}
+.faq details{background:var(--ink);border-radius:12px;padding:12px 16px}
+.faq summary{cursor:pointer;font-family:Cabin,sans-serif;font-weight:600;font-size:17px;color:var(--paper)}
+.faq p{margin:8px 0 2px}
+.dev{display:block;margin-top:6px;font-size:13px}
 </style>
 </head>
 <body>
 <div class="wrap">
 <h1>quiz <i>night</i></h1>
-<p class="lead">Run a team pub quiz from a laptop and a TV. Team captains answer on their phones, the TV shows the questions, and the scores add up themselves. Free, nothing to install.</p>
+<p class="lead">Host a team quiz on your TV. Each team answers on one phone, and the scores add up by themselves. Free, no sign-up, nothing to install.</p>
 <div class="btns">
-  <a class="btn main" href="./host.html">start your quiz</a>
-  <a class="btn" href="./guide.html">how it works</a>
+  <a class="btn main" href="#quizzes">choose a quiz</a>
+  <a class="btn" href="./host.html?quiz=quick&amp;demo=1">try it on your own first</a>
 </div>
+<p class="hint">Never hosted before? Press <b>try it on your own first</b>. It fills in pretend guests and teams, so you can click through a whole quiz in ten minutes.</p>
 
-<h2>pick a ready-made quiz</h2>
-<p>One tap loads it into the app. You can change any question before the night.</p>
+<h2 id="quizzes">1. choose a quiz</h2>
+<p>The questions are written for you. You can change any of them later.</p>
 <div class="grid">
-  <div class="card"><h3>Christmas quiz</h3><p class="meta">about 55 min · 10 rounds · snow on the TV</p><p>Festive general knowledge, maps, which came first, a bluff round, films and music, and a hidden elf to spot.</p><div class="row"><a class="btn sm main" href="./host.html?quiz=christmas">use this quiz</a><a class="btn sm" href="./quizzes/christmas.txt" download>download</a></div></div>
-  <div class="card"><h3>Classic pub quiz</h3><p class="meta">about 50 min · 9 rounds · any time of year</p><p>General knowledge, landmarks, maps, guess the year, closest wins and a music and TV round.</p><div class="row"><a class="btn sm main" href="./host.html?quiz=pub-quiz">use this quiz</a><a class="btn sm" href="./quizzes/pub-quiz.txt" download>download</a></div></div>
-  <div class="card"><h3>Quick quiz</h3><p class="meta">about 20 min · 5 rounds</p><p>A short one for a lunchtime, or to try the app with a few friends before the real night.</p><div class="row"><a class="btn sm main" href="./host.html?quiz=quick">use this quiz</a><a class="btn sm" href="./quizzes/quick.txt" download>download</a></div></div>
-  <div class="card"><h3>Write your own</h3><p class="meta">any length · 11 round types</p><p>Build rounds in the app, or write a plain text file and load it. The guide has the format and examples.</p><div class="row"><a class="btn sm" href="./guide.html#file">file format</a><a class="btn sm" href="./starter-quiz.txt" download>example file</a></div></div>
+  <a class="card pick" href="./host.html?quiz=christmas"><h3>Christmas quiz</h3><p class="meta">about 55 min · snow on the TV</p><p>Festive questions, maps, music and films, a bluffing round and a hidden elf to spot.</p><span class="go">use this quiz →</span></a>
+  <a class="card pick" href="./host.html?quiz=pub-quiz"><h3>Pub quiz</h3><p class="meta">about 50 min · any time of year</p><p>General knowledge, famous places, maps, guess the year, and music and TV.</p><span class="go">use this quiz →</span></a>
+  <a class="card pick" href="./host.html?quiz=quick"><h3>Quick quiz</h3><p class="meta">about 20 min</p><p>A short one for a lunch break or a small group.</p><span class="go">use this quiz →</span></a>
+  <a class="card pick" href="./host.html" onclick="try{localStorage.setItem('cq_tab','builder')}catch(e){}"><h3>Write my own</h3><p class="meta">any length</p><p>Type your own questions in, one at a time. Pick a round type and fill in the boxes.</p><span class="go">start writing →</span></a>
 </div>
 
-<h2>how a night works</h2>
+<h2>2. on the night</h2>
+<p>The app shows a green <b>next step</b> bar that tells you what to press, so you don't need to remember any of this.</p>
 <ol class="how">
-  <li><b>Add your guests.</b> Paste the names, tick people off as they arrive, and choose captains.</li>
-  <li><b>Draw the teams.</b> The TV shows the draw. Captains scan the QR code to join on their phones.</li>
-  <li><b>Run the quiz.</b> You press next; the TV and phones follow. Paper rounds are marked by swapping sheets.</li>
-  <li><b>Crown the winners.</b> Scores add up as you go, with a tie-breaker if needed.</li>
+  <li><b>Plug the laptop into the TV.</b> Press <i>open tv window</i> and drag it onto the TV.</li>
+  <li><b>Type in names</b> as people arrive.</li>
+  <li><b>Pick captains and draw the teams.</b> The TV shows the draw.</li>
+  <li><b>Captains scan the code</b> on the TV with their phone camera.</li>
+  <li><b>Press next</b> to move through the quiz. The TV and phones follow, and the scores add up.</li>
 </ol>
 
 <h2>what you need</h2>
 <div class="grid">
-  <div class="card"><h3>A laptop</h3><p>Chrome or Edge. You run the quiz from here.</p></div>
-  <div class="card"><h3>A TV or projector</h3><p>Plugged into the laptop. The app opens a second window for it.</p></div>
-  <div class="card"><h3>A phone per team</h3><p>Any phone with a browser. No app to install. Pens and paper help for the paper rounds.</p></div>
+  <div class="card"><h3>A laptop</h3><p>With Chrome or Edge and an internet connection.</p></div>
+  <div class="card"><h3>A TV</h3><p>Connected to the laptop with an HDMI cable. A projector works too.</p></div>
+  <div class="card"><h3>One phone per team</h3><p>Any smartphone. Nothing to download. Pens and paper for the written rounds.</p></div>
 </div>
 
-<p class="foot">Want your own copy, with your own data storage? See <a href="./guide.html#own">make your own copy</a>.</p>
+<h2>questions people ask</h2>
+<div class="faq">
+<details><summary>Do the guests need to download an app?</summary><p>No. The team captain points their phone camera at the code on the TV and taps the link. That's it.</p></details>
+<details><summary>What if a captain's phone dies?</summary><p>Anyone else in the team can scan the code on their phone and carry on. You can show the code again from the next step bar.</p></details>
+<details><summary>What if I close the laptop or the page by mistake?</summary><p>Everything is saved on the laptop as you go. Open the same page again on the same laptop and you're back where you left off.</p></details>
+<details><summary>Do I need to sign up or pay?</summary><p>No. It's free and there's no account. You can sign in with Google if you want to keep your quiz and open it on another computer.</p></details>
+<details><summary>Can I change the questions?</summary><p>Yes. Open <i>quiz builder</i> in the app and click any question to change it, or delete it.</p></details>
+<details><summary>How many people can play?</summary><p>Any number. The app works out how many teams you need and shares people out evenly.</p></details>
+<details><summary>Does it work on a Mac?</summary><p>Yes. Use Chrome or Edge on any laptop.</p></details>
+</div>
+
+<p class="foot">Stuck? The <a href="./guide.html">full guide</a> explains every button. <span class="dev">Technical: <a href="./guide.html#own">run your own copy</a>.</span></p>
 </div>
 </body>
 </html>

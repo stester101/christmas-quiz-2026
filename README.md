@@ -8,7 +8,9 @@ Live: https://stester101.github.io/christmas-quiz-2026/
 - `host.html`: the host app (add `#tv` for the TV window)
 - `play.html`: the captains' phone page
 - `guide.html`: full guide, quiz file format, and how to make your own copy
-- `quizzes/`: ready-made quiz files
+- `quizzes/`: ready-made quiz files and the starter example
+- `img/`: icon and link-preview image
+- Add `?quiz=<name>` to `host.html` to load a ready-made quiz, and `&demo=1` for a practice run with pretend guests and bots
 - `database.rules.json`: Firebase Realtime Database rules for your own copy
 
 Run `node tools/stamp.js` before each push (cache-busting and a syntax check).
