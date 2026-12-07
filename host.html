@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxds68u2","./extras.js":"./extras.js?v=mxds68u2","./firebase-config.js":"./firebase-config.js?v=mxds68u2","./library.js":"./library.js?v=mxds68u2","./phones-host.js":"./phones-host.js?v=mxds68u2","./pics.js":"./pics.js?v=mxds68u2","./present.js":"./present.js?v=mxds68u2","./quiz-host.js":"./quiz-host.js?v=mxds68u2","./quiz-link.js":"./quiz-link.js?v=mxds68u2","./quiz-tv.js":"./quiz-tv.js?v=mxds68u2","./rail.js":"./rail.js?v=mxds68u2","./setup.js":"./setup.js?v=mxds68u2","./sounds.js":"./sounds.js?v=mxds68u2","./tv-extras.js":"./tv-extras.js?v=mxds68u2"}}</script>
+<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdsuk8h","./extras.js":"./extras.js?v=mxdsuk8h","./firebase-config.js":"./firebase-config.js?v=mxdsuk8h","./library.js":"./library.js?v=mxdsuk8h","./phones-host.js":"./phones-host.js?v=mxdsuk8h","./pics.js":"./pics.js?v=mxdsuk8h","./present.js":"./present.js?v=mxdsuk8h","./quiz-host.js":"./quiz-host.js?v=mxdsuk8h","./quiz-link.js":"./quiz-link.js?v=mxdsuk8h","./quiz-tv.js":"./quiz-tv.js?v=mxdsuk8h","./rail.js":"./rail.js?v=mxdsuk8h","./setup.js":"./setup.js?v=mxdsuk8h","./sounds.js":"./sounds.js?v=mxdsuk8h","./tv-extras.js":"./tv-extras.js?v=mxdsuk8h"}}</script>
 </head>
 <body>
 <link rel="icon" href="./img/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./img/icon-180.png">
@@ -733,7 +733,7 @@ details.backup summary{cursor:pointer;color:var(--muted);font-size:13px}
 #soundnote{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;font-family:var(--mono);font-size:12px;color:var(--muted);background:rgba(20,24,22,.85);border:1px solid var(--line);padding:6px 12px;border-radius:999px}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important;animation-iteration-count:1!important}}
 .coach{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:10px 0 0;padding:12px 16px;border-radius:14px;background:rgba(212,255,82,.1);border:1px solid rgba(212,255,82,.35);font-size:15px;line-height:1.45}.coach[hidden]{display:none}.coach b{color:var(--lime)}.coach span{color:var(--stone)}.coach .cbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.coach .cx{background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;text-decoration:underline}
-iframe.present{position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:9000;background:#000}html.presenting,html.presenting body{overflow:hidden}.presenthint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9001;background:rgba(20,24,22,.9);color:#F3F3F1;border-radius:999px;padding:8px 10px 8px 18px;font-size:14px;display:flex;gap:12px;align-items:center;opacity:0;transition:opacity .4s;pointer-events:none}.presenthint.on{opacity:1;pointer-events:auto}.presenthint b{color:#D4FF52;text-transform:uppercase;font-size:11px;letter-spacing:.08em}.presenthint button{background:#424842;color:#F3F3F1;border:0;border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}
+iframe.present{position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:9000;background:#000}html.presenting,html.presenting body{overflow:hidden}.presenthint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9001;background:rgba(20,24,22,.9);color:#F3F3F1;border-radius:999px;padding:8px 10px 8px 18px;font-size:14px;display:flex;gap:12px;align-items:center;opacity:0;transition:opacity .4s;pointer-events:none}.presenthint.on{opacity:1;pointer-events:auto}.presenthint b{color:#D4FF52;text-transform:uppercase;font-size:11px;letter-spacing:.08em}.presenthint .fullask{display:none}.presenthint.nofull .fullask{display:inline;color:#D4FF52}.presenthint button{background:#424842;color:#F3F3F1;border:0;border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}
 .home{display:flex;flex-direction:column;gap:12px;max-width:860px}
 .hstep{display:flex;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
 .hstep.open{border-color:rgba(212,255,82,.55)}
@@ -746,13 +746,13 @@ iframe.present{position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:
 .hnames{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.hnames input{width:100%}
 .hlist{margin:0 0 12px;padding-left:20px;color:var(--stone);font-size:15px}.hlist li{margin:4px 0}
 kbd{font-family:var(--mono,monospace);font-size:12px;background:var(--ink);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--paper)}
-.hremote{display:flex;gap:16px;align-items:center;background:var(--ink);border-radius:14px;padding:14px}.hremote h3{margin:0 0 4px}
+.hprint{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.hremote{display:flex;gap:16px;align-items:center;background:var(--ink);border-radius:14px;padding:14px}.hremote h3{margin:0 0 4px}
 .hqr{flex:0 0 auto;background:#fff;border-radius:10px;padding:8px;line-height:0}.hqr.sub{background:none;line-height:1.4}.hqr img,.hqr svg{width:132px;height:132px}
 .hrun{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(212,255,82,.1);border:1px solid rgba(212,255,82,.4);border-radius:18px;padding:16px 20px}.hrun h2{margin:0;font-size:18px}
 .inframe .tvhelp{display:none}
 .demonote{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;max-width:min(640px,calc(100vw - 24px));background:#D4FF52;color:#2B2F2B;border-radius:14px;padding:12px 44px 12px 16px;font-size:14.5px;line-height:1.45;box-shadow:0 8px 30px rgba(0,0,0,.4)}.demonote b.tag{text-transform:uppercase;font-size:11px;letter-spacing:.08em;margin-right:6px}.demonote button{position:absolute;right:8px;top:8px;background:none;border:0;font-size:16px;cursor:pointer;color:inherit;padding:4px 8px}
 </style>
-<link rel="stylesheet" href="./tv-rounds.css?v=mxds68u2">
+<link rel="stylesheet" href="./tv-rounds.css?v=mxdsuk8h">
 
 <div id="sky" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <canvas id="snow" aria-hidden="true" hidden></canvas>
@@ -968,7 +968,7 @@ function renderTop(){
     (window.QuizHost&&QuizHost.clock?'<span class="tchip" id="showclock">'+QuizHost.clock()+'</span>':'')+
     (window.Library?'<span class="tchip">'+Library.status()+'</span>':'')+
     
-    '<a class="btn sm" href="./guide.html" target="_blank" rel="noopener">guide</a><button class="btn sm" data-top="tvwin">open tv window</button>'+((()=>{try{return localStorage.getItem("cq_coach")==="off"}catch(_){return false}})()?'<button class="btn sm" data-top="tips">show tips</button>':'');
+    '<a class="btn sm" href="./guide.html" target="_blank" rel="noopener">guide</a><button class="btn sm main" data-pres="start" title="the TV picture fills the laptop screen; plug the laptop into the TV">&#9654; start presenting</button>'+((()=>{try{return localStorage.getItem("cq_coach")==="off"}catch(_){return false}})()?'<button class="btn sm" data-top="tips">show tips</button>':'');
 }
 setInterval(()=>{if(view==="host"){const c=$("showclock");if(c&&window.QuizHost&&QuizHost.clock)c.innerHTML=QuizHost.clock()}},1000);
 function go(ph,keepTab){
@@ -1193,7 +1193,9 @@ function homeHTML(){
   const cb='<ol class="hlist"><li>Plug the laptop into the TV with an HDMI cable and switch the TV to that input.</li><li>The TV should show the same picture as the laptop. If it doesn\'t: on Windows press <kbd>Windows</kbd> + <kbd>P</kbd> and choose <b>Duplicate</b>. On a Mac press <kbd>⌘</kbd> + <kbd>F1</kbd>.</li><li>Turn the laptop sound up (or connect a speaker) for the sound effects.</li></ol>'+
     '<div class="hremote">'+(ru&&window.qrImg?'<div class="hqr"><img alt="remote code" src="'+qrImg(ru,4)+'"></div>':'<div class="hqr sub">connecting…</div>')+'<div><h3>Use your phone as the remote</h3><p class="sub">Point your phone camera at this code and tap the link. Your phone then shows each answer (only to you) and has the next button, so you can walk around.</p><p class="sub small">No phone handy? The space bar on the laptop works too.</p></div></div>'+
     '<p class="sub small">Got a second screen set up instead? <button class="linkbtn" data-top="tvwin">open the TV in its own window</button>.</p>';
-  h+=step(3,false,'the TV and your remote',cb,!!rs.length&&nt>0);
+  const paperN=rs.filter(r=>r.type==="paper"||r.type==="tune").length;
+  const pb=paperN?'<div class="hprint"><p class="sub"><b>'+paperN+' round'+(paperN>1?'s are':' is')+' answered on paper.</b> Print one answer sheet per team and put out pens.</p><div class="row"><button class="btn" data-s="sheets">print the answer sheets</button><button class="btn" data-s="cards">print table cards (optional)</button></div></div>':'';
+  h+=step(3,false,'the TV and your remote',cb+pb,!!rs.length&&nt>0);
   // 4 start
   const sb=nt&&rs.length?'<p class="sub">The quiz fills the laptop screen, so the TV shows it. The TV shows a code for each team to scan with one phone. '+(nt?on+' of '+nt+' phones are connected so far.':'')+'</p><div class="row"><button class="btn main big" data-pres="start">'+(running?'carry on presenting':'start presenting')+'</button>'+(running?'':'<a class="btn" href="./host.html?quiz=quick&amp;demo=1">practise first with pretend teams</a>')+'</div><p class="sub small">While presenting: space bar or your phone for next, <kbd>Esc</kbd> to come back here.</p>'
     :'<p class="sub">Finish steps 1 and 2 first.</p>';
@@ -1836,7 +1838,7 @@ addEventListener("storage",e=>{if(e.key===KEY){try{onRemote(JSON.parse(e.newValu
 
 /* ---------- views + keys ---------- */
 function full(){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
-if(window.parent!==window)document.documentElement.classList.add("inframe");
+if(window.parent!==window){document.documentElement.classList.add("inframe");document.addEventListener("click",()=>{try{window.parent.postMessage({presentFull:1},location.origin)}catch(e){}})}
 function setView(){
   view=location.hash==="#tv"?"tv":"host";
   $("host").hidden=view!=="host";$("tv").hidden=view!=="tv";$("snow").hidden=view!=="tv";$("sky").hidden=view!=="tv";
@@ -1901,17 +1903,17 @@ const _renderTv=renderTv;renderTv=function(){_renderTv();tvLive()};
 setView();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script type="module" src="./phones-host.js?v=mxds68u2"></script>
-<script type="module" src="./quiz-host.js?v=mxds68u2"></script>
-<script type="module" src="./quiz-tv.js?v=mxds68u2"></script>
-<script type="module" src="./library.js?v=mxds68u2"></script>
-<script type="module" src="./builder.js?v=mxds68u2"></script>
-<script type="module" src="./setup.js?v=mxds68u2"></script>
-<script type="module" src="./tv-extras.js?v=mxds68u2"></script>
-<script type="module" src="./pics.js?v=mxds68u2"></script>
-<script type="module" src="./extras.js?v=mxds68u2"></script>
-<script type="module" src="./present.js?v=mxds68u2"></script>
-<script type="module" src="./rail.js?v=mxds68u2"></script>
+<script type="module" src="./phones-host.js?v=mxdsuk8h"></script>
+<script type="module" src="./quiz-host.js?v=mxdsuk8h"></script>
+<script type="module" src="./quiz-tv.js?v=mxdsuk8h"></script>
+<script type="module" src="./library.js?v=mxdsuk8h"></script>
+<script type="module" src="./builder.js?v=mxdsuk8h"></script>
+<script type="module" src="./setup.js?v=mxdsuk8h"></script>
+<script type="module" src="./tv-extras.js?v=mxdsuk8h"></script>
+<script type="module" src="./pics.js?v=mxdsuk8h"></script>
+<script type="module" src="./extras.js?v=mxdsuk8h"></script>
+<script type="module" src="./present.js?v=mxdsuk8h"></script>
+<script type="module" src="./rail.js?v=mxdsuk8h"></script>
 
 </body>
 </html>

@@ -801,6 +801,15 @@ function remoteView() {
   v.hold = (q.stage === "vote" || (q.stage === "ask" && !!askDur(r))) && b == null;
   v.more = (q.stage === "vote" || (q.stage === "ask" && !!askDur(r))) && r.type !== "pixel";
   if (b != null) v.buzz = { team: tname(b), worth: pointsNow() };
+  if ((q.stage === "ask" || q.stage === "vote") && !PAPER(r.type) && !BUZZ(r.type) && r.type !== "elf") v.got = phonesDown() ? "phones off: paper answers" : Object.keys(liveAns()).length + " of " + teamsN() + " answers in";
+  const R = res();
+  if (q.stage === "reveal" && R && it) {
+    const d = detail(r, it, R), pts = R.pts || {};
+    v.lines = (S.teams || []).map((t, k) => ({ name: t.name, text: d[k] || "", pts: +pts[k] || 0 })).filter(x => x.text || x.pts);
+  }
+  v.undo = q.stage === "reveal" && !q.ex && !q.review && !PAPER(r.type) && r.type !== "elf" && !!(R && R.scored);
+  if (q.stage === "done" && q.r === q.rounds.length - 1) { const ks = tiedTop(); if (ks.length) v.tie = ks.map(k => tname(k)).join(" and ") + " are level on " + (q.scores[ks[0]] || 0); }
+  v.join = !!(S.live && S.live.showJoin);
   if (q.stage === "score") { v.grid = (S.teams || []).map((t, k) => ({ k, name: t.name })); v.gridHint = PAPER(r.type) ? "type how many " + (r.type === "tune" ? "ticks (songs and singers)" : "right answers") + " each team got" : "type each team's points"; }
   return v;
 }
@@ -816,6 +825,8 @@ function act(a, v) {
   else if (a === "grid" && q.stage === "score") saveGrid(v || {});
   else if (a === "break") setBreak(true, +v || 10);
   else if (a === "brkend") setBreak(false);
+  else if (a === "unjudge") unjudge();
+  else if (a === "tie") runTie();
 }
 window.QuizHost = {
   html, clock, Q, elfNote, act, remoteView, sayLine, estAll: () => Q().rounds.filter(r => !r.tb).reduce((s, x) => s + estMin(x), 0), setBreak, addBreak, setPractice, tiedTop, resultsCSV, current: () => ({ r: round(), it: item(), stage: Q().stage }),

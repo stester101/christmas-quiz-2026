@@ -11,12 +11,12 @@ function start() {
   frame.src = location.pathname + location.search + "#tv";
   document.body.appendChild(frame);
   hint = document.createElement("div"); hint.className = "presenthint"; hint.setAttribute("role", "status");
-  hint.innerHTML = '<b>presenting</b> space or → next · ← back · esc stop · F11 full screen <button type="button" data-pres="stop">stop presenting</button>';
+  hint.innerHTML = '<b>presenting</b> space or → next · ← back · esc stop <span class="fullask">· click the picture once to fill the screen</span> <button type="button" data-pres="stop">stop presenting</button>';
   document.body.appendChild(hint); showHint();
   document.documentElement.classList.add("presenting");
   if (S.teams && S.teams.length && S.phase !== "quiz" && !S.guestMode && window.go) go("quiz", true);
   const q = S.quiz || {}; if (!q.started && S.teams && S.teams.length) { const L = S.live || (S.live = {}); L.showJoin = true; save(); }
-  try { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+  goFull();
   frame.addEventListener("load", () => { try { frame.contentWindow.focus(); } catch (_) {} });
   push(true);
 }
@@ -28,8 +28,13 @@ function stop() {
   try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {}
   if (window.renderHost) renderHost(); push(true);
 }
+// browsers only allow full screen straight after a click or key on the laptop; started from the phone, the first click on the laptop does it
+function goFull() {
+  if (!on || document.fullscreenElement) return;
+  try { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => { if (hint) { hint.classList.add("nofull"); showHint(); } }); } catch (_) {}
+}
 function showHint() { if (!hint) return; hint.classList.add("on"); clearTimeout(hintT); hintT = setTimeout(() => hint && hint.classList.remove("on"), 5000); }
-document.addEventListener("fullscreenchange", () => { if (on && !document.fullscreenElement) stop(); });
+document.addEventListener("fullscreenchange", () => { if (on && !document.fullscreenElement) stop(); else if (hint) hint.classList.remove("nofull"); });
 document.addEventListener("click", e => { if (e.target.closest('[data-pres="stop"]')) stop(); if (e.target.closest('[data-pres="start"]')) start(); });
 addEventListener("mousemove", () => { if (on) showHint(); });
 
@@ -56,7 +61,11 @@ function next() {
   if (S.teams && S.teams.length && window.go) { go("quiz", true); return; }
 }
 addEventListener("keydown", e => { if (on && key(e.key)) e.preventDefault(); }, true);
-addEventListener("message", e => { if (e.origin === location.origin && e.data && e.data.presentKey) key(e.data.presentKey); });
+addEventListener("message", e => {
+  if (e.origin !== location.origin || !e.data) return;
+  if (e.data.presentFull) goFull();
+  if (e.data.presentKey) { goFull(); key(e.data.presentKey); }
+});
 
 /* ---------- the phone remote ---------- */
 const KA = "abcdefghijkmnpqrstuvwxyz23456789";

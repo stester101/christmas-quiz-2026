@@ -72,6 +72,17 @@ summary{font-family:var(--display);font-weight:600;font-size:17px;padding:14px;m
 .list b{font-family:var(--mono);font-weight:500}
 .list i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .list i.on{background:var(--green)}
+.got{color:var(--stone);font-size:17px;font-weight:600;margin:0}
+.lines{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:20px 5px 20px 20px;padding:6px 14px;display:flex;flex-direction:column}
+.lines div{display:flex;align-items:baseline;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:17px}
+.lines div:first-child{border-top:0}
+.lines span{flex:1;min-width:0}
+.lines small{display:block;color:var(--muted);font-size:14px}
+.lines b{font-family:var(--mono);font-weight:500;color:var(--lime)}
+.tie{border:2px solid var(--lime);border-radius:20px 5px 20px 20px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.tie h2{margin:0;font-family:var(--display);font-weight:600;font-size:20px;line-height:1.25}
+.tie p{margin:0;color:var(--stone);font-size:15px}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .brk{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .brk>span{color:var(--muted);font-size:15px;margin-right:2px}
 .brk .ghost{flex:1;min-width:64px}
@@ -180,8 +191,8 @@ function render(v) {
     c.append(b, el("p", null, "the quiz fills the laptop screen and the TV"));
     kids.push(c);
   } else {
-    const w = el("div");
-    w.style.textAlign = "right";
+    const w = el("div", "prow");
+    if (v.phase === "quiz") { const j = el("button", "link", v.join ? "hide the join code" : "show the join code"); tap(j, "join"); w.append(j); } else w.append(el("span"));
     const b = el("button", "link", "stop presenting");
     tap(b, "unpresent");
     w.append(b);
@@ -215,6 +226,32 @@ function render(v) {
     t.append(n, el("span", "unit", paused ? "s left · paused" : "s left"));
     if (v.hold) { const b = el("button", "ghost", paused ? "resume" : "pause"); tap(b, "hold"); t.append(b); }
     if (v.more) { const b = el("button", "ghost", "+10 s"); tap(b, "more"); t.append(b); }
+    kids.push(t);
+  }
+
+  // answers in so far
+  if (str(v.got)) kids.push(el("p", "got", str(v.got)));
+
+  // how each team did, at the reveal
+  if (Array.isArray(v.lines) && v.lines.length) {
+    const l = el("div", "lines");
+    v.lines.forEach(x => {
+      if (!x) return;
+      const r = el("div"), nm = el("span", null, str(x.name));
+      if (str(x.text)) nm.append(el("small", null, str(x.text)));
+      const p = num(x.pts);
+      r.append(nm, el("b", null, p ? "+" + p : ""));
+      l.append(r);
+    });
+    kids.push(l);
+  }
+  if (v.undo) { const w = el("div"); const b = el("button", "link", "↶ undo this result (judged wrongly?)"); tap(b, "unjudge"); w.append(b); kids.push(w); }
+
+  // level at the top after the last round
+  if (str(v.tie)) {
+    const t = el("div", "tie");
+    t.append(el("h2", null, str(v.tie) + "."), el("p", null, "one closest-wins question, just for them. the winner gets 1 point."));
+    const b = el("button", "btn", "play the tie-breaker"); tap(b, "tie"); t.append(b);
     kids.push(t);
   }
 
