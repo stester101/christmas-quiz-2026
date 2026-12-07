@@ -1,6 +1,22 @@
 // quiz builder: create, reorder and edit rounds and their questions inside the host.
 // edits save straight away (this browser + your private library when signed in).
-import { TYPES, Q, estMin, SCORE, sc, rulesText, maxPts, ladderOf, parseItem } from "./quiz-host.js";
+import { TYPES, Q, estMin, SCORE, sc, rulesText, maxPts, ladderOf, parseItem, dropLog } from "./quiz-host.js";
+// results and "seen" marks are keyed "round:item" (or "round:grid"). when rounds or questions move or are deleted,
+// move the keys with them so a rehearsal's (or tonight's) answers stay on the right question. a deleted question's
+// points come off the scores. fn(r, i) returns the new [r, i], or null when that question is gone.
+function remap(fn) {
+  const q = Q();
+  ["results", "seen"].forEach(f => {
+    const out = {};
+    Object.entries(q[f] || {}).forEach(([k, v]) => {
+      const [r, i] = k.split(":"), n = fn(+r, i === "grid" ? i : +i);
+      if (n) out[n[0] + ":" + n[1]] = v; else if (f === "results" && v && v.scored && v.logId) dropLog(v.logId);
+    });
+    q[f] = out;
+  });
+  if (q.i >= 0 || q.stage !== "intro") { const n = fn(q.r, q.i < 0 ? 0 : q.i); if (n) { q.r = n[0]; if (q.i >= 0) q.i = n[1]; } else { q.i = -1; q.stage = "intro"; q.r = Math.min(q.r, Math.max(0, q.rounds.length - 1)); } }
+  else { const n = fn(q.r, "grid"); if (n) q.r = n[0]; else q.r = Math.min(q.r, Math.max(0, q.rounds.length - 1)); }
+}
 
 const e5 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let sel = 0, saveT = 0;
@@ -75,17 +91,17 @@ document.addEventListener("click", e => {
   const a = b.dataset.b, rs = rounds(), r = rs[sel];
   if (a === "pick") { sel = +b.dataset.r; return renderHost(); }
   if (a === "add") { const t = b.dataset.t, T = TYPES[t]; rs.push({ type: t, title: T.title, dur: T.dur, items: t === "elf" ? [] : [blank(t)] }); sel = rs.length - 1; if (t === "elf") Q().elf.on = true; return rerender(); }
-  if (a === "up" || a === "down") { const k = +b.dataset.r, j = a === "up" ? k - 1 : k + 1; [rs[k], rs[j]] = [rs[j], rs[k]]; if (sel === k) sel = j; else if (sel === j) sel = k; const q = Q(); if (q.r === k) q.r = j; else if (q.r === j) q.r = k; return rerender(); }
+  if (a === "up" || a === "down") { const k = +b.dataset.r, j = a === "up" ? k - 1 : k + 1; [rs[k], rs[j]] = [rs[j], rs[k]]; if (sel === k) sel = j; else if (sel === j) sel = k; remap((x, i) => [x === k ? j : x === j ? k : x, i]); return rerender(); }
   if (a === "qsave") return saveQuiz();
   if (a === "picdel") { if (r && r.items[+b.dataset.i]) r.items[+b.dataset.i][b.dataset.k] = ""; return rerender(); }
   if (a === "qundo") { const q = Q(); if (q.roundsBackup) { q.rounds = q.roundsBackup; delete q.roundsBackup; q.r = 0; q.i = -1; q.stage = "intro"; sel = 0; } return rerender(); }
   if (!r) return;
-  if (a === "dup") { rs.splice(sel + 1, 0, JSON.parse(JSON.stringify(Object.assign({}, r, { title: r.title + " (copy)" })))); sel++; return rerender(); }
-  if (a === "del") { if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = "tap again to delete"; return; } rs.splice(sel, 1); const q = Q(); if (q.r >= rs.length) { q.r = 0; q.i = -1; q.stage = "intro"; } return rerender(); }
+  if (a === "dup") { rs.splice(sel + 1, 0, JSON.parse(JSON.stringify(Object.assign({}, r, { title: r.title + " (copy)" })))); const at = sel; remap((x, i) => [x > at ? x + 1 : x, i]); sel++; return rerender(); }
+  if (a === "del") { if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = "tap again to delete"; return; } rs.splice(sel, 1); const at = sel; remap((x, i) => x === at ? null : [x > at ? x - 1 : x, i]); sel = Math.min(sel, Math.max(0, rs.length - 1)); return rerender(); }
   if (a === "iadd") { r.items.push(blank(r.type)); rerender(); const ins = document.querySelectorAll(".bitems li:last-child input"); if (ins[0]) ins[0].focus(); return; }
   if (a === "ishow") { save(); hostTab = "show"; try { localStorage.setItem("cq_tab", "show"); } catch (_) {} return QuizHost.goto(sel, +b.dataset.i); }
-  if (a === "idel") { r.items.splice(+b.dataset.i, 1); return rerender(); }
-  if (a === "iup" || a === "idown") { const i = +b.dataset.i, j = a === "iup" ? i - 1 : i + 1; [r.items[i], r.items[j]] = [r.items[j], r.items[i]]; return rerender(); }
+  if (a === "idel") { const d = +b.dataset.i, at = sel; r.items.splice(d, 1); remap((x, i) => x !== at || i === "grid" ? [x, i] : i === d ? null : [x, i > d ? i - 1 : i]); return rerender(); }
+  if (a === "iup" || a === "idown") { const i = +b.dataset.i, j = a === "iup" ? i - 1 : i + 1; [r.items[i], r.items[j]] = [r.items[j], r.items[i]]; const at = sel; remap((x, n) => [x, x === at && n === i ? j : x === at && n === j ? i : n]); return rerender(); }
   if (a === "paste") return paste(document.getElementById("bpaste").value);
   if (a === "screset") { delete r.score; return rerender(); }
 });

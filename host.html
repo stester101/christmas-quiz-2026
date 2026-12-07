@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxddyq68","./extras.js":"./extras.js?v=mxddyq68","./firebase-config.js":"./firebase-config.js?v=mxddyq68","./library.js":"./library.js?v=mxddyq68","./phones-host.js":"./phones-host.js?v=mxddyq68","./pics.js":"./pics.js?v=mxddyq68","./quiz-host.js":"./quiz-host.js?v=mxddyq68","./quiz-link.js":"./quiz-link.js?v=mxddyq68","./quiz-tv.js":"./quiz-tv.js?v=mxddyq68","./rail.js":"./rail.js?v=mxddyq68","./setup.js":"./setup.js?v=mxddyq68","./sounds.js":"./sounds.js?v=mxddyq68","./tv-extras.js":"./tv-extras.js?v=mxddyq68"}}</script>
+<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdedz92","./extras.js":"./extras.js?v=mxdedz92","./firebase-config.js":"./firebase-config.js?v=mxdedz92","./library.js":"./library.js?v=mxdedz92","./phones-host.js":"./phones-host.js?v=mxdedz92","./pics.js":"./pics.js?v=mxdedz92","./quiz-host.js":"./quiz-host.js?v=mxdedz92","./quiz-link.js":"./quiz-link.js?v=mxdedz92","./quiz-tv.js":"./quiz-tv.js?v=mxdedz92","./rail.js":"./rail.js?v=mxdedz92","./setup.js":"./setup.js?v=mxdedz92","./sounds.js":"./sounds.js?v=mxdedz92","./tv-extras.js":"./tv-extras.js?v=mxdedz92"}}</script>
 </head>
 <body>
 <title>quiz night host</title>
@@ -722,7 +722,7 @@ details.backup summary{cursor:pointer;color:var(--muted);font-size:13px}
 #soundnote{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;font-family:var(--mono);font-size:12px;color:var(--muted);background:rgba(20,24,22,.85);border:1px solid var(--line);padding:6px 12px;border-radius:999px}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
-<link rel="stylesheet" href="./tv-rounds.css?v=mxddyq68">
+<link rel="stylesheet" href="./tv-rounds.css?v=mxdedz92">
 
 <div id="sky" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <canvas id="snow" aria-hidden="true" hidden></canvas>
@@ -1111,7 +1111,6 @@ $("hmain").addEventListener("click",e=>{
     b.textContent="tap again";confirmT[id]=setTimeout(()=>{delete confirmT[id];b.textContent="remove"},3000);
   }
   else if(a==="loadEx")loadExamples();
-  else if(a==="loadOurs")loadOurList();
   else if(a==="clearEx"){S=keepQuiz(clone(BLANK));findQ="";save();renderHost()}
   else if(a==="nm"||a==="np"){S.teamSize=Math.max(3,Math.min(12,(S.teamSize||6)+(a==="np"?1:-1)));syncTeams(true);applyCaptainList(false);save();renderHost()}
   else if(a==="capList"){applyCaptainList(true);save();renderHost();say("captains set from the captain list")}
@@ -1145,14 +1144,10 @@ $("topbar").addEventListener("click",e=>{const b=e.target.closest("[data-top]");
   else if(a==="tab")$("tabs").querySelector('[data-tab="'+b.dataset.t+'"]').click();
   else if(window.TopActions&&TopActions[a])TopActions[a](b)});
 
-const OUR_LIST=""; // real guest lists are pasted on the night, never stored in the repo
-function loadOurList(){$("gText").value=OUR_LIST;importList()}
 function loadExamples(){
   const names=["Ava Hart","Ben Okafor","Chloe Nash","Dev Patel","Ellie Stone","Finn Walsh","Grace Liu","Harry Doyle","Isla Brooks","Jack Moran","Kira Shah","Leo Grant","Maya Ford","Noah Reid","Orla Quinn","Priya Rao","Quentin Hale","Ruby Cole","Sam Ito","Tara Byrne","Umar Khan","Vicky Lane","Will Ashby","Xena Pike","Yusuf Ali","Zoe Marsh","Alfie Dunn","Bea Lowe","Cal Fisher","Dina Park","Eli Rowe","Faye Hunt","Gus Webb","Hana Kerr","Ivan Cross","Jo Penn"];
-  const cl=["northbank","meridian health","harbour energy","civic gov","atlas retail","bluefin insurance"];
-  const titles=["account manager","talent partner","delivery lead","marketing","finance","account director"];
   S=keepQuiz(clone(BLANK));S.example=true;findQ="";
-  names.forEach((n,i)=>{const staff=i%6===5,k=Math.floor(i/6);const c=staff?(k%2===0?[cl[k]]:[]):[cl[i%6===0?0:(i*7)%6]].concat(i%9===0?[cl[(i+2)%6]]:[]);
+  names.forEach((n,i)=>{
     S.people.push({id:S.nextId++,name:n+" (example)",clients:[],role:"guest",title:"",capPref:i%9===0?(i<18?"confirmed":"nominated"):"",arrived:i<20,t:Date.now()+i,at:i<20?Date.now()+i:0})});
   save();renderHost();
 }
@@ -1781,16 +1776,16 @@ const _renderTv=renderTv;renderTv=function(){_renderTv();tvLive()};
 setView();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script type="module" src="./phones-host.js?v=mxddyq68"></script>
-<script type="module" src="./quiz-host.js?v=mxddyq68"></script>
-<script type="module" src="./quiz-tv.js?v=mxddyq68"></script>
-<script type="module" src="./library.js?v=mxddyq68"></script>
-<script type="module" src="./builder.js?v=mxddyq68"></script>
-<script type="module" src="./setup.js?v=mxddyq68"></script>
-<script type="module" src="./tv-extras.js?v=mxddyq68"></script>
-<script type="module" src="./pics.js?v=mxddyq68"></script>
-<script type="module" src="./extras.js?v=mxddyq68"></script>
-<script type="module" src="./rail.js?v=mxddyq68"></script>
+<script type="module" src="./phones-host.js?v=mxdedz92"></script>
+<script type="module" src="./quiz-host.js?v=mxdedz92"></script>
+<script type="module" src="./quiz-tv.js?v=mxdedz92"></script>
+<script type="module" src="./library.js?v=mxdedz92"></script>
+<script type="module" src="./builder.js?v=mxdedz92"></script>
+<script type="module" src="./setup.js?v=mxdedz92"></script>
+<script type="module" src="./tv-extras.js?v=mxdedz92"></script>
+<script type="module" src="./pics.js?v=mxdedz92"></script>
+<script type="module" src="./extras.js?v=mxdedz92"></script>
+<script type="module" src="./rail.js?v=mxdedz92"></script>
 
 </body>
 </html>

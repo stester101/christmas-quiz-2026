@@ -335,7 +335,7 @@ function reask() {
   if (R.scored) dropLog(R.logId);
   delete q.results[key()]; q.i--; ask();
 }
-function dropLog(id) {
+export function dropLog(id) {
   const q = Q(), k = q.log.findIndex(l => l.id === id); if (k < 0) return;
   Object.entries(q.log[k].pts).forEach(([t, p]) => { q.scores[t] = (q.scores[t] || 0) - p; }); q.log.splice(k, 1);
 }
