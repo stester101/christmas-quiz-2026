@@ -136,11 +136,11 @@ h1 em{font-style:normal;color:var(--lime)}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mx85rj1t","./extras.js":"./extras.js?v=mx85rj1t","./firebase-config.js":"./firebase-config.js?v=mx85rj1t","./library.js":"./library.js?v=mx85rj1t","./phones-host.js":"./phones-host.js?v=mx85rj1t","./pics.js":"./pics.js?v=mx85rj1t","./quiz-host.js":"./quiz-host.js?v=mx85rj1t","./quiz-link.js":"./quiz-link.js?v=mx85rj1t","./quiz-tv.js":"./quiz-tv.js?v=mx85rj1t","./rail.js":"./rail.js?v=mx85rj1t","./setup.js":"./setup.js?v=mx85rj1t","./sounds.js":"./sounds.js?v=mx85rj1t","./tv-extras.js":"./tv-extras.js?v=mx85rj1t"}}</script>
+<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxddyq68","./extras.js":"./extras.js?v=mxddyq68","./firebase-config.js":"./firebase-config.js?v=mxddyq68","./library.js":"./library.js?v=mxddyq68","./phones-host.js":"./phones-host.js?v=mxddyq68","./pics.js":"./pics.js?v=mxddyq68","./quiz-host.js":"./quiz-host.js?v=mxddyq68","./quiz-link.js":"./quiz-link.js?v=mxddyq68","./quiz-tv.js":"./quiz-tv.js?v=mxddyq68","./rail.js":"./rail.js?v=mxddyq68","./setup.js":"./setup.js?v=mxddyq68","./sounds.js":"./sounds.js?v=mxddyq68","./tv-extras.js":"./tv-extras.js?v=mxddyq68"}}</script>
 </head>
 <body>
 <div class="top">
-  <span class="brand"><span class="dot" id="dot" title="connection"></span>christmas quiz</span>
+  <span class="brand"><span class="dot" id="dot" title="connection"></span><span id="qtitle">quiz night</span></span>
   <span class="grow"></span>
   <button class="tchip" id="tchip" hidden aria-label="change team"><i></i><span></span></button>
 </div>
@@ -179,6 +179,7 @@ async function connect(c) {
   main.replaceChildren(el("p", "lead", "connecting…"));
   try { uid = (await ready()).uid; } catch (e) { return joinScreen("couldn't connect. check your signal and try again."); }
   const saved = store.get("cq_team_" + code); team = saved == null ? null : +saved;
+  onValue(R(code, "title"), s => { const t = s.val(); if (typeof t === "string" && t) { document.getElementById("qtitle").textContent = t; document.title = t + " · captain"; } });
   onValue(R(code, "teams"), s => { teams = s.val(); if (team != null && !(teams && teams[team])) chooseTeam(null); render(true); });
   onValue(R(code, "prompt"), s => {
     const p = s.val() || { kind: "idle", id: 0 };
@@ -427,18 +428,20 @@ function numberScreen(p) {
   const press = k => {
     let s = draft.num || "";
     if (k === "⌫") s = s.slice(0, -1);
-    else if (k === ".") { if (fmt === "int" || s.includes(".") || s.length > 9) return; s = s === "" ? "0." : s + "."; }
+    else if (k === "±") s = s.startsWith("-") ? s.slice(1) : "-" + s;
+    else if (k === ".") { if (fmt === "int" || s.includes(".") || s.length > 9) return; s = s === "" ? "0." : s === "-" ? "-0." : s + "."; }
     else {
       if (s.length > 9) return;
-      s = s === "0" ? k : s + k;
+      s = s === "0" ? k : s === "-0" ? "-" + k : s + k;
       const dot = s.indexOf("."); if (fmt === "money" && dot >= 0 && s.length - dot - 1 > 2) return;
     }
     draft.num = s; upd();
   };
   const keys = el("div", "keys");
-  ["1", "2", "3", "4", "5", "6", "7", "8", "9", fmt === "int" ? "" : ".", "0", "⌫"].forEach(k => {
+  const canNeg = fmt !== "money";
+  ["1", "2", "3", "4", "5", "6", "7", "8", "9", fmt === "int" ? (canNeg ? "±" : "") : ".", "0", "⌫"].concat(canNeg && fmt !== "int" ? ["±"] : []).forEach(k => {
     if (!k) { keys.append(el("span")); return; }
-    const b = el("button", "key", k); b.type = "button"; if (k === "⌫") b.setAttribute("aria-label", "delete"); if (k === ".") b.setAttribute("aria-label", "decimal point");
+    const b = el("button", "key", k); b.type = "button"; if (k === "⌫") b.setAttribute("aria-label", "delete"); if (k === ".") b.setAttribute("aria-label", "decimal point"); if (k === "±") { b.setAttribute("aria-label", "plus or minus"); if (fmt !== "int") b.style.gridColumn = "1 / -1"; }
     b.onclick = () => { vibe(10); press(k); }; keys.append(b);
   });
   go.onclick = () => { if (!valid()) return; let v = Number(draft.num); if (fmt === "money") v = Math.round(v * 100) / 100; submit(v); };

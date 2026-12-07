@@ -1,0 +1,70 @@
+# Classic pub quiz: nine rounds of general knowledge, maps, bluffing and pictures for any time of year. about 60 minutes.
+# load it in the quiz builder: load a quiz file, or pick it from ready-made quizzes.
+
+## paper | general knowledge
+What is the capital city of Canada? | Ottawa | not Toronto
+What is the chemical symbol for gold? | Au | not Ag, which is silver
+How many players from one team are on the pitch in a game of rugby union? | 15 | not 13, which is rugby league
+Which is the smallest planet in our solar system? | Mercury | not Pluto
+Who painted the Mona Lisa? | Leonardo da Vinci | accept Leonardo or da Vinci
+Which river flows through the centre of Paris? | The Seine | accept Seine
+What is the hardest naturally occurring substance? | Diamond
+In which year was the Great Fire of London? | 1666
+Who wrote the novel Pride and Prejudice? | Jane Austen
+In which country is the city of Marrakech? | Morocco
+
+## map | pin the map
+Inverness | uk | 57.4778, -4.2247
+Cardiff | uk | 51.4816, -3.1791
+Vienna | europe | 48.2082, 16.3738
+Lisbon | europe | 38.7223, -9.1393
+Cairo | world | 30.0444, 31.2357
+Buenos Aires | world | -34.6037, -58.3816
+
+## first | which came first?
+Big Ben's first chimes | 1859 | the Eiffel Tower | 1889
+Monopoly | 1935 | Cluedo | 1949
+Stonehenge (building began) | -3000 | the Great Pyramid of Giza | -2560
+the Rubik's Cube | 1974 | the Sony Walkman | 1979
+the Mayflower sails to America | 1620 | the Great Fire of London | 1666
+the first FA Cup final | 1872 | the first Wimbledon championships | 1877
+
+## unique | be unique
+Name a type of pasta
+Name a Disney film
+Name a flavour of crisps
+Name a famous double act
+
+## bluff | bluffage
+A group of ferrets is called a ____ | business
+A group of flamingos is called a ____ | flamboyance
+The Hundred Years' War actually lasted ____ years | 116
+Wombats produce poo that is shaped like ____ | cubes | accept cube-shaped
+
+## clue | clue ladder
+William Shakespeare | I was baptised in Stratford-upon-Avon in April 1564 | I married a woman called Anne Hathaway | My company performed at the Globe theatre | I wrote Macbeth, Othello and King Lear | I wrote Romeo and Juliet and am known as the Bard of Avon
+Titanic | I was built in Belfast by Harland and Wolff | I set sail from Southampton in April 1912 | I was said to be unsinkable | I hit an iceberg in the North Atlantic | A 1997 film starring Kate Winslet and Leonardo DiCaprio is about me
+Harry Potter | I am a series of seven books | My first book was published in the UK in 1997 | I once lived in a cupboard under the stairs | I go to Hogwarts and was sorted by a talking hat | I am a boy wizard with a lightning scar
+The Beatles | I formed in Liverpool around 1960 | I played hundreds of shows in Hamburg early on | My producer was George Martin | I recorded Abbey Road in 1969 | My members were John, Paul, George and Ringo
+Isaac Newton | I was born in Woolsthorpe, Lincolnshire | I was a professor at Cambridge and later ran the Royal Mint | I wrote the Principia Mathematica | I described three laws of motion | A falling apple supposedly inspired my theory of gravity
+
+## pixel | pixel reveal
+Tower Bridge | https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Tower_Bridge_from_Shad_Thames.jpg/1280px-Tower_Bridge_from_Shad_Thames.jpg
+the Colosseum | https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/Colosseo_2020.jpg/1280px-Colosseo_2020.jpg
+the Taj Mahal | https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Taj_Mahal_%28Edited%29.jpeg/1280px-Taj_Mahal_%28Edited%29.jpeg
+the Sagrada Familia | https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Sagrada_Familia_01.jpg/1280px-Sagrada_Familia_01.jpg
+
+## closest | closest wins
+How long is the River Thames, in miles? | 215 | miles
+What is the diameter of the Earth, in kilometres (to the nearest kilometre)? | 12742 | kilometres
+What is the speed of light, in kilometres per second (to the nearest kilometre)? | 299792 | kilometres per second
+
+## paper | music and TV
+Which band recorded "Bohemian Rhapsody"? | Queen
+Which sitcom features the market trader Del Boy Trotter? | Only Fools and Horses
+Who recorded the 2011 hit "Rolling in the Deep"? | Adele
+What was the name of the coffee shop in Friends? | Central Perk
+Which Manchester band was fronted by brothers Liam and Noel Gallagher? | Oasis
+What is the name of the pub in EastEnders? | The Queen Victoria | accept the Queen Vic
+Which singer is known as the Queen of Pop? | Madonna
+What is the name of the Spanish waiter in Fawlty Towers? | Manuel | played by Andrew Sachs

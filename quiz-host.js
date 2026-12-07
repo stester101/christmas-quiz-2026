@@ -92,7 +92,7 @@ export const TYPES = {
   },
   elf: {
     title: "spot the elf", how: "running game · phones at the end", unit: "", dur: 25, perItem: 0, fixed: 1,
-    rules: "an elf has been hiding on the TV all night. how many times did you spot it? closest gets 5 points.",
+    rules: "an elf has been hiding on the TV all night. how many times did you spot it? closest gets 4 points, then 2, then 1.",
     fields: [], help: "no questions needed: the elf appears on its own during the quiz", example: "",
     parse() { return null; }
   }
@@ -250,10 +250,11 @@ function addBreak(mins) { const q = Q(); if (!q.brk || !q.brk.on) return; q.brk.
 /* ---------- practice question: no points, just proves every phone works ---------- */
 function setPractice(on) {
   const q = Q();
+  const plain = typeof S !== "undefined" && S.theme === "plain";
   if (on) {
     if (S.phase === "quiz" && ["ask", "closed", "vote", "mark", "score"].includes(q.stage)) return;
     q.prac = { on: true, id: Date.now() };
-    P2().setPrompt("choice", { round: "practice", title: "practice: tap one", sub: "no points. this just checks your phone works.", options: ["mince pies", "christmas pudding"], big: true });
+    P2().setPrompt("choice", { round: "practice", title: "practice: tap one", sub: "no points. this just checks your phone works.", options: plain ? ["cats", "dogs"] : ["mince pies", "christmas pudding"], big: true });
   } else if (q.prac) {
     q.prac = null;
     if (S.phase === "quiz" && q.stage === "intro" && round()) return startRound(q.r);
@@ -262,8 +263,9 @@ function setPractice(on) {
   save(); renderHost();
 }
 /* ---------- tie-breaker: level at the top after the last round -> one closest-wins question just for them ---------- */
-const DEF_TIE = { q: "How many minutes are there in the whole of December?", a: 44640, u: "minutes" };
-const tieQ = () => Q().tieq || DEF_TIE;
+const DEF_TIE_XMAS = { q: "How many minutes are there in the whole of December?", a: 44640, u: "minutes" }, DEF_TIE_PLAIN = { q: "How many minutes are there in a week?", a: 10080, u: "minutes" };
+const defTie = () => typeof S !== "undefined" && S.theme === "plain" ? DEF_TIE_PLAIN : DEF_TIE_XMAS;
+const tieQ = () => Q().tieq || defTie();
 function tiedTop() {
   const n = teamsN(), s = Q().scores; if (n < 2) return [];
   const all = Array.from({ length: n }, (_, k) => s[k] || 0), top = Math.max(...all), ks = all.map((v, k) => v === top ? k : -1).filter(k => k >= 0);
@@ -308,7 +310,11 @@ function goto(r, i) {
 function back() {
   const q = Q(), r = round(); if (!r) return;
   if (q.stage === "intro") { if (q.r > 0) startRound(q.r - 1); return; }
-  if (q.stage === "score") { q.stage = "mark"; q.mi = r.items.length - 1; save(); renderHost(); return; }
+  if (q.stage === "score") {
+    if (PAPER(r.type)) { q.stage = "mark"; q.mi = r.items.length - 1; }
+    else { q.stage = "ask"; q.grid = {}; q.t0 = Date.now(); q.pause = 0; P2().setPrompt("idle", Object.assign(meta(), { rules: "phones are off for this one: write your answer on paper." })); } // reverse of closeAsk's phones-down branch
+    save(); renderHost(); return;
+  }
   if (q.stage === "mark") { if (q.mi >= 0) { q.mi--; P2().patchPrompt({ mark: q.mi >= 0 ? markOf(r, q.mi) : null }); save(); renderHost(); } else goto(q.r, items(r).length - 1); return; }
   if (q.stage === "done") return goto(q.r, items(r).length - 1);
   if (q.i > 0) return goto(q.r, q.i - 1);
@@ -355,6 +361,7 @@ function ask() {
   if (q.i + 1 >= items(r).length) return PAPER(r.type) ? startMarking() : finish();
   ensureTv();
   q.i++; q.review = false; q.locked = [];
+  if (q.prac) q.prac = null; // a real question ends any practice overlay; the prompt set below replaces the practice prompt
   const old = res();
   if (old && old.scored && !PAPER(r.type)) { q.stage = "reveal"; q.review = true; elfOff(); P2().setPrompt("idle", Object.assign(meta(), { rules: "looking back at an earlier question." })); save(); renderHost(); return; }
   q.stage = "ask"; q.t0 = Date.now(); q.pause = 0; q.clue = 0; q.manualBuzz = null;
@@ -647,7 +654,7 @@ function resultHTML(r, R, q) {
     }).join("") : '<p class="sub">no answers came in.</p>') + '</div>';
   }
   if (r.type === "bluff" && R.options) return '<div class="plist">' + R.options.map((o, i) => '<div class="pitem' + (o.truth ? ' on' : '') + '"><b>' + String.fromCharCode(65 + i) + '</b><span>' + esc3(o.text) + (o.truth ? ' · real' : ' · by ' + o.teams.map(t => esc3(tname(t))).join(", ")) + '</span><span class="grow"></span><span class="sub">' + Object.values(R.votes || {}).filter(v => v === i).length + ' votes</span></div>').join("") +
-    ((R.found || []).length ? '<p class="sub">wrote the real answer: ' + R.found.map(t => esc3(tname(t))).join(", ") + ' (+2 each)</p>' : '') + '</div>' +
+    ((R.found || []).length ? '<p class="sub">wrote the real answer: ' + R.found.map(t => esc3(tname(t))).join(", ") + ' (+' + (sc(r).find != null ? sc(r).find : 3) + ' each)</p>' : '') + '</div>' +
     (q.stage === "reveal" ? '<div class="plist">' + Object.entries(R.pts).map(([k, p]) => row(k, '', p)).join("") + '</div>' : '');
   if (BUZZ(r.type) && q.stage === "reveal") return '<p class="sub">' + (R.winner != null ? esc3(tname(R.winner)) + ' got it (+' + R.pts[R.winner] + ')' : 'nobody got it') + '</p>';
   return "";

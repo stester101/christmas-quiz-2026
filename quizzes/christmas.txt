@@ -1,0 +1,72 @@
+# Christmas quiz: ten rounds of festive fun, from carols and crackers to snowy landmarks, finishing with spot the elf. about 65 minutes.
+# load it in the quiz builder: load a quiz file, or pick it from ready-made quizzes.
+
+## paper | festive general knowledge
+How many gifts are given in total across all twelve verses of "The Twelve Days of Christmas"? | 364 | each day's gifts are repeated, so 1+3+6+...+78
+In which country were Christmas crackers invented? | England | Tom Smith, a London sweet maker; also accept Britain or the UK
+Which European capital city gives its name to a Christmas dinner vegetable? | Brussels | for Brussels sprouts; also accept Belgium
+In the carol, what did my true love give to me on the fifth day of Christmas? | Five gold rings | accept five golden rings
+What is the name of Ebenezer Scrooge's clerk in A Christmas Carol? | Bob Cratchit | Cratchit alone is fine
+Which country sends a giant Christmas tree to Trafalgar Square every year? | Norway | the tree comes from the Oslo area; not Sweden or Finland
+On which date in the Gregorian calendar do many Orthodox churches, such as Russia's, celebrate Christmas? | 7 January | accept the 7th of January
+Which plant are you traditionally supposed to kiss under at Christmas? | Mistletoe | not holly or ivy
+Which saint is the real-life inspiration for Santa Claus? | Saint Nicholas | accept St Nick or Nicholas of Myra
+Which Christmas dessert is traditionally doused in brandy and set alight? | Christmas pudding | accept plum pudding
+
+## unique | festive be unique
+Name a Christmas carol
+Name something you might find in a Christmas stocking
+Name a vegetable on a Christmas dinner plate
+Name a Christmas film
+
+## map | festive map
+Rovaniemi, Lapland | europe | 66.5039, 25.7294
+Nuremberg | europe | 49.4542, 11.0775
+Bethlehem | world | 31.7054, 35.2024
+Sydney | world | -33.8688, 151.2093
+Edinburgh | uk | 55.9533, -3.1883
+New York (Rockefeller Center) | world | 40.7587, -73.9787
+
+## first | which came first?
+Jingle Bells | 1857 | White Christmas | 1942
+Coca-Cola's red-suited Santa paintings | 1931 | Rudolph the Red-Nosed Reindeer | 1939
+the Nutcracker ballet | 1892 | A Christmas Carol | 1843
+Home Alone | 1990 | Elf | 2003
+the first Christmas card | 1843 | the telephone | 1876
+the Queen's first televised Christmas message | 1957 | the Snowman TV film | 1982
+
+## bluff | festive bluffage
+In Iceland, children are visited by 13 ____ in the run-up to Christmas | Yule Lads
+In Norway, people traditionally hide their ____ on Christmas Eve so witches cannot steal them | brooms
+In Japan, many families eat ____ from KFC on Christmas Day | fried chicken
+In 1965, Jingle Bells became the first song to be played in ____ | space | by astronauts on Gemini 6
+
+## clue | festive clue ladder
+Ebenezer Scrooge | I first appeared in print in December 1843 | My late business partner was called Jacob Marley | I am visited by four ghosts in one night | My clerk is Bob Cratchit | I say "Bah! Humbug!"
+The Grinch | I was created by Dr Seuss in 1957 | I live on Mount Crumpit | My dog is called Max | My heart is two sizes too small | I am green and I stole Christmas from the Whos
+Rudolph | I was created for a US department store in 1939 | A song about me was a hit for Gene Autry in 1949 | I joined a team of eight reindeer | I lead the sleigh on foggy Christmas Eves | I am the reindeer with a red, glowing nose
+Santa Claus | My story starts with a bishop of Myra, in modern-day Turkey | In the Netherlands I am called Sinterklaas | I am said to live at the North Pole | I travel in a sleigh pulled by reindeer | I wear a red suit and say Ho ho ho
+Home Alone | I was released in 1990 and written by John Hughes | I was directed by Chris Columbus | My story starts in a suburb of Chicago | I star Macaulay Culkin as Kevin McCallister | A boy is left behind when his family flies to Paris, and he outwits two burglars called Harry and Marv
+
+## pixel | festive pixel reveal
+Neuschwanstein Castle | https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Neuschwanstein_Castle_Snow_%2893462571%29.jpeg/1280px-Neuschwanstein_Castle_Snow_%2893462571%29.jpeg
+the Rockefeller Center Christmas tree | https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/2011_Rockefeller_Center_Christmas_tree_Manhattan_NYC.jpg/1280px-2011_Rockefeller_Center_Christmas_tree_Manhattan_NYC.jpg
+the Matterhorn | https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Matterhorn_from_Domh%C3%BCtte_-_2.jpg/1280px-Matterhorn_from_Domh%C3%BCtte_-_2.jpg
+Ben Nevis | https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Snow-capped_Ben_Nevis_-_geograph.org.uk_-_2925503.jpg/1280px-Snow-capped_Ben_Nevis_-_geograph.org.uk_-_2925503.jpg
+
+## closest | festive closest wins
+In what year was the first Christmas Day radio broadcast by a British monarch (King George V)? | 1932 | year
+How many birds are given in total across all twelve verses of "The Twelve Days of Christmas"? | 184 | birds
+How far is it from the Equator to the North Pole, in kilometres (the Earth's surface, to the nearest kilometre)? | 10002 | kilometres
+
+## paper | Christmas films and music
+Which actor plays Buddy in the film Elf? | Will Ferrell
+Which band recorded "Fairytale of New York" with Kirsty MacColl? | The Pogues | accept Pogues
+Which song features in the animated film The Snowman and begins "We're walking in the air"? | Walking in the Air | not Winter Wonderland
+Which 1984 charity single, organised by Bob Geldof and Midge Ure, was recorded by Band Aid? | Do They Know It's Christmas? | accept Do They Know It's Christmas
+Which actor plays the Prime Minister who dances through Downing Street in Love Actually? | Hugh Grant
+Which Muppet plays Bob Cratchit in The Muppet Christmas Carol? | Kermit the Frog | accept Kermit
+What is the name of the hero in the film It's a Wonderful Life? | George Bailey | played by James Stewart
+Who sang "All I Want for Christmas Is You" in 1994? | Mariah Carey
+
+## elf | spot the elf

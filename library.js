@@ -21,17 +21,24 @@ async function pullLibrary() {
     if (!lib || !Array.isArray(lib.rounds)) { msg = "library is empty. your rounds will save here."; saveLibrary(true); return; }
     const q = window.QuizHost ? QuizHost.Q() : (S.quiz || (S.quiz = { rounds: [] }));
     const localTime = q.libUpdated || 0;
-    if (!q.rounds.length || lib.updated > localTime) { q.rounds = lib.rounds; q.libUpdated = lib.updated; if (q.r >= q.rounds.length) q.r = 0; libSig = JSON.stringify(lib.rounds); save(); window.renderHost && renderHost(); msg = "loaded " + lib.rounds.length + " rounds from your library."; }
+    const libRounds = lib.rounds.filter(r => !r.tb), same = JSON.stringify(libRounds) === JSON.stringify((q.rounds || []).filter(r => !r.tb));
+    if (q.rounds.length && !same) {
+      // local work wins over a saved library: keep a copy of the library's rounds so nothing is lost, then push local up
+      q.roundsBackup = lib.rounds; q.libUpdated = Date.now(); libSig = "";
+      save(); msg = "this browser already has rounds that differ from your library, so they were kept (the library copy is kept as a backup) and saved up.";
+      saveLibrary(true);
+    }
+    else if (!q.rounds.length || (lib.updated > localTime && !same)) { q.rounds = lib.rounds; q.libUpdated = lib.updated; if (q.r >= q.rounds.length) q.r = 0; libSig = JSON.stringify(libRounds); save(); window.renderHost && renderHost(); msg = "loaded " + lib.rounds.length + " rounds from your library."; }
     else { msg = "this browser has newer rounds, saving them."; saveLibrary(true); }
   } catch (e) { msg = "couldn't read the library: " + (e.code || e.message); }
 }
 function saveLibrary(force) {
   if (!user) return;
   const q = S.quiz; if (!q) return;
-  const sig = JSON.stringify(q.rounds || []);
+  const sig = JSON.stringify((q.rounds || []).filter(r => !r.tb));
   if (!force && sig === libSig) return;
   libSig = sig; q.libUpdated = Date.now();
-  set(H("library"), { rounds: q.rounds || [], updated: q.libUpdated }).then(() => { lastLib = Date.now(); window.renderTop && renderTop(); }).catch(e => { msg = "library save failed: " + (e.code || e.message); });
+  set(H("library"), { rounds: (q.rounds || []).filter(r => !r.tb), updated: q.libUpdated }).then(() => { lastLib = Date.now(); window.renderTop && renderTop(); }).catch(e => { msg = "library save failed: " + (e.code || e.message); });
 }
 // show backup: everything except the live phone feed, at most every 5 seconds
 function saveShow() {

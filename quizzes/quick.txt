@@ -1,0 +1,28 @@
+# Quick quiz: five short rounds for trying the app or a lunchtime. about 20 minutes.
+# load it in the quiz builder: load a quiz file, or pick it from ready-made quizzes.
+
+## paper | quick general knowledge
+How many continents are there? | 7 | seven; accept 7 or seven
+Which planet in our solar system is famous for its rings? | Saturn | other planets have faint rings, but Saturn is the answer
+What is the largest mammal on Earth? | The blue whale | accept blue whale
+What is the currency of Japan? | The yen | accept yen
+What colour do you get if you mix blue and yellow paint? | Green
+
+## first | which came first?
+the Beatles' first single, Love Me Do | 1962 | the first Moon landing | 1969
+Google | 1998 | the first iPhone | 2007
+Cadbury Dairy Milk | 1905 | the Titanic | 1912
+Mickey Mouse's first cartoon | 1928 | the Snow White film | 1937
+
+## map | pin the map
+Glasgow | uk | 55.8642, -4.2518
+Prague | europe | 50.0755, 14.4378
+Tokyo | world | 35.6762, 139.6503
+
+## clue | clue ladder
+The Moon | I am about 384,000 kilometres from you | I take around 27 days to orbit once | In 1969 humans first walked on me | I pull on the oceans to make the tides | I am Earth's only natural satellite and I go from full to new
+Sherlock Holmes | I first appeared in A Study in Scarlet in 1887 | My creator was Arthur Conan Doyle | My home is 221B Baker Street | My friend and helper is Dr Watson | I am a detective with a deerstalker and pipe, and my enemy is Moriarty
+
+## closest | closest wins
+How many minutes are there in a week? | 10080 | minutes
+In what year did Queen Victoria die? | 1901 | year

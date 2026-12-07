@@ -15,8 +15,8 @@ function roomCode() {
   if (!S.room) { S.room = Array.from({ length: 4 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join(""); save(); }
   return S.room;
 }
-function joinURL() { return location.origin + location.pathname.replace(/index\.html$/, "") + "play.html?r=" + code; }
-window.joinURL = c => location.origin + location.pathname.replace(/index\.html$/, "") + "play.html?r=" + c;
+function joinURL() { return location.origin + location.pathname.replace(/[^/]*.html$/, "") + "play.html?r=" + code; }
+window.joinURL = c => location.origin + location.pathname.replace(/[^/]*.html$/, "") + "play.html?r=" + c;
 
 // rebuild S.live from the latest snapshots for the prompt that is open now
 function derive() {
@@ -58,6 +58,10 @@ function pushTeams(force) {
   teamSig = sig;
   set(R(code, "teams"), t.length ? t : null).catch(() => {});
 }
+// the quiz name shown at the top of the phone page
+let titleSig = null;
+function pushTitle() { if (!code) return; const t = window.quizTitle ? quizTitle() : "quiz night"; if (t === titleSig) return; titleSig = t; set(R(code, "title"), t).catch(() => { titleSig = null; }); }
+setInterval(pushTitle, 3000);
 const baseSave = window.save;
 window.save = function () {
   if (code && !S.room) S.room = code; // a restart or new night keeps the same room, so phones stay connected
@@ -88,7 +92,7 @@ function botsFor(p) {
       let v = null;
       if (p.kind === "map") { const b = it && it.lat != null ? it : { lat: 52, lon: -1 }, s = p.map === "world" ? 25 : p.map === "europe" ? 8 : 2; v = { lat: +(b.lat + (Math.random() - .5) * s).toFixed(4), lon: +(b.lon + (Math.random() - .5) * s * 1.5).toFixed(4) }; }
       else if (p.kind === "number") { const t = it && it.price ? it.price : it && typeof it.a === "number" ? it.a : (window.QuizHost ? QuizHost.Q().elf.shown : 5) || 5; v = Math.round(t * (0.6 + Math.random() * .7) * 100) / 100; if (!(it && it.price)) v = Math.max(0, Math.round(v)); }
-      else if (p.kind === "text") v = pickOne(["banana", "a sock", "purple", "the moon", "Kevin", "tinsel", "42", "a goose", "sprouts", "Dave", "France", "pizza"]);
+      else if (p.kind === "text") v = pickOne(["banana", "a sock", "purple", "the moon", "Kevin", "a teapot", "42", "a goose", "cheese", "Dave", "France", "pizza"]);
       else if (p.kind === "choice") v = "ABCDEFGHIJ"[Math.floor(Math.random() * Math.max(1, (p.options || []).length || 4))];
       if (v != null) set(R(code, "answers/" + p.id + "/" + k), { v, t: serverTimestamp(), bot: true });
     }, wait));

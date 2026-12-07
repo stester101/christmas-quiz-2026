@@ -10,10 +10,10 @@ const rounds = () => Q().rounds;
 function html() {
   const q = Q(), rs = rounds(); if (sel >= rs.length) sel = Math.max(0, rs.length - 1);
   const mins = rs.reduce((s, x) => s + estMin(x), 0);
-  let h = '<section class="builder"><div class="bcol"><div class="panel"><div class="ph"><h2>rounds</h2><span class="chip' + (mins > 60 ? ' over' : '') + '">~' + Math.round(mins) + ' of 60 min</span></div>';
+  let h = '<section class="builder"><div class="bcol"><div class="panel"><div class="ph"><h2>rounds</h2><span class="chip' + (mins > 120 ? ' over' : '') + '">~' + Math.round(mins) + ' min</span></div>';
   h += rs.length ? '<ol class="blist">' + rs.map((r, k) => '<li class="' + (k === sel ? 'on' : '') + '"><button class="bpick" data-b="pick" data-r="' + k + '"><b>' + (k + 1) + '</b><span>' + e5(r.title) + '<small>' + TYPES[r.type].how + ' · ' + (r.type === "elf" ? "running game" : r.items.length + ' ' + TYPES[r.type].unit) + ' · ~' + Math.round(estMin(r)) + ' min · up to ' + maxPts(r) + ' pts</small></span></button>' +
     '<span class="bmove"><button data-b="up" data-r="' + k + '" aria-label="move up"' + (k ? '' : ' disabled') + '>↑</button><button data-b="down" data-r="' + k + '" aria-label="move down"' + (k < rs.length - 1 ? '' : ' disabled') + '>↓</button></span></li>').join("") + '</ol>' : '<p class="sub">no rounds yet. add one below.</p>';
-  h += '<p class="sub">add a round</p><div class="btypes">' + Object.entries(TYPES).map(([k, t]) => '<button class="btn sm" data-b="add" data-t="' + k + '" title="' + e5(t.how) + '">' + t.title + '</button>').join("") + '</div>' +
+  h += '<p class="sub">add a round</p><div class="btypes">' + Object.entries(TYPES).filter(([k]) => k !== "elf" || (typeof S !== "undefined" && S.theme !== "plain")).map(([k, t]) => '<button class="btn sm" data-b="add" data-t="' + k + '" title="' + e5(t.how) + '">' + t.title + '</button>').join("") + '</div>' +
     '<details class="bpaste"><summary>load or save the whole quiz</summary><p class="sub">one text file for every round: a line like <code>## map | pin the map</code> starts a round, then one question per line in the usual format for that round. <a href="./guide.html#types" target="_blank" rel="noopener">format guide</a> · <a href="./starter-quiz.txt" download>starter quiz file</a></p>' +
     '<div class="row"><label class="btn sm">load a quiz file<input type="file" id="bqfile" accept=".txt,.md" hidden></label><button class="btn sm" data-b="qsave">save this quiz to a file</button></div>' +
     '<label class="switch"><input type="checkbox" id="bqrep" checked><i></i>replace the rounds here (off = add to the end)</label>' +
@@ -157,10 +157,10 @@ const LINE = {
   clue: it => [it.a].concat((it.clues || []).filter(Boolean)), pixel: it => [it.a, it.img]
 };
 function quizText() {
-  return rounds().map(r => "## " + r.type + " | " + r.title + (r.type === "elf" ? "" : NL + r.items.map(it => { const c = (LINE[r.type] || (() => []))(it).map(v => v == null ? "" : String(v)); while (c.length > 1 && !c[c.length - 1]) c.pop(); return c.filter((v, j) => v || j < 2).join(" | "); }).join(NL))).join(NL + NL) + NL;
+  return rounds().filter(r => !r.tb).map(r => "## " + r.type + " | " + r.title + (r.type === "elf" ? "" : NL + r.items.map(it => { const c = (LINE[r.type] || (() => []))(it).map(v => v == null ? "" : String(v)); while (c.length > 1 && !c[c.length - 1]) c.pop(); return c.filter((v, j) => v || j < 2).join(" | "); }).join(NL))).join(NL + NL) + NL;
 }
 function saveQuiz() {
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([quizText()], { type: "text/plain" })); a.download = "christmas-quiz-rounds.txt"; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([quizText()], { type: "text/plain" })); a.download = (window.quizTitle ? quizTitle() : "quiz").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".txt"; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 function loadQuiz(txt, replace) {
   const out = [], bad = []; let cur = null;
@@ -173,11 +173,24 @@ function loadQuiz(txt, replace) {
   });
   const q = Q();
   if (out.length) {
-    if (replace) { q.roundsBackup = q.rounds; q.rounds = out; Object.assign(q, { r: 0, i: -1, stage: "intro", results: {}, seen: {}, scores: {}, log: [], started: 0, mi: -1, review: false, locked: [], pause: 0, brk: null, prac: null }); q.elf.shown = 0; q.elf.now = null; if (window.Phones) Phones.setPrompt("idle"); sel = 0; } else q.rounds.push(...out);
+    if (replace) { if (q.rounds.filter(r => !r.tb).length) q.roundsBackup = q.rounds.filter(r => !r.tb); else delete q.roundsBackup; q.rounds = out; Object.assign(q, { r: 0, i: -1, stage: "intro", results: {}, seen: {}, scores: {}, log: [], started: 0, mi: -1, review: false, locked: [], pause: 0, brk: null, prac: null }); q.elf.shown = 0; q.elf.now = null; if (window.Phones) Phones.setPrompt("idle"); sel = 0; } else q.rounds.push(...out);
     if (out.some(r => r.type === "elf")) q.elf.on = true;
   }
   rerender();
   const m = document.getElementById("bqmsg"); if (m) m.textContent = out.length ? "loaded " + out.length + " rounds, " + out.reduce((s, r) => s + r.items.length, 0) + " questions" + (bad.length ? ". skipped line " + bad.slice(0, 12).join(", ") + " (check the format)" : "") + "." : "no rounds found. each round starts with a line like: ## paper | general knowledge";
 }
 window.Builder = { html, bind() {}, loadQuiz, quizText };
+// one-tap ready-made quiz: host.html?quiz=<name> loads quizzes/<name>.txt (a show already running is never replaced)
+(function readyMade() {
+  const u = new URLSearchParams(location.search), name = u.get("quiz"); if (!name || !/^[a-z0-9-]+$/.test(name) || view !== "host") return;
+  history.replaceState(null, "", location.pathname + location.hash);
+  const q = Q(); if (q.started && q.stage !== "done") { if (window.say) say("a show is running, so the ready-made quiz was not loaded. reset the show first."); return; }
+  fetch("./quizzes/" + name + ".txt").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
+    if (name === "christmas") S.theme = "christmas"; else if (!S.theme || S.theme === "christmas") S.theme = "plain";
+    loadQuiz(t, true); save(); if (window.applyTheme) applyTheme();
+    try { localStorage.setItem("cq_tab", "builder"); } catch (_) {}
+    hostTab = "builder"; renderHost();
+    const m = document.getElementById("bqmsg"); if (m) m.textContent = "loaded the ready-made quiz." + (Q().roundsBackup ? " your previous rounds are kept as a backup." : "");
+  }).catch(() => { if (window.say) say("couldn't load that quiz. check your internet connection."); });
+})();
 if (view === "host" && hostTab === "builder") renderHost();

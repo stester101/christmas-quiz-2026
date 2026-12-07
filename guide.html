@@ -50,27 +50,28 @@ td:first-child{color:var(--paper);font-weight:600;white-space:nowrap;padding-rig
 <h1>quiz night <i>guide</i></h1>
 <p class="lead">Run a team quiz from a laptop and a TV. Team captains answer on their phones, and the app keeps the scores. You don't need to install anything.</p>
 <div class="btns">
-  <a class="btn main" href="./index.html">open the quiz app</a>
+  <a class="btn main" href="./host.html">open the quiz app</a>
   <a class="btn" href="./starter-quiz.txt" download>download the starter quiz</a>
 </div>
 <nav class="toc">
-  <a href="#need">what you need</a><a href="#start">get started</a><a href="#build">build your quiz</a><a href="#types">round types</a><a href="#file">quiz file format</a><a href="#before">before the night</a><a href="#night">on the night</a><a href="#fix">fixing mistakes</a>
+  <a href="#need">what you need</a><a href="#start">get started</a><a href="#build">build your quiz</a><a href="#types">round types</a><a href="#file">quiz file format</a><a href="#before">before the night</a><a href="#night">on the night</a><a href="#fix">fixing mistakes</a><a href="#own">make your own copy</a>
 </nav>
 
 <h2 id="need">what you need</h2>
 <ul>
   <li><b>A laptop or Chromebook</b> plugged into a TV with an HDMI cable. You run the quiz from the laptop and the TV shows the questions and scores.</li>
   <li><b>A phone for each team captain.</b> Captains scan a QR code on the TV. There's no app to install.</li>
-  <li><b>A Google account</b>, so your quiz is saved and you can open it on any device.</li>
+  <li><b>A Google account</b> (optional), so your quiz is saved and a second device can take over.</li>
   <li>Wifi or mobile data for the laptop and the phones.</li>
   <li>Pens and paper, but only if you use the general knowledge or guess-that-tune rounds.</li>
 </ul>
 
 <h2 id="start">get started</h2>
 <ol class="steps">
-  <li>Open the <a href="./index.html">quiz app</a> on your laptop.</li>
+  <li>Open the <a href="./host.html">quiz app</a> on your laptop.</li>
   <li>Tap <b>sign in to save</b> at the top and sign in with Google. Your quizzes are saved to your account. Other people using the app can't see them, and you can't see theirs.</li>
-  <li>Go to <b>quiz builder</b> to make your quiz (see the next section).</li>
+  <li>Go to <b>quiz builder</b> to make your quiz (see the next section), or pick a ready-made quiz on the <a href="./">front page</a>.</li>
+  <li>In <b>setup</b>, give your quiz a name and pick the <b>christmas look</b> (snow, festive team names, spot the elf) or the <b>plain look</b>.</li>
 </ol>
 <div class="tip warn">If you don't sign in, the quiz is only kept in this browser. Clearing the browser or switching device loses it, so sign in before you start building.</div>
 
@@ -191,7 +192,20 @@ the Kit Kat | 1935 | the Mars bar | 1932
   <tr><td>score log · undo</td><td>removes the last batch of points added.</td></tr>
   <tr><td>reset the show</td><td>in run show: clears all scores and answers so you can start again. Your quiz itself is kept.</td></tr>
 </table>
-<div class="tip">If the laptop restarts mid-quiz, open the app again and sign in. The quiz picks up where it left off, and phones reconnect by themselves.</div>
+<div class="tip">If the laptop restarts mid-quiz, open the app again in the same browser: the quiz picks up where it left off and phones reconnect by themselves. On a different laptop, sign in and use <b>setup → take over the saved show</b>.</div>
+
+<h2 id="own">make your own copy</h2>
+<p>You don't need this to run a quiz: the app here is free to use. A copy is for people who want the app on their own web address, with their own data storage. It takes about 20 minutes and is free.</p>
+<ol class="steps">
+  <li><b>Copy the code.</b> Sign in to GitHub, open <a href="https://github.com/stester101/christmas-quiz-2026">the project</a> and press <b>Fork</b>. The <code>private/</code> folder is not included, and you don't need it.</li>
+  <li><b>Create a Firebase project.</b> At <a href="https://console.firebase.google.com/">console.firebase.google.com</a>, add a project (Analytics not needed).</li>
+  <li><b>Turn on sign-in.</b> In Build → Authentication → Sign-in method, enable <b>Anonymous</b> (for phones and the TV) and <b>Google</b> (for the host's saved library).</li>
+  <li><b>Create the database.</b> Build → Realtime Database → Create database, any location, start in locked mode. On the <b>Rules</b> tab paste the contents of <code>database.rules.json</code> from the project and publish.</li>
+  <li><b>Connect the app.</b> Project settings → Your apps → add a web app. Copy the <code>firebaseConfig</code> values into <code>firebase-config.js</code> in your fork (edit it on GitHub). Check <code>databaseURL</code> is included; it's shown on the Realtime Database page.</li>
+  <li><b>Publish it.</b> In your fork: Settings → Pages → deploy from the <code>main</code> branch, root folder. After a minute it's live at <code>https://&lt;your-name&gt;.github.io/christmas-quiz-2026/</code>.</li>
+  <li><b>Allow your address.</b> Back in Firebase: Authentication → Settings → Authorized domains → add <code>&lt;your-name&gt;.github.io</code>. Without this, Google sign-in fails.</li>
+</ol>
+<div class="tip">The config values in <code>firebase-config.js</code> are meant to be public. The database rules are what keep data safe: phones can only reach quiz rooms, and each host's saved library is readable only by them.</div>
 </div>
 </body>
 </html>

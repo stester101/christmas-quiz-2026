@@ -1,8 +1,16 @@
-# christmas quiz 2026
+# quiz night
 
-A pub-style team quiz for a work Christmas party: one Chromebook drives the TV over HDMI, team captains join from their phones.
+A pub-style team quiz: one laptop drives the TV, team captains answer on their phones, scores add up themselves.
 
-- `index.html`: host controls (add `#tv` for the TV view, opened in a second window on the TV)
-- phone page: coming next
+Live: https://stester101.github.io/christmas-quiz-2026/
 
-Guest lists, questions and answers are never stored in this repo. They are pasted or loaded on the host machine on the night.
+- `index.html`: front page (ready-made quizzes, how it works)
+- `host.html`: the host app (add `#tv` for the TV window)
+- `play.html`: the captains' phone page
+- `guide.html`: full guide, quiz file format, and how to make your own copy
+- `quizzes/`: ready-made quiz files
+- `database.rules.json`: Firebase Realtime Database rules for your own copy
+
+Run `node tools/stamp.js` before each push (cache-busting and a syntax check).
+
+Guest lists and private questions are never stored in this repo.
