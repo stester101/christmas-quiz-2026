@@ -425,6 +425,9 @@ function roundPts(q, r) {
   if (!n) Object.entries(q.results || {}).forEach(([key, R]) => { if (key.split(":")[0] !== String(q.r)) return; Object.entries((R && R.pts) || {}).forEach(([k, p]) => { rp[k] = (rp[k] || 0) + (+p || 0); }); });
   return rp;
 }
+const hp = n => { n = +n || 0; const a = Math.abs(n), w = Math.floor(a), h = a - w >= .5 ? "½" : ""; return (n < 0 ? "−" : "") + (w || !h ? w : "") + h; };
+// the scoreboard after the middle round gets the big last-to-first reveal too
+const isHalfway = q => { const n = (q.rounds || []).filter(x => !x.tb).length; return n >= 4 && q.r === Math.ceil(n / 2) - 1; };
 function doneHTML(q, r) {
   const last = q.r >= q.rounds.length - 1, rp = roundPts(q, r), sc_ = q.scores || {};
   const rows = (S.teams || []).map((t, k) => ({ k, n: tn(k), rp: rp[k] || 0, tot: sc_[k] || 0, before: (sc_[k] || 0) - (rp[k] || 0) }));
@@ -434,14 +437,15 @@ function doneHTML(q, r) {
   after.forEach((x, i) => { x.rank = i + 1; x.was = bef.findIndex(y => y.k === x.k) + 1; });
   const max = Math.max(1, ...rows.map(x => x.tot)), top = after.length ? after[0].tot : 0;
   const win = last && after.length ? after.filter(x => x.tot === top) : [];
-  return '<div class="qdone' + (last ? ' final' : '') + '"><h1 class="qtitle sm">' + (last ? 'final scores' : 'after round ' + (q.r + 1)) + '</h1>' +
+  const halfw = !last && isHalfway(q);
+  return '<div class="qdone' + (last || halfw ? ' final' : '') + '"><h1 class="qtitle sm">' + (last ? 'final scores' : halfw ? 'halfway scores' : 'after round ' + (q.r + 1)) + '</h1>' +
     (win.length ? '<div class="tvwin">' + CROWN + '<span>winners: ' + win.map(x => e(x.n)).join(" & ") + '</span></div>' : '') +
     (after.length ? '<div class="qrows">' + after.map(x => { const d = x.was - x.rank, mt = !hasBefore ? '' : d > 0 ? '▲ ' + d : d < 0 ? '▼ ' + -d : '–', mc = !hasBefore ? '' : d > 0 ? 'up' : d < 0 ? 'dn' : '';
-      return '<div class="sb' + (win.includes(x) ? ' champ' : '') + '" data-rank="' + x.rank + '" data-was="' + x.was + '" data-before="' + x.before + '" data-tot="' + x.tot + '" style="--c:' + col(x.k) + '"><span class="sbk">' + x.rank + '</span><span class="sbn"><i></i><b>' + e(x.n) + '</b></span><span class="sbp">' + (x.rp > 0 ? '+' + x.rp : x.rp < 0 ? String(x.rp) : '') + '</span><span class="sbm ' + mc + '">' + mt + '</span><span class="sbt">' + x.tot + '</span>' + (!last && x.rank === 1 && x.tot > 0 ? '<em class="sblead">in the lead</em>' : '') + '</div>'; }).join("") + '</div>' : '<p class="qrules">no teams yet</p>') + '</div>';
+      return '<div class="sb' + (win.includes(x) ? ' champ' : '') + '" data-rank="' + x.rank + '" data-was="' + x.was + '" data-before="' + x.before + '" data-tot="' + x.tot + '" style="--c:' + col(x.k) + '"><span class="sbk">' + x.rank + '</span><span class="sbn"><i></i><b>' + e(x.n) + '</b></span><span class="sbp">' + (x.rp > 0 ? '+' + hp(x.rp) : x.rp < 0 ? hp(x.rp) : '') + '</span><span class="sbm ' + mc + '">' + mt + '</span><span class="sbt">' + hp(x.tot) + '</span>' + (!last && x.rank === 1 && x.tot > 0 ? '<em class="sblead">in the lead</em>' : '') + '</div>'; }).join("") + '</div>' : '<p class="qrules">no teams yet</p>') + '</div>';
 }
 function doneAnim(el, q, r) {
   const last = q.r >= q.rounds.length - 1, rows = Array.from(el.querySelectorAll(".sb")), n = rows.length;
-  if (!last) return roundBoard(el, rows);
+  if (!last && !isHalfway(q)) return roundBoard(el, rows);
   // final: last place first, winner last
   const step = Math.max(350, Math.min(800, 5200 / Math.max(1, n)));
   rows.slice().reverse().forEach((b, i) => { const d = 400 + i * step, w = b.classList.contains("champ");
@@ -449,14 +453,14 @@ function doneAnim(el, q, r) {
     A(b.querySelector(".track b"), [{ width: "0%" }, {}], { duration: 800, delay: d + 150 }); });
   const end = 400 + n * step;
   A(el.querySelector(".tvwin"), [{ opacity: 0, transform: "scale(.5)" }, { opacity: 1, transform: "scale(1.12)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 800, delay: end, easing: SPR });
-  later(end, () => confetti());
+  if (last) later(end, () => confetti());
 }
 // between rounds: teams start in their old order with their old totals, this round's points land one by one,
 // the totals count up, then everyone slides into the new order and the arrows show who moved.
 function countFrom(node, from, to, dur, delay) {
-  if (!node) return; node.textContent = String(to); if (still || from === to) return;
-  node.textContent = String(from);
-  later(delay, () => { const t0 = performance.now(), g = gen; const step = now => { if (g !== gen || !node.isConnected) return; const p = Math.min(1, (now - t0) / dur); node.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
+  if (!node) return; node.textContent = hp(to); if (still || from === to) return;
+  node.textContent = hp(from);
+  later(delay, () => { const t0 = performance.now(), g = gen; const step = now => { if (g !== gen || !node.isConnected) return; const p = Math.min(1, (now - t0) / dur); node.textContent = p < 1 ? String(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)))) : hp(to); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
 }
 function roundBoard(el, rows) {
   if (!rows.length) return;
@@ -488,9 +492,14 @@ function confetti() {
 }
 
 /* ---------- paper rounds: marking ---------- */
+// each team hands its sheet to the next team along
+function swapHTML() {
+  const T = S.teams || [], n = T.length; if (n < 2) return "";
+  return '<div class="tvswap">' + T.map((t, k) => '<span style="--c:' + col(k) + '"><i></i><b>' + e(tn(k)) + '</b> marks <b>' + e(tn((k + 1) % n)) + '</b></span>').join("") + '</div>';
+}
 function markHTML(q, r) {
   const tune = r.type === "tune", items = r.items || [];
-  if (!(q.mi >= 0)) return '<div class="qcenter"><div class="tvbox"><p class="qkick">marking time</p><h1 class="qtitle sm">swap sheets</h1><p class="qrules">pass your sheet to the team next to you. the answers come up one by one. ' + (tune ? 'a tick for the song, a tick for the artist' : 'a tick for each right answer') + ((+sc(r).each || 1) !== 1 ? ' (each tick is worth ' + sc(r).each + ')' : '') + '.</p></div></div>';
+  if (!(q.mi >= 0)) return '<div class="qcenter"><div class="tvbox"><p class="qkick">marking time</p><h1 class="qtitle sm">swap sheets</h1><p class="qrules">pass your sheet to the team next to you. the answers come up one by one. ' + (tune ? 'a tick for the song, a tick for the artist' : 'a tick for each right answer') + ((+sc(r).each || 1) !== 1 ? ' (each tick is worth ' + sc(r).each + ')' : '') + '.</p>' + swapHTML() + '</div></div>';
   const n = items.length, mi = Math.min(q.mi, n - 1), it = items[mi] || {}, earlier = items.slice(0, mi);
   return '<div class="tvmark"><div class="tvbox tvnow"><p class="qkick">' + (tune ? 'song ' : 'question ') + (mi + 1) + ' of ' + n + '</p>' + (!tune && it.q ? '<p class="tvnq">' + e(it.q) + '</p>' : '') + '<p class="tvna">' + e(it.a) + '</p></div>' +
     (earlier.length ? '<ol class="qmark' + (earlier.length > 5 ? ' two' : '') + '">' + earlier.map((x, i) => '<li><b>' + (i + 1) + '</b>' + (tune ? '' : '<small>' + e(x.q) + '</small>') + '<em>' + e(x.a) + '</em></li>').join("") + '</ol>' : '') + '</div>';

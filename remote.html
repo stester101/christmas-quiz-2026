@@ -72,6 +72,23 @@ summary{font-family:var(--display);font-weight:600;font-size:17px;padding:14px;m
 .list b{font-family:var(--mono);font-weight:500}
 .list i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .list i.on{background:var(--green)}
+.chal{border:2px solid var(--lime);border-radius:20px 5px 20px 20px;padding:14px;display:flex;flex-direction:column;gap:10px;background:rgba(212,255,82,.08)}
+.chal h2{margin:0;font-family:var(--display);font-weight:600;font-size:20px;line-height:1.25}
+.chal p{margin:0;color:var(--stone);font-size:15px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.row3 .ghost,.steps .ghost{min-height:48px;padding:8px 6px}
+.adjrow{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+.adjrow span{flex:1;min-width:0;font-size:17px}
+.adjrow b{font-family:var(--mono);font-weight:500;min-width:34px;text-align:right}
+.adjrow .ghost{min-height:44px;min-width:46px;padding:6px 8px;font-size:15px}
+.pad{padding:0 14px 12px;display:flex;flex-direction:column;gap:8px}
+.pad h3{margin:10px 0 0;font-family:var(--display);font-size:15px;color:var(--muted);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips .ghost{min-height:44px;font-size:15px;padding:8px 10px}
+.ghost.on{border-color:var(--lime);color:var(--lime)}
+.ghost.bad{border-color:rgba(240,120,125,.6);color:var(--coral)}
+.pad select,.pad input{width:100%;font:inherit;font-size:17px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;color:var(--paper);padding:12px}
+.msgnow{color:var(--lime);font-size:15px;margin:0}
 .got{color:var(--stone);font-size:17px;font-weight:600;margin:0}
 .lines{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:20px 5px 20px 20px;padding:6px 14px;display:flex;flex-direction:column}
 .lines div{display:flex;align-items:baseline;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:17px}
@@ -174,6 +191,23 @@ function startTick() {
 let gridVals = {};   // survives re-renders while typing
 let gridSig = "";
 let scoresOpen = false;
+let openD = {}, pickTeam = null, msgDraft = "", lastView = "";
+const fmtP = n => { const a = Math.abs(n), w = Math.floor(a), h = a - w >= .5 ? "\u00bd" : ""; return (n < 0 ? "\u2212" : "+") + (w || !h ? w : "") + h; };
+function adjRow(name, val, a, k) {
+  const r = el("div", "adjrow");
+  r.append(el("span", null, str(name)), el("b", null, fmtP(+val || 0).replace(/^[+]/, "")));
+  [-1, -.5, .5, 1].forEach(d => { const b = el("button", "ghost", fmtP(d)); tap(b, a, () => ({ k, d })); r.append(b); });
+  return r;
+}
+async function shareWinners(v) {
+  try {
+    const { winnersBlob } = await import("./winners.js");
+    const blob = await winnersBlob(str(v.quiz) || "quiz night", (v.teams || []).filter(Boolean).map(t => ({ name: str(t.name), score: +t.score || 0, color: str(t.color) })));
+    const file = new File([blob], "quiz-results.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: str(v.quiz) }); return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "quiz-results.png"; document.body.append(a); a.click(); a.remove();
+  } catch (e) { console.warn(e); }
+}
 
 function render(v) {
   view = v;
@@ -226,6 +260,7 @@ function render(v) {
     t.append(n, el("span", "unit", paused ? "s left · paused" : "s left"));
     if (v.hold) { const b = el("button", "ghost", paused ? "resume" : "pause"); tap(b, "hold"); t.append(b); }
     if (v.more) { const b = el("button", "ghost", "+10 s"); tap(b, "more"); t.append(b); }
+    if (v.lastcall) { const b = el("button", "ghost", "last call"); tap(b, "lastcall"); t.append(b); }
     kids.push(t);
   }
 
@@ -245,6 +280,14 @@ function render(v) {
     });
     kids.push(l);
   }
+  // re-mark: change a team's points for this question
+  if (Array.isArray(v.amend) && v.amend.length) {
+    const d = el("details"); d.open = !!openD.amend; d.addEventListener("toggle", () => { openD.amend = d.open; });
+    d.append(el("summary", null, "re-mark an answer (right \u2194 wrong)"));
+    const pad = el("div", "pad");
+    v.amend.forEach(a => { if (a) pad.append(adjRow(a.name, a.pts, "amend", a.k)); });
+    d.append(pad); kids.push(d);
+  }
   if (v.undo) { const w = el("div"); const b = el("button", "link", "↶ undo this result (judged wrongly?)"); tap(b, "unjudge"); w.append(b); kids.push(w); }
 
   // level at the top after the last round
@@ -253,6 +296,15 @@ function render(v) {
     t.append(el("h2", null, str(v.tie) + "."), el("p", null, "one closest-wins question, just for them. the winner gets 1 point."));
     const b = el("button", "btn", "play the tie-breaker"); tap(b, "tie"); t.append(b);
     kids.push(t);
+  }
+
+  // jokers, at the start of a round
+  if (Array.isArray(v.jokers) && v.jokers.length) {
+    const w = el("div", "grid");
+    w.append(el("h2", null, "\ud83c\udccf jokers: double points this round"), el("p", "note", "teams play them on their phones. tap a team to play or cancel it for them."));
+    const ch = el("div", "chips");
+    v.jokers.forEach(j => { if (!j) return; const b = el("button", "ghost" + (j.on ? " on" : ""), (j.on ? "\ud83c\udccf " : "") + str(j.name) + (j.used ? " (used)" : "")); b.disabled = !!j.used; tap(b, "jok", () => j.k); ch.append(b); });
+    w.append(ch); kids.push(w);
   }
 
   // buzz
@@ -264,7 +316,9 @@ function render(v) {
     const two = el("div", "two");
     const r = el("button", "btn right huge", "right"); tap(r, "right");
     const x = el("button", "btn wrong huge", "wrong"); tap(x, "wrong");
-    two.append(r, x); p.append(two); kids.push(p);
+    two.append(r, x); p.append(two);
+    if (v.half) { const h = el("button", "ghost", "\u00bd close enough: half the points"); tap(h, "half"); p.append(h); }
+    kids.push(p);
   }
 
   // grid
@@ -314,6 +368,42 @@ function render(v) {
       l.append(r);
     });
     d.append(l); kids.push(d);
+  }
+
+  // score fixes, bonuses, messages
+  if (v.phase === "quiz" && Array.isArray(v.teams) && v.teams.length) {
+    const d = el("details"); d.open = !!openD.extras; d.addEventListener("toggle", () => { openD.extras = d.open; });
+    d.append(el("summary", null, "score fixes, bonuses, messages"));
+    const pad = el("div", "pad");
+    pad.append(el("h3", null, "add or take points"));
+    v.teams.forEach(t => { if (t) pad.append(adjRow(t.name, t.score, "adj", t.k)); });
+    pad.append(el("h3", null, "bonus or penalty"));
+    const sel = document.createElement("select"); sel.setAttribute("aria-label", "which team");
+    v.teams.forEach(t => { if (!t) return; const o = document.createElement("option"); o.value = String(t.k); o.textContent = str(t.name); sel.append(o); });
+    if (pickTeam != null) sel.value = String(pickTeam);
+    sel.addEventListener("change", () => { pickTeam = sel.value; });
+    pad.append(sel);
+    const rc = el("div", "chips");
+    (Array.isArray(v.reasons) ? v.reasons : []).forEach(x => { if (!Array.isArray(x)) return; const n = num(x[1]); if (n == null) return; const b = el("button", "ghost" + (n < 0 ? " bad" : ""), fmtP(n) + " " + str(x[0])); tap(b, "adj", () => ({ k: +sel.value, d: n, why: str(x[0]) })); rc.append(b); });
+    pad.append(rc);
+    pad.append(el("h3", null, "tell everyone (TV and phones)"));
+    if (str(v.msg)) { const m = el("p", "msgnow", "showing now: " + str(v.msg) + " "); const c = el("button", "link", "clear"); tap(c, "msg", () => ""); m.append(c); pad.append(m); }
+    const mc = el("div", "chips");
+    (Array.isArray(v.msgs) ? v.msgs : []).forEach(t => { const b = el("button", "ghost", str(t)); tap(b, "msg", () => str(t)); mc.append(b); });
+    pad.append(mc);
+    const inp = document.createElement("input"); inp.id = "msgin"; inp.maxLength = 120; inp.placeholder = "or type your own"; inp.value = msgDraft; inp.autocomplete = "off";
+    inp.addEventListener("input", () => { msgDraft = inp.value; });
+    const go = el("button", "ghost", "send message");
+    tap(go, "msg", () => { const t = msgDraft.trim(); msgDraft = ""; return t; });
+    pad.append(inp, go);
+    d.append(pad); kids.push(d);
+  }
+
+  // the end: a picture of the results to share
+  if (v.final) {
+    const b = el("button", "btn", "share the results picture");
+    b.addEventListener("click", () => shareWinners(v));
+    kids.push(b);
   }
 
   // break
@@ -372,7 +462,7 @@ tap($("back"), "back");
   const timer = setTimeout(() => { if (!gotView) waitMsg(); }, 8000);
   onValue(R(code, "remote/view"), snap => {
     const v = snap.val();
-    if (v && typeof v === "object") { gotView = true; clearTimeout(timer); render(v); }
+    if (v && typeof v === "object") { gotView = true; clearTimeout(timer); const sv = JSON.stringify(v); if (sv !== lastView) { lastView = sv; render(v); } }
     else { gotView = false; waitMsg(); }
   });
 })();

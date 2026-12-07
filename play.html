@@ -134,12 +134,20 @@ h1 em{font-style:normal;color:var(--lime)}
 .pill{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;font-family:var(--display);font-weight:700;font-size:20px;overflow-wrap:anywhere}
 .pill.pen{background:var(--lime);color:#1f231f}.pill.phone{background:var(--paper);color:#1f231f}
 .paperq{font-family:var(--display);font-weight:500;font-size:clamp(24px,7vw,32px);line-height:1.2;padding:16px;border-radius:16px;background:rgba(0,0,0,.25);border:1px solid var(--line);overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.msgb{background:var(--paper)!important;color:#1f231f!important;font-size:18px!important}
+.lastc{background:#FF9F6B!important;color:#2a1405!important;font-size:18px!important;animation:lcp 1s ease-in-out infinite alternate}
+@keyframes lcp{from{opacity:1}to{opacity:.75}}
+@media (prefers-reduced-motion:reduce){.lastc{animation:none}}
+.jokbtn{width:100%;min-height:56px;border-radius:16px;border:2px dashed var(--lime);background:rgba(212,255,82,.08);color:var(--paper);font-family:var(--display);font-weight:600;font-size:18px;padding:10px 14px;cursor:pointer}
+.pill.jok{background:#C59BFF;color:#1f1830}
+.swap{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(0,0,0,.2);font-size:18px}
+.swap b{font-family:var(--display);font-size:22px}
 .marking{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:16px;border:1px solid var(--lime);background:rgba(212,255,82,.1);overflow-wrap:anywhere}
 .marking .mq{color:var(--stone);font-size:18px}.marking .ma{font-family:var(--display);font-weight:600;font-size:clamp(28px,8vw,36px);color:var(--lime);line-height:1.1}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdtgqy4","./extras.js":"./extras.js?v=mxdtgqy4","./firebase-config.js":"./firebase-config.js?v=mxdtgqy4","./library.js":"./library.js?v=mxdtgqy4","./phones-host.js":"./phones-host.js?v=mxdtgqy4","./pics.js":"./pics.js?v=mxdtgqy4","./present.js":"./present.js?v=mxdtgqy4","./quiz-host.js":"./quiz-host.js?v=mxdtgqy4","./quiz-link.js":"./quiz-link.js?v=mxdtgqy4","./quiz-tv.js":"./quiz-tv.js?v=mxdtgqy4","./rail.js":"./rail.js?v=mxdtgqy4","./setup.js":"./setup.js?v=mxdtgqy4","./sounds.js":"./sounds.js?v=mxdtgqy4","./tv-extras.js":"./tv-extras.js?v=mxdtgqy4"}}</script>
+<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdtwphu","./extras.js":"./extras.js?v=mxdtwphu","./firebase-config.js":"./firebase-config.js?v=mxdtwphu","./library.js":"./library.js?v=mxdtwphu","./phones-host.js":"./phones-host.js?v=mxdtwphu","./pics.js":"./pics.js?v=mxdtwphu","./present.js":"./present.js?v=mxdtwphu","./quiz-host.js":"./quiz-host.js?v=mxdtwphu","./quiz-link.js":"./quiz-link.js?v=mxdtwphu","./quiz-tv.js":"./quiz-tv.js?v=mxdtwphu","./rail.js":"./rail.js?v=mxdtwphu","./setup.js":"./setup.js?v=mxdtwphu","./sounds.js":"./sounds.js?v=mxdtwphu","./tv-extras.js":"./tv-extras.js?v=mxdtwphu","./tv-night.js":"./tv-night.js?v=mxdtwphu","./winners.js":"./winners.js?v=mxdtwphu"}}</script>
 </head>
 <body>
 <div class="top">
@@ -149,6 +157,8 @@ h1 em{font-style:normal;color:var(--lime)}
 </div>
 <div class="offline" id="offline" role="alert" hidden>no connection. trying to reconnect…</div>
 <div class="offline brk" id="brk" role="status" hidden></div>
+<div class="offline brk msgb" id="msgb" role="status" hidden></div>
+<div class="offline brk lastc" id="lastc" role="alert" hidden>last call! about 10 seconds left: send your answer</div>
 <main id="main" aria-live="polite"></main>
 
 <script type="module">
@@ -158,6 +168,8 @@ const store = { get(k) { try { return localStorage.getItem(k) } catch (e) { retu
 const clean = s => String(s || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 let code = clean(new URLSearchParams(location.search).get("r") || store.get("cq_room"));
 let uid = null, teams = null, team = null, prompt = { kind: "idle", id: 0 }, connected = false;
+let hostMsg = null, msgT = 0, lastVibed = {};
+const fmtP = n => { const a = Math.abs(n), w = Math.floor(a), h = a - w >= .5 ? "½" : ""; return (n < 0 ? "−" : "+") + (w || !h ? w : "") + h; };
 let presRef = null, buzzUnsub = null, buzzOrder = [], sent = {}, sentOk = {}, draft = {}, lastKey = "", handledBack = {}, sentBack = null, firstPromptSeen = false, sendErr = null, buzzHaptic = {};
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 // vibrate where the browser allows it (not iOS); never throws
@@ -183,6 +195,7 @@ async function connect(c) {
   try { uid = (await ready()).uid; } catch (e) { return joinScreen("couldn't connect. check your signal and try again."); }
   const saved = store.get("cq_team_" + code); team = saved == null ? null : +saved;
   onValue(R(code, "title"), s => { const t = s.val(); if (typeof t === "string" && t) { document.getElementById("qtitle").textContent = t; document.title = t + " · captain"; } });
+  onValue(R(code, "msg"), s => { hostMsg = s.val(); paintMsg(); });
   onValue(R(code, "teams"), s => { teams = s.val(); if (team != null && !(teams && teams[team])) chooseTeam(null); render(true); });
   onValue(R(code, "prompt"), s => {
     const p = s.val() || { kind: "idle", id: 0 };
@@ -206,6 +219,11 @@ function markPresent() {
   if (presRef) remove(presRef).catch(() => {});
   presRef = R(code, "presence/" + team + "/" + uid);
   set(presRef, true).catch(() => {}); onDisconnect(presRef).remove();
+}
+function paintMsg() {
+  const b = $("msgb"), m = hostMsg, on = !!(m && m.text && m.until > Date.now());
+  b.hidden = !on; clearTimeout(msgT);
+  if (on) { b.textContent = "from the quizmaster: " + m.text; msgT = setTimeout(paintMsg, Math.min(m.until - Date.now() + 50, 600000)); }
 }
 function chooseTeam(k) {
   if (presRef) { remove(presRef).catch(() => {}); presRef = null; }
@@ -236,12 +254,14 @@ function joinScreen(msg) {
 }
 function render(force) {
   const pid = prompt.id;
-  const key = [team, teams && teams.length, JSON.stringify(prompt), buzzOrder.join(","), sent[pid] == null ? "" : JSON.stringify(sent[pid]), sentOk[pid], sentBack, sendErr, draft.editing ? 1 : 0, draft.moving ? 1 : 0].join("|");
+  const key = [team, teams && teams.length, JSON.stringify(prompt), teams && team != null && teams[team] ? teams[team].joker : "", buzzOrder.join(","), sent[pid] == null ? "" : JSON.stringify(sent[pid]), sentOk[pid], sentBack, sendErr, draft.editing ? 1 : 0, draft.moving ? 1 : 0].join("|");
   if (!force && key === lastKey) return; lastKey = key;
   try { draw(); } catch (e) { console.error(e); main.replaceChildren(el("p", "err", "something went wrong. reload the page.")); }
 }
 function draw() {
   const bk = $("brk"); bk.hidden = !prompt.brk; if (prompt.brk) bk.textContent = "break time. back at about " + new Date(prompt.brk).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + ".";
+  const lc = $("lastc"), lcOn = !!(prompt.open && prompt.last && team != null && sent[prompt.id] == null && prompt.kind !== "buzzer" && prompt.kind !== "idle");
+  lc.hidden = !lcOn; if (lcOn && !lastVibed[prompt.id]) { lastVibed[prompt.id] = 1; vibe([80, 60, 80]); }
   const chip = $("tchip");
   if (team != null && teams && teams[team]) { chip.hidden = false; chip.style.setProperty("--c", teams[team].color); if (!chip.dataset.arm) chip.querySelector("span").textContent = teams[team].name; document.body.style.setProperty("--c", teams[team].color); }
   else chip.hidden = true;
@@ -266,6 +286,17 @@ function idleScreen(p) {
   if (p.how === "pen") wrap.append(el("div", "pill pen", "pens ready" + (nTxt ? " · " + (p.type === "tune" ? "song " : "question ") + nTxt : "")));
   else if (p.how === "phone") wrap.append(el("div", "pill phone", "phones out"));
   if (p.rules) { const c = el("div", "card"); c.style.setProperty("--c", teams[team].color); const b = el("b", null, String(p.rules)); b.style.cssText = "font-size:clamp(20px,6vw,26px);letter-spacing:-.01em"; c.append(b); wrap.append(c); }
+  if (p.jok && p.ri != null && teams[team]) {
+    const j = teams[team].joker;
+    if (j === p.ri) wrap.append(el("div", "pill jok", "\ud83c\udccf joker played: double points this round"));
+    else if (j == null || j < 0) {
+      const b = el("button", "jokbtn", "\ud83c\udccf play our joker on this round (double points, once a night)"); b.type = "button";
+      b.onclick = () => { if (!b.dataset.arm) { b.dataset.arm = "1"; b.textContent = "tap again to play it. you can\u2019t take it back"; return; } vibe(30); b.disabled = true; b.textContent = "sending\u2026"; set(R(code, "joker/" + team), p.ri).catch(() => { b.disabled = false; b.textContent = "didn\u2019t send. tap to try again"; delete b.dataset.arm; }); };
+      wrap.append(b);
+    }
+  }
+  const mk = p.marks && team != null ? p.marks[team] : null;
+  if (mk && typeof mk === "object") { const w = el("div", "swap"); w.append(el("span", null, "give your sheet to " + String(mk.g || "")), el("span", null, "you mark:"), el("b", null, String(mk.m || "") + "\u2019s sheet")); wrap.append(w); }
   if (p.q) wrap.append(el("div", "paperq", String(p.q)));
   const m = p.mark && typeof p.mark === "object" ? p.mark : null;
   if (m && m.a != null) {
@@ -342,7 +373,7 @@ function resultLine(p) {
   if (a != null && a !== "") r.append(el("span", null, "answer"), el("span", "ans", String(a)));
   const d = p.detail && team != null ? p.detail[team] : null;
   if (d) r.append(el("span", "detail", String(d)));
-  r.append(el("b", null, mine > 0 ? "+" + mine : mine < 0 ? String(mine) : "no points this time"));
+  r.append(el("b", null, mine ? fmtP(mine) : "no points this time"));
   return r;
 }
 // label small, the sent value large (so the whole table can read it)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdtgqy4","./extras.js":"./extras.js?v=mxdtgqy4","./firebase-config.js":"./firebase-config.js?v=mxdtgqy4","./library.js":"./library.js?v=mxdtgqy4","./phones-host.js":"./phones-host.js?v=mxdtgqy4","./pics.js":"./pics.js?v=mxdtgqy4","./present.js":"./present.js?v=mxdtgqy4","./quiz-host.js":"./quiz-host.js?v=mxdtgqy4","./quiz-link.js":"./quiz-link.js?v=mxdtgqy4","./quiz-tv.js":"./quiz-tv.js?v=mxdtgqy4","./rail.js":"./rail.js?v=mxdtgqy4","./setup.js":"./setup.js?v=mxdtgqy4","./sounds.js":"./sounds.js?v=mxdtgqy4","./tv-extras.js":"./tv-extras.js?v=mxdtgqy4"}}</script>
+<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdtwphu","./extras.js":"./extras.js?v=mxdtwphu","./firebase-config.js":"./firebase-config.js?v=mxdtwphu","./library.js":"./library.js?v=mxdtwphu","./phones-host.js":"./phones-host.js?v=mxdtwphu","./pics.js":"./pics.js?v=mxdtwphu","./present.js":"./present.js?v=mxdtwphu","./quiz-host.js":"./quiz-host.js?v=mxdtwphu","./quiz-link.js":"./quiz-link.js?v=mxdtwphu","./quiz-tv.js":"./quiz-tv.js?v=mxdtwphu","./rail.js":"./rail.js?v=mxdtwphu","./setup.js":"./setup.js?v=mxdtwphu","./sounds.js":"./sounds.js?v=mxdtwphu","./tv-extras.js":"./tv-extras.js?v=mxdtwphu","./tv-night.js":"./tv-night.js?v=mxdtwphu","./winners.js":"./winners.js?v=mxdtwphu"}}</script>
 </head>
 <body>
 <link rel="icon" href="./img/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./img/icon-180.png">
@@ -135,7 +135,7 @@ textarea{min-height:110px;font-family:var(--mono);font-size:12px;line-height:18p
 .tiebox{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;border:2px solid rgba(245,196,81,.6);background:rgba(245,196,81,.1)}
 .tiebox>b{font-size:18px;color:#F5C451}
 .tief{display:flex;gap:8px;flex-wrap:wrap}.tief .bf.wide{flex:1 1 100%}
-.tieset{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.tieset summary{cursor:pointer;font-size:13px}.tieset[open] summary{margin-bottom:8px}
+.tieset{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.jok{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;border:2px dashed rgba(197,155,255,.6);background:rgba(197,155,255,.08)}.amend,.qextra{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}.amend summary,.qextra summary{cursor:pointer;font-weight:600}.amend[open],.qextra[open]{display:flex;flex-direction:column;gap:8px}.qextra h4{margin:10px 0 0;font-size:13px;color:var(--muted);font-weight:600}.qextra select,.qextra input{font:inherit;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;color:var(--paper);padding:8px 10px}.qextra input{flex:1;min-width:200px}.tieset summary{cursor:pointer;font-size:13px}.tieset[open] summary{margin-bottom:8px}
 .rbrk{margin:0;display:flex;flex-direction:column;gap:2px}.rbrk b{font-size:26px;font-variant-numeric:tabular-nums;color:var(--lime)}
 .bpic.drop{outline:2px dashed var(--lime);outline-offset:4px;border-radius:10px}
 .elfwarn{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0;padding:12px 16px;border-radius:14px;border:2px solid rgba(245,196,81,.6);background:rgba(245,196,81,.12);color:#F5C451;font-size:15px}
@@ -752,7 +752,7 @@ kbd{font-family:var(--mono,monospace);font-size:12px;background:var(--ink);borde
 .inframe .tvhelp{display:none}
 .demonote{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;max-width:min(640px,calc(100vw - 24px));background:#D4FF52;color:#2B2F2B;border-radius:14px;padding:12px 44px 12px 16px;font-size:14.5px;line-height:1.45;box-shadow:0 8px 30px rgba(0,0,0,.4)}.demonote b.tag{text-transform:uppercase;font-size:11px;letter-spacing:.08em;margin-right:6px}.demonote button{position:absolute;right:8px;top:8px;background:none;border:0;font-size:16px;cursor:pointer;color:inherit;padding:4px 8px}
 </style>
-<link rel="stylesheet" href="./tv-rounds.css?v=mxdtgqy4">
+<link rel="stylesheet" href="./tv-rounds.css?v=mxdtwphu">
 
 <div id="sky" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <canvas id="snow" aria-hidden="true" hidden></canvas>
@@ -1903,17 +1903,18 @@ const _renderTv=renderTv;renderTv=function(){_renderTv();tvLive()};
 setView();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script type="module" src="./phones-host.js?v=mxdtgqy4"></script>
-<script type="module" src="./quiz-host.js?v=mxdtgqy4"></script>
-<script type="module" src="./quiz-tv.js?v=mxdtgqy4"></script>
-<script type="module" src="./library.js?v=mxdtgqy4"></script>
-<script type="module" src="./builder.js?v=mxdtgqy4"></script>
-<script type="module" src="./setup.js?v=mxdtgqy4"></script>
-<script type="module" src="./tv-extras.js?v=mxdtgqy4"></script>
-<script type="module" src="./pics.js?v=mxdtgqy4"></script>
-<script type="module" src="./extras.js?v=mxdtgqy4"></script>
-<script type="module" src="./present.js?v=mxdtgqy4"></script>
-<script type="module" src="./rail.js?v=mxdtgqy4"></script>
+<script type="module" src="./phones-host.js?v=mxdtwphu"></script>
+<script type="module" src="./quiz-host.js?v=mxdtwphu"></script>
+<script type="module" src="./quiz-tv.js?v=mxdtwphu"></script>
+<script type="module" src="./library.js?v=mxdtwphu"></script>
+<script type="module" src="./builder.js?v=mxdtwphu"></script>
+<script type="module" src="./setup.js?v=mxdtwphu"></script>
+<script type="module" src="./tv-extras.js?v=mxdtwphu"></script>
+<script type="module" src="./tv-night.js?v=mxdtwphu"></script>
+<script type="module" src="./pics.js?v=mxdtwphu"></script>
+<script type="module" src="./extras.js?v=mxdtwphu"></script>
+<script type="module" src="./present.js?v=mxdtwphu"></script>
+<script type="module" src="./rail.js?v=mxdtwphu"></script>
 
 </body>
 </html>

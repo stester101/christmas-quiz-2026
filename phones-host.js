@@ -40,6 +40,12 @@ async function start() {
     onValue(R(code, "buzz"), s => { snap.buzz = s.val() || {}; commit(); });
     onValue(R(code, "answers"), s => { snap.answers = s.val() || {}; commit(); });
     onValue(R(code, "presence"), s => { snap.presence = s.val() || {}; commit(); });
+    // a team plays its joker (double points) on the round that is starting
+    onValue(R(code, "joker"), s => {
+      const v = s.val(); if (!v) return;
+      Object.entries(v).forEach(([k, r]) => { if (window.QuizHost) QuizHost.playJoker(+k, false, +r); });
+      remove(R(code, "joker")).catch(() => {});
+    });
     // a team's phone picked its own name on first join
     onValue(R(code, "rename"), s => {
       const v = s.val(); if (!v) return;
@@ -63,7 +69,8 @@ async function start() {
 // publish team names + colours (only), whenever the teams change
 function pushTeams(force) {
   if (!code) return;
-  const t = (S.teams || []).map((x, k) => ({ name: x.name, color: TEAM_COLS[k % TEAM_COLS.length], named: !!x.named }));
+  const J = (S.quiz && S.quiz.jokers) || {};
+  const t = (S.teams || []).map((x, k) => ({ name: x.name, color: TEAM_COLS[k % TEAM_COLS.length], named: !!x.named, joker: J[k] != null ? J[k] : -1 }));
   const sig = JSON.stringify(t);
   if (!force && sig === teamSig) return;
   teamSig = sig;
@@ -152,7 +159,14 @@ function hostAnswer(team, v) {
   if (code) set(R(code, "answers/" + p.id + "/" + team), { v, t: serverTimestamp(), host: true }).catch(() => {});
   commit();
 }
-window.Phones = { setPrompt, closePrompt, patchPrompt, lockTeam, clearBuzz, sendBack, hostAnswer };
+// a message from the host to every phone and the TV ("food's here")
+function msg(text, secs) {
+  const t = String(text || "").trim().slice(0, 120);
+  S.msg = t ? { id: Date.now(), text: t, until: Date.now() + (secs || 60) * 1000 } : null;
+  if (code) set(R(code, "msg"), S.msg).catch(() => {});
+  save();
+}
+window.Phones = { setPrompt, closePrompt, patchPrompt, lockTeam, clearBuzz, sendBack, hostAnswer, msg };
 
 /* ---------- host panel ---------- */
 const esc2 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

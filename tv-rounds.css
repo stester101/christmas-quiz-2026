@@ -319,3 +319,19 @@
 /* pixel reveal: flash as the picture comes sharp */
 .qpixflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:2}
 .qhead .qcount.qprac{background:#D4FF52;color:#2B2F2B;font-weight:700}.qexans{font-family:Cabin,sans-serif;font-size:clamp(36px,6vw,80px);font-weight:700;color:#D4FF52;margin:10px 0 0}
+
+/* tv overlays: score notices, the host's message, jokers */
+.tvnote{position:fixed;left:50%;top:4vh;transform:translate(-50%,-30px);opacity:0;z-index:50;background:#D4FF52;color:#1f231f;font-family:var(--display,inherit);font-weight:700;font-size:clamp(22px,3vw,44px);padding:.5em 1.1em;border-radius:999px;box-shadow:0 16px 40px rgba(0,0,0,.4);transition:opacity .4s,transform .5s cubic-bezier(.3,1.4,.5,1);pointer-events:none;max-width:90vw;text-align:center}
+.tvnote.bad{background:#F0787D;color:#2a1012}
+.tvnote.on{opacity:1;transform:translate(-50%,0)}
+.tvmsg{position:fixed;left:0;right:0;bottom:0;z-index:49;background:#F3F3F1;color:#1f231f;font-family:var(--display,inherit);font-weight:700;font-size:clamp(24px,3.4vw,52px);padding:.55em 1em;text-align:center;transform:translateY(110%);transition:transform .5s cubic-bezier(.3,1.2,.5,1);pointer-events:none}
+.tvmsg.on{transform:none}
+.tvjok{position:fixed;left:2vw;bottom:2.4vh;z-index:48;display:none;align-items:center;gap:.5em;flex-wrap:wrap;background:rgba(20,24,22,.85);color:#F3F3F1;border:2px solid #C59BFF;border-radius:999px;padding:.35em .9em;font-size:clamp(14px,1.5vw,24px);font-weight:600;max-width:70vw}
+.tvjok.on{display:flex}
+.tvjok b{color:var(--c)}
+.tvmsg.on~.tvjok{bottom:calc(3vh + clamp(24px,3.4vw,52px) * 2.2)}
+.tvswap{display:flex;flex-wrap:wrap;gap:.5em 1.4em;margin-top:clamp(10px,2vh,24px);font-size:clamp(16px,1.8vw,28px);color:var(--stone,#CCCCC7)}
+.tvswap span{display:inline-flex;align-items:center;gap:.4em}
+.tvswap i{width:.6em;height:.6em;border-radius:50%;background:var(--c)}
+.tvswap b{color:#F3F3F1}
+@media (prefers-reduced-motion:reduce){.tvnote,.tvmsg{transition:none}}
