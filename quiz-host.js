@@ -488,10 +488,10 @@ function judge(ok) {
 // paper rounds: after the last question, swap sheets and reveal answers one by one, then type scores
 function startMarking() { const q = Q(); q.stage = "mark"; q.mi = -1; elfOff(); P2().setPrompt("idle", Object.assign(meta(), { rules: "swap sheets with another team and mark them as the answers come up." })); save(); renderHost(); }
 function finish() { const q = Q(), r = round(); q.stage = "done"; elfOff(); P2().setPrompt("idle", { round: "round " + (q.r + 1) + " · " + r.title, rules: "round over. check the TV for the scores." }); save(); renderHost(); }
-function saveGrid() {
+function saveGrid(vals) {
   const q = Q(), r = round(), pts = {};
   const mult = PAPER(r.type) ? (+sc(r).each || 1) : 1;
-  (S.teams || []).forEach((t, k) => { const el = document.getElementById("qg-" + k); const v = el ? num(el.value) : null; if (v) pts[k] = v * mult; });
+  (S.teams || []).forEach((t, k) => { const el = document.getElementById("qg-" + k); const v = vals ? num(vals[k]) : el ? num(el.value) : null; if (v) pts[k] = v * mult; });
   const label = r.title + (q.stage === "score" && !PAPER(r.type) ? " " + (q.i + 1) + " (paper)" : "");
   const gk = q.r + ":grid"; if (PAPER(r.type) && q.results[gk]) dropLog(q.results[gk].logId);
   const lid = addPts(label, pts);
@@ -736,8 +736,89 @@ document.addEventListener("change", e => {
   if (e.target.dataset.tie && view === "host") { const q = Q(); q.tieq = Object.assign({}, tieQ()); q.tieq[e.target.dataset.tie] = e.target.value; save(); document.querySelectorAll('[data-tie="' + e.target.dataset.tie + '"]').forEach(i => { if (i !== e.target) i.value = e.target.value; }); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.ty != null) { const b = document.querySelector('#qlive [data-q="ty"][data-k="' + e.target.dataset.ty + '"]'); if (b) b.click(); } });
+/* ---------- what the host reads out, and the phone remote ---------- */
+// one short line for the host to say at each moment, in plain words
+function sayLine() {
+  const q = Q(), r = round(); if (!r) return "";
+  const it = item(), n = q.r + 1;
+  if (q.brk && q.brk.on) return "Time for a break. Back in a few minutes.";
+  if (q.stage === "intro") return "Round " + n + ": " + r.title + ". " + rulesText(r).replace(/^./, c => c.toUpperCase()) + (hasEx(r) ? " First, a practice one so you can see how it works." : "");
+  if (q.stage === "ask" && it) {
+    const pre = q.ex ? "Practice question, no points. " : "";
+    if (r.type === "paper") return pre + it.q;
+    if (r.type === "tune") return pre + "Here's " + (q.ex ? "the practice song" : "song " + (q.i + 1)) + ". Write down the song and who sings it.";
+    if (r.type === "map") return pre + "Where is " + it.q + "? Drop a pin on your phone.";
+    if (r.type === "first") return pre + "Which came first: " + it.a + ", or " + it.b + "? Tap it on your phone.";
+    if (r.type === "price") return pre + "How much is " + it.q.replace(/^an? /i, "the ").replace(/^./, c => c.toLowerCase()) + "? Don't go over.";
+    if (r.type === "clue") return pre + "Who or what am I? " + it.clues[q.clue || 0];
+    if (r.type === "pixel") return pre + "What's in the picture? Buzz as soon as you know.";
+    if (r.type === "bluff") return pre + it.q.replace("____", "blank") + ". Write a fake answer that sounds real.";
+    if (r.type === "elf") return "How many times did you spot the elf tonight? Put your count in your phone.";
+    return pre + (it.q || "");
+  }
+  if (q.stage === "vote") return "Now pick which answer is the real one.";
+  if (q.stage === "closed") return "Answers are in. Here comes the answer...";
+  if (q.stage === "reveal") { const a = remoteAnswer(r, it); return a ? "The answer is " + a + "." : "Here's how everyone did."; }
+  if (q.stage === "mark") { const m = r.items[q.mi]; return m ? "Answer " + (q.mi + 1) + ": " + m.a + "." : "Swap answer sheets with the team next to you, and mark them as I read out the answers."; }
+  if (q.stage === "score") return "Hand the marked sheets back to me.";
+  if (q.stage === "done") return q.r < q.rounds.length - 1 ? "Here are the scores after round " + n + "." : "And the winners are...";
+  return "";
+}
+function remoteAnswer(r, it) {
+  if (!it) return "";
+  if (r.type === "map") return it.q;
+  if (r.type === "unique") return "";
+  if (r.type === "price") return "£" + (+it.price).toFixed(2);
+  if (r.type === "elf") return Q().elf.shown + " elves";
+  if (r.type === "closest") return fmtN(r, it, it.a);
+  if (r.type === "first") return [it.a, it.b][firstIdx(it)] + " (" + yr([it.ya, it.yb][firstIdx(it)]) + ")";
+  return String(it.a == null ? "" : it.a);
+}
+function remoteTitle(r, it) {
+  const q = Q(); if (!it) return "";
+  if (r.type === "map") return "where is " + it.q + "?";
+  if (r.type === "first") return it.a + " or " + it.b + ": which came first?";
+  if (r.type === "tune") return q.ex ? "practice song" : "song " + (q.i + 1) + ": play it now";
+  if (r.type === "clue") return "clue " + ((q.clue || 0) + 1) + " of " + it.clues.length + ": " + it.clues[q.clue || 0];
+  if (r.type === "pixel") return "what's in the picture?";
+  if (r.type === "elf") return "how many times did you spot the elf?";
+  if (r.type === "price") return "how much is: " + it.q;
+  return it.q || "";
+}
+function remoteView() {
+  const q = Q(), r = round(), on = (S.live && S.live.online) || {};
+  const v = { phase: S.phase === "quiz" ? "quiz" : "setup", teams: (S.teams || []).map((t, k) => ({ name: t.name, score: q.scores[k] || 0, on: !!on[k] })), brk: !!(q.brk && q.brk.on), round: "", stage: "", title: "", answer: "", note: "", say: "", primary: "", canBack: false, left: null, paused: !!q.pause, hold: false, more: false, buzz: null, grid: null, gridHint: "" };
+  if (!r) { v.stage = "no quiz loaded yet"; return v; }
+  const it = item();
+  v.round = "round " + (q.r + 1) + " of " + q.rounds.length + " · " + r.title;
+  v.stage = q.ex && q.stage !== "intro" ? "practice question" : q.review ? "looking back" : STAGE[q.stage] || q.stage;
+  if (it && ["ask", "closed", "vote", "reveal"].includes(q.stage)) { v.title = remoteTitle(r, it); v.answer = remoteAnswer(r, it); v.note = it.note || ""; }
+  if (q.stage === "mark") { const m = r.items[q.mi]; if (m) { v.title = "answer " + (q.mi + 1) + (r.type === "tune" ? "" : ": " + m.q); v.answer = m.a; } }
+  v.say = sayLine(); v.primary = primaryLabel(); v.canBack = !(q.stage === "intro" && q.r === 0);
+  const dur = q.stage === "vote" ? voteDur(r) : q.stage === "ask" ? askDur(r) : 0;
+  if (dur && r.type !== "pixel" && !(q.brk && q.brk.on)) v.left = Math.max(0, Math.ceil((q.t0 + dur * 1000 - (q.pause || Date.now())) / 1000));
+  const b = BUZZ(r.type) && q.stage === "ask" ? firstBuzz() : null;
+  v.hold = (q.stage === "vote" || (q.stage === "ask" && !!askDur(r))) && b == null;
+  v.more = (q.stage === "vote" || (q.stage === "ask" && !!askDur(r))) && r.type !== "pixel";
+  if (b != null) v.buzz = { team: tname(b), worth: pointsNow() };
+  if (q.stage === "score") { v.grid = (S.teams || []).map((t, k) => ({ k, name: t.name })); v.gridHint = PAPER(r.type) ? "type how many " + (r.type === "tune" ? "ticks (songs and singers)" : "right answers") + " each team got" : "type each team's points"; }
+  return v;
+}
+// the same actions as the run show buttons, for the phone remote and the presenting keyboard
+function act(a, v) {
+  const q = Q(); if (!round() && a !== "brkend") return;
+  if (a === "primary") primary();
+  else if (a === "back") back();
+  else if (a === "right") judge(true);
+  else if (a === "wrong") judge(false);
+  else if (a === "more") { q.t0 += 10000; save(); renderHost(); }
+  else if (a === "hold") { if (q.pause) { q.t0 += Date.now() - q.pause; q.pause = 0; } else q.pause = Date.now(); save(); renderHost(); }
+  else if (a === "grid" && q.stage === "score") saveGrid(v || {});
+  else if (a === "break") setBreak(true, +v || 10);
+  else if (a === "brkend") setBreak(false);
+}
 window.QuizHost = {
-  html, clock, Q, elfNote, setBreak, addBreak, setPractice, tiedTop, resultsCSV, current: () => ({ r: round(), it: item(), stage: Q().stage }),
+  html, clock, Q, elfNote, act, remoteView, sayLine, estAll: () => Q().rounds.filter(r => !r.tb).reduce((s, x) => s + estMin(x), 0), setBreak, addBreak, setPractice, tiedTop, resultsCSV, current: () => ({ r: round(), it: item(), stage: Q().stage }),
   startRound, goto, back, key(e) { if (e.key === " " || e.key === "ArrowRight") { e.preventDefault(); primary(); } else if (e.key === "ArrowLeft") { e.preventDefault(); back(); } }
 };
 if (view === "host") { Q(); renderHost(); }

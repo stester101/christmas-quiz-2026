@@ -37,11 +37,10 @@ function checks() {
   return [
     ["phone link", link.online, link.online ? "connected" + (ping != null ? " · " + ping + " ms round trip" : "") : "not connected: check the wifi"],
     ["signed in to your library", !!(window.Library && Library.user()), window.Library && Library.user() ? "saving to " + e6(Library.user().email) : "sign in so the quiz is saved and another device can take over"],
-    ["tv window open", tvOpen, tvOpen ? "the tv window is answering" : "press \"open tv window\", drag it to the tv"],
-    ["tv in full screen", tvOpen && tv.full, tvOpen && tv.full ? "full screen" : "click the tv window and press f"],
+    ["the tv", tvOpen, tvOpen ? "the quiz is showing" : "plug the laptop into the tv, then press \"start presenting\" on your night"],
     ["keep-awake", !!wake && (!tvOpen || tv.wake), (wake ? "this window stays awake" : "this window can't stay awake (plug in the charger)") + (tvOpen ? (tv.wake ? " · tv stays awake" : " · tv window can't stay awake") : "")],
-    ["teams drawn", teams.length > 0, teams.length ? teams.length + " teams" : "draw the teams first"],
-    ["captains' phones", teams.length && on >= teams.length, on + " of " + teams.length + " teams connected"],
+    ["teams", teams.length > 0, teams.length ? teams.length + " teams" : "set up the teams on your night"],
+    ["team phones", teams.length && on >= teams.length, on + " of " + teams.length + " teams connected"],
     ["rounds ready", q.rounds.length && !issues.length, q.rounds.length + " rounds · about " + Math.round(mins) + " min" + (issues.length ? " · " + issues.length + " to fix" : "")],
     ["fresh show", !q.started || q.stage === "intro" && !Object.keys(q.results || {}).length, !q.started ? "no scores yet" : "scores and answers from a rehearsal are still saved: press \"reset the show\" on the run the show tab"],
     ["rehearsal bots off", !S.bots, S.bots ? "bots are on and will answer for any team whose phone drops: turn them off below" : "off"],
@@ -119,7 +118,7 @@ function hostSheet() {
       : '<table>' + r.items.map((it, i) => { const [a, b] = row(r, it); return '<tr><td class="n">' + (i + 1) + '</td><td>' + (r.type === "clue" ? a.split("<br>").map(e6).join("<br>") : e6(a)) + '</td><td class="a">' + e6(b) + '</td></tr>'; }).join("") + '</table>')).join("");
   const html = '<!doctype html><html><head><meta charset="utf-8"><title>' + e6(window.quizTitle ? quizTitle() : "quiz") + ' host sheet</title><style>body{font:13px/1.45 system-ui,sans-serif;margin:24px;color:#111}h1{font-size:22px;margin:0}h2{font-size:16px;margin:22px 0 6px;break-after:avoid}h2 small{font-weight:400;color:#666}table{width:100%;border-collapse:collapse;break-inside:auto}td{border-top:1px solid #ccc;padding:4px 6px;vertical-align:top}td.n{width:22px;color:#666}td.a{width:38%;font-weight:600}ul{padding-left:18px}.tip{color:#555}@media print{button{display:none}}</style></head><body>' +
     '<button onclick="print()" style="float:right">print</button><h1>' + e6(window.quizTitle ? quizTitle() : "quiz") + ': host sheet</h1><p class="tip">keep this away from the teams. ' + rs.length + ' rounds, about ' + Math.round(rs.reduce((s, x) => s + estMin(x), 0)) + ' minutes.</p>' +
-    '<h2>on the night</h2><ul><li>open the tv window, drag it to the tv, press f for full screen</li><li>check in guests, pick captains, draw the teams</li><li>show the join qr, wait until every team\'s phone is connected</li><li>turn rehearsal bots off; reset the show if you rehearsed</li><li>pens and answer sheets on the tables</li></ul>' + body +
+    '<h2>on the night</h2><ul><li>plug the laptop into the tv (hdmi) so the tv shows the same picture</li><li>set up the teams on <b>your night</b>, then scan the remote code with your own phone</li><li>press start presenting: each team scans the code on the tv with one phone</li><li>turn rehearsal bots off; reset the show if you rehearsed</li><li>pens and answer sheets on the tables</li></ul>' + body +
     '<h2>tie-breaker</h2><p>if teams finish level, the app adds a closest-wins tie-breaker question for just those teams.</p></body></html>';
   const w = window.open(URL.createObjectURL(new Blob([html], { type: "text/html" })), "_blank");
   if (!w && window.say) say("allow pop-ups for this site to open the host sheet");

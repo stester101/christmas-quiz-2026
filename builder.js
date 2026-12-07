@@ -271,9 +271,9 @@ window.Builder = { html, bind() {}, loadQuiz, quizText };
   fetch("./quizzes/" + name + ".txt").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
     if (name === "christmas") S.theme = "christmas"; else if (!S.theme || S.theme === "christmas") S.theme = "plain";
     loadQuiz(t, true);
-    if (demo) { if (!S.people.length || S.example) loadExamples(); S.bots = true; }
+    if (demo) { if (!S.example) clearExamples(); quickTeams(teamNames().slice(0, 4)); S.example = true; S.bots = true; }
     save(); if (window.applyTheme) applyTheme();
-    const tab = demo ? "arrivals" : "builder";
+    const tab = "home";
     try { localStorage.setItem("cq_tab", tab); } catch (_) {}
     hostTab = tab; renderHost();
     if (demo) demoNote();
@@ -286,5 +286,5 @@ function note(h) {
   d.innerHTML = h + ' <button type="button" aria-label="close">✕</button>';
   d.querySelector("button").onclick = () => d.remove(); document.body.appendChild(d);
 }
-function demoNote() { note('<b class="tag">demo</b> 20 pretend guests are filled in, and practice bots answer for every team, so you can try the whole night on your own. Follow the <b>next step</b> bar at the top. When you choose a real quiz from the front page, the pretend guests are cleared for you.'); }
+function demoNote() { note('<b class="tag">practice run</b> 4 pretend teams are set up, and robots answer for them, so you can try the whole night on your own. Press <b>start presenting</b> below, then the space bar to move on. Choosing a real quiz from the front page clears the pretend teams.'); }
 if (view === "host" && hostTab === "builder") renderHost();

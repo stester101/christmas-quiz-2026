@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2C302C">
+<link rel="icon" href="./img/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./img/icon-180.png">
+<title>quiz remote</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* host's phone remote: big taps, one screen */
+:root{--ink:#373C37;--ink-deep:#232825;--panel:#3A403B;--paper:#F3F3F1;--stone:#CCCCC7;--muted:#A9ABA4;--lime:#D4FF52;--coral:#F0787D;--green:#3CB371;--line:rgba(243,243,241,.14);
+  --display:"Onest",Arial,sans-serif;--body:"Cabin",system-ui,sans-serif;--mono:"DM Mono",ui-monospace,monospace;
+  --spring:cubic-bezier(.3,1.3,.5,1)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:radial-gradient(120% 80% at 50% 0%,#2E3A3A,var(--ink-deep) 70%) var(--ink-deep);color:var(--paper);font-family:var(--body);overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;padding:max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.35;cursor:default}
+.top{display:flex;align-items:center;gap:10px;min-height:36px}
+.brand{font-family:var(--display);font-weight:600;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none;transition:background .4s}
+.dot.ok{background:var(--green);box-shadow:0 0 0 3px rgba(60,179,113,.22)}
+.grow{flex:1}
+.room{font-family:var(--mono);font-size:14px;color:var(--muted);letter-spacing:.12em}
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:8px 0;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere}
+main>*{flex-shrink:0}
+.msg{margin:auto 0;text-align:center;font-family:var(--display);font-weight:500;font-size:22px;line-height:1.3;padding:20px;color:var(--stone)}
+.btn{width:100%;min-height:64px;border:0;border-radius:18px 5px 18px 18px;background:var(--lime);color:#232723;font-family:var(--display);font-weight:600;font-size:22px;padding:14px 18px;transition:transform .3s var(--spring),opacity .3s}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn.right{background:var(--green);color:#10200f}
+.btn.wrong{background:var(--coral);color:#2a1012}
+.btn.huge{min-height:84px;font-size:28px}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--stone);border-radius:12px;padding:10px 14px;font-size:16px;font-weight:600;min-height:48px}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:15px;padding:10px 4px;min-height:44px}
+.startcard{background:rgba(212,255,82,.1);border:1px solid rgba(212,255,82,.5);border-radius:20px 5px 20px 20px;padding:12px}
+.startcard p{margin:8px 2px 0;color:var(--stone);font-size:15px;text-align:center}
+.where{display:flex;flex-direction:column;gap:2px}
+.where b{font-family:var(--display);font-weight:600;font-size:15px;color:var(--muted)}
+.where span{font-family:var(--display);font-weight:600;font-size:18px;color:var(--lime)}
+.qcard{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:20px 5px 20px 20px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.qtitle{font-family:var(--display);font-weight:500;font-size:clamp(22px,6.5vw,30px);letter-spacing:-.02em;line-height:1.15;margin:0}
+.say{color:var(--stone);font-size:17px;line-height:1.4;margin:0}
+.say b{color:var(--muted);font-weight:600}
+.ans{border:2px solid var(--lime);border-radius:14px;padding:10px 14px}
+.ans small{display:block;color:var(--lime);font-size:13px;font-weight:600;margin-bottom:2px}
+.ans div{font-family:var(--display);font-weight:600;font-size:22px;line-height:1.2}
+.note{color:var(--muted);font-size:15px;line-height:1.4;margin:0}
+.timer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.num{font-family:var(--mono);font-weight:500;font-size:56px;line-height:1;letter-spacing:-.03em}
+.num.low{color:var(--coral)}
+.unit{color:var(--muted);font-size:16px}
+.timer .ghost{margin-left:auto}
+.timer .ghost+.ghost{margin-left:0}
+.buzz{border:2px solid var(--coral);border-radius:20px 5px 20px 20px;padding:14px;background:rgba(240,120,125,.1);display:flex;flex-direction:column;gap:12px}
+.buzz h2{margin:0;font-family:var(--display);font-weight:600;font-size:22px;text-align:center;line-height:1.2}
+.buzz .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:20px 5px 20px 20px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.grid h2{margin:0;font-family:var(--display);font-weight:600;font-size:18px}
+.grow-row{display:flex;align-items:center;gap:10px}
+.grow-row label{flex:1;font-family:var(--display);font-weight:600;font-size:18px;min-width:0}
+.grow-row input{width:96px;font-family:var(--mono);font-size:28px;text-align:center;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;color:var(--paper);padding:10px 4px;outline:none;min-height:56px}
+.grow-row input:focus{border-color:var(--lime)}
+details{border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.15)}
+summary{font-family:var(--display);font-weight:600;font-size:17px;padding:14px;min-height:48px;cursor:pointer}
+.list{padding:0 14px 10px;display:flex;flex-direction:column}
+.list div{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:18px}
+.list span{flex:1;min-width:0}
+.list b{font-family:var(--mono);font-weight:500}
+.list i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.list i.on{background:var(--green)}
+.brk{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brk>span{color:var(--muted);font-size:15px;margin-right:2px}
+.brk .ghost{flex:1;min-width:64px}
+.bottom{display:flex;gap:10px;padding-top:10px;border-top:1px solid var(--line)}
+.bottom .btn{flex:1}
+.bottom .ghost{min-height:64px;width:30%;flex:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand"><span class="dot" id="dot"></span>quiz remote</div>
+  <div class="grow"></div>
+  <div class="room" id="room"></div>
+</div>
+<main id="main"></main>
+<div class="bottom" id="bottom" hidden>
+  <button class="ghost" id="back" type="button">← back</button>
+  <button class="btn" id="primary" type="button"></button>
+</div>
+
+<script type="module">
+import { ready, R, set, onValue, onConnected } from "./quiz-link.js";
+
+const $ = id => document.getElementById(id);
+const main = $("main");
+const qs = new URLSearchParams(location.search);
+const code = (qs.get("r") || "").trim().toUpperCase();
+const key = (qs.get("k") || "").trim();
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function showMsg(text) {
+  $("bottom").hidden = true;
+  main.replaceChildren(el("div", "msg", text));
+}
+const str = v => (typeof v === "string" ? v : v == null ? "" : String(v));
+
+// ---------- wake lock ----------
+let lock = null;
+async function wake() {
+  try {
+    if (!navigator.wakeLock || lock) return;
+    lock = await navigator.wakeLock.request("screen");
+    lock.addEventListener?.("release", () => { lock = null; });
+  } catch (e) { lock = null; }
+}
+document.addEventListener("pointerdown", wake, { once: true });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wake(); });
+
+// ---------- commands ----------
+function send(a, v) {
+  navigator.vibrate?.(15);
+  wake();
+  const id = Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+  return set(R(code, "remote/cmd"), { id, a, k: key, v: v === undefined ? null : v }).catch(() => {});
+}
+function tap(btn, a, getV) {
+  btn.addEventListener("click", () => {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    send(a, getV ? getV() : null);
+    setTimeout(() => { btn.disabled = false; refreshDisabled(); }, 600);
+  });
+}
+let view = null;
+function refreshDisabled() { $("back").disabled = !(view && view.canBack); }
+
+// ---------- local countdown ----------
+let leftNow = null, paused = false, tickT = null;
+function paintTimer() {
+  const n = document.getElementById("tnum");
+  if (!n) return;
+  n.textContent = leftNow == null ? "" : String(Math.max(0, Math.round(leftNow)));
+  n.classList.toggle("low", leftNow != null && leftNow <= 5);
+}
+function startTick() {
+  clearInterval(tickT);
+  tickT = setInterval(() => {
+    if (leftNow != null && !paused && leftNow > 0) { leftNow -= 1; paintTimer(); }
+  }, 1000);
+}
+
+// ---------- render ----------
+let gridVals = {};   // survives re-renders while typing
+let gridSig = "";
+let scoresOpen = false;
+
+function render(v) {
+  view = v;
+  const kids = [];
+  const num = x => (typeof x === "number" && isFinite(x) ? x : null);
+
+  leftNow = num(v.left);
+  paused = !!v.paused;
+
+  // presenting
+  if (!v.presenting) {
+    const c = el("div", "startcard");
+    const b = el("button", "btn huge", "Start presenting");
+    tap(b, "present");
+    c.append(b, el("p", null, "the quiz fills the laptop screen and the TV"));
+    kids.push(c);
+  } else {
+    const w = el("div");
+    w.style.textAlign = "right";
+    const b = el("button", "link", "stop presenting");
+    tap(b, "unpresent");
+    w.append(b);
+    kids.push(w);
+  }
+
+  // round + stage
+  const rd = str(v.round), st = str(v.stage);
+  if (rd || st) {
+    const w = el("div", "where");
+    if (rd) w.append(el("b", null, rd));
+    if (st) w.append(el("span", null, st));
+    kids.push(w);
+  }
+
+  // question card
+  const title = str(v.title), answer = str(v.answer), note = str(v.note), say = str(v.say);
+  if (title || answer || note || say) {
+    const q = el("div", "qcard");
+    if (title) q.append(el("p", "qtitle", title));
+    if (say) { const p = el("p", "say"); p.append(el("b", null, "read out: "), document.createTextNode("“" + say + "”")); q.append(p); }
+    if (answer) { const a = el("div", "ans"); a.append(el("small", null, "answer (only you can see this)"), el("div", null, answer)); q.append(a); }
+    if (note) q.append(el("p", "note", note));
+    kids.push(q);
+  }
+
+  // timer
+  if (leftNow != null) {
+    const t = el("div", "timer");
+    const n = el("span", "num"); n.id = "tnum";
+    t.append(n, el("span", "unit", paused ? "s left · paused" : "s left"));
+    if (v.hold) { const b = el("button", "ghost", paused ? "resume" : "pause"); tap(b, "hold"); t.append(b); }
+    if (v.more) { const b = el("button", "ghost", "+10 s"); tap(b, "more"); t.append(b); }
+    kids.push(t);
+  }
+
+  // buzz
+  const bz = v.buzz && typeof v.buzz === "object" ? v.buzz : null;
+  if (bz) {
+    const p = el("div", "buzz");
+    const w = num(bz.worth);
+    p.append(el("h2", null, str(bz.team) + " buzzed" + (w != null ? " · worth " + w : "")));
+    const two = el("div", "two");
+    const r = el("button", "btn right huge", "right"); tap(r, "right");
+    const x = el("button", "btn wrong huge", "wrong"); tap(x, "wrong");
+    two.append(r, x); p.append(two); kids.push(p);
+  }
+
+  // grid
+  if (Array.isArray(v.grid) && v.grid.length) {
+    const sig = v.grid.map(g => num(g && g.k) + ":" + str(g && g.name)).join("|");
+    if (sig !== gridSig) { gridSig = sig; gridVals = {}; }
+    const g = el("div", "grid");
+    g.append(el("h2", null, str(v.gridHint) || "points for each team"));
+    v.grid.forEach(row => {
+      if (!row) return;
+      const k = num(row.k);
+      if (k == null) return;
+      const line = el("div", "grow-row");
+      const lab = el("label", null, str(row.name));
+      const inp = document.createElement("input");
+      inp.type = "text"; inp.inputMode = "numeric"; inp.pattern = "-?[0-9]*"; inp.autocomplete = "off";
+      inp.id = "g" + k; lab.htmlFor = inp.id;
+      inp.value = gridVals[k] || "";
+      inp.addEventListener("input", () => { gridVals[k] = inp.value; });
+      line.append(lab, inp); g.append(line);
+    });
+    const save = el("button", "btn", "save scores");
+    tap(save, "grid", () => {
+      const out = {};
+      v.grid.forEach(row => {
+        if (!row || num(row.k) == null) return;
+        const n = parseInt(String(gridVals[row.k] || "").trim(), 10);
+        out[String(row.k)] = isFinite(n) ? n : 0;
+      });
+      return out;
+    });
+    g.append(save);
+    kids.push(g);
+  } else { gridSig = ""; gridVals = {}; }
+
+  // scores
+  if (Array.isArray(v.teams) && v.teams.length) {
+    const d = el("details");
+    d.open = scoresOpen;
+    d.addEventListener("toggle", () => { scoresOpen = d.open; });
+    d.append(el("summary", null, "scores"));
+    const l = el("div", "list");
+    v.teams.forEach(t => {
+      if (!t) return;
+      const r = el("div");
+      r.append(el("i", t.on ? "on" : ""), el("span", null, str(t.name)), el("b", null, str(num(t.score) != null ? t.score : 0)));
+      l.append(r);
+    });
+    d.append(l); kids.push(d);
+  }
+
+  // break
+  const bk = el("div", "brk");
+  if (v.brk) {
+    const b = el("button", "ghost", "end the break"); b.style.flex = "1";
+    tap(b, "brkend"); bk.append(b);
+  } else {
+    bk.append(el("span", null, "break:"));
+    [5, 10, 15].forEach(m => { const b = el("button", "ghost", m + " min"); tap(b, "break", () => m); bk.append(b); });
+  }
+  kids.push(bk);
+
+  // keep focus if user is typing in a grid box
+  const active = document.activeElement;
+  const aid = active && active.tagName === "INPUT" ? active.id : null;
+  const sel = aid ? [active.selectionStart, active.selectionEnd] : null;
+  const scrollTop = main.scrollTop;
+  main.replaceChildren(...kids);
+  main.scrollTop = scrollTop;
+  if (aid) { const n = document.getElementById(aid); if (n) { n.focus(); try { n.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
+
+  // bottom controls
+  const label = str(v.primary);
+  $("bottom").hidden = false;
+  $("primary").hidden = !label;
+  $("primary").textContent = label;
+  $("primary").disabled = false;
+  $("back").style.width = label ? "" : "100%";
+  refreshDisabled();
+  paintTimer();
+  startTick();
+}
+
+tap($("primary"), "primary");
+tap($("back"), "back");
+
+// ---------- start ----------
+(async function init() {
+  if (!code || !key) { showMsg("Open this page by scanning the code on the quiz laptop."); return; }
+  $("room").textContent = code;
+  showMsg("Connecting…");
+  try { await ready(); } catch (e) { showMsg("Could not connect. Check your signal and reload."); return; }
+  onConnected(ok => $("dot").classList.toggle("ok", ok));
+
+  let kv;
+  try {
+    const { get } = await import("./quiz-link.js");
+    kv = (await get(R(code, "remote/key"))).val();
+  } catch (e) { showMsg("Could not connect. Check your signal and reload."); return; }
+  if (kv == null || String(kv) !== key) { showMsg("This remote link is old. Scan the code on the laptop again."); return; }
+
+  let gotView = false;
+  const waitMsg = () => showMsg("Waiting for the laptop… keep the quiz page open on the laptop.");
+  waitMsg();
+  const timer = setTimeout(() => { if (!gotView) waitMsg(); }, 8000);
+  onValue(R(code, "remote/view"), snap => {
+    const v = snap.val();
+    if (v && typeof v === "object") { gotView = true; clearTimeout(timer); render(v); }
+    else { gotView = false; waitMsg(); }
+  });
+})();
+</script>
+</body>
+</html>
