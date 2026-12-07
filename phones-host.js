@@ -40,6 +40,17 @@ async function start() {
     onValue(R(code, "buzz"), s => { snap.buzz = s.val() || {}; commit(); });
     onValue(R(code, "answers"), s => { snap.answers = s.val() || {}; commit(); });
     onValue(R(code, "presence"), s => { snap.presence = s.val() || {}; commit(); });
+    // a team's phone picked its own name on first join
+    onValue(R(code, "rename"), s => {
+      const v = s.val(); if (!v) return;
+      let ch = false;
+      Object.entries(v).forEach(([k, x]) => {
+        const t = (S.teams || [])[+k], n = x && typeof x.name === "string" ? x.name.replace(/\s+/g, " ").trim().slice(0, 30) : "";
+        if (t && n && !t.named) { t.name = n; t.named = true; ch = true; if (Array.isArray(S.qtDraft) && S.qtDraft[+k] != null) S.qtDraft[+k] = n; }
+      });
+      remove(R(code, "rename")).catch(() => {});
+      if (ch) { save(); if (window.renderHost) renderHost(); }
+    });
     // make sure the room's prompt matches what the host thinks is open (e.g. after a reload)
     if (!(S.quiz && S.quiz.started) && live().prompt && live().prompt.kind !== "idle") live().prompt = { id: Date.now(), kind: "idle", open: false, locked: [] };
     await set(R(code, "prompt"), live().prompt);
@@ -52,7 +63,7 @@ async function start() {
 // publish team names + colours (only), whenever the teams change
 function pushTeams(force) {
   if (!code) return;
-  const t = (S.teams || []).map((x, k) => ({ name: x.name, color: TEAM_COLS[k % TEAM_COLS.length] }));
+  const t = (S.teams || []).map((x, k) => ({ name: x.name, color: TEAM_COLS[k % TEAM_COLS.length], named: !!x.named }));
   const sig = JSON.stringify(t);
   if (!force && sig === teamSig) return;
   teamSig = sig;

@@ -111,6 +111,8 @@ h1 em{font-style:normal;color:var(--lime)}
 .sent{display:flex;flex-direction:column;align-items:center;gap:2px;justify-content:center;text-align:center;color:var(--lime);font-family:var(--display);font-weight:600;font-size:18px;min-height:24px}
 .sent .sentans{font-size:clamp(28px,8vw,36px);line-height:1.1;color:var(--paper)}
 .err{color:var(--coral);font-size:16px;margin:0}
+.tname{width:100%;font-family:var(--display);font-weight:600;font-size:26px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:16px;color:var(--paper);padding:14px 16px;outline:none}
+.tname:focus{border-color:var(--c,var(--lime))}
 .kicker{margin:0;font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--lime)}
 .result{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:14px;background:rgba(212,255,82,.12);border:1px solid rgba(212,255,82,.35);animation:fade .45s var(--out)}
 .result span{font-size:16px;color:var(--stone)}
@@ -137,7 +139,7 @@ h1 em{font-style:normal;color:var(--lime)}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdsuk8h","./extras.js":"./extras.js?v=mxdsuk8h","./firebase-config.js":"./firebase-config.js?v=mxdsuk8h","./library.js":"./library.js?v=mxdsuk8h","./phones-host.js":"./phones-host.js?v=mxdsuk8h","./pics.js":"./pics.js?v=mxdsuk8h","./present.js":"./present.js?v=mxdsuk8h","./quiz-host.js":"./quiz-host.js?v=mxdsuk8h","./quiz-link.js":"./quiz-link.js?v=mxdsuk8h","./quiz-tv.js":"./quiz-tv.js?v=mxdsuk8h","./rail.js":"./rail.js?v=mxdsuk8h","./setup.js":"./setup.js?v=mxdsuk8h","./sounds.js":"./sounds.js?v=mxdsuk8h","./tv-extras.js":"./tv-extras.js?v=mxdsuk8h"}}</script>
+<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdtgqy4","./extras.js":"./extras.js?v=mxdtgqy4","./firebase-config.js":"./firebase-config.js?v=mxdtgqy4","./library.js":"./library.js?v=mxdtgqy4","./phones-host.js":"./phones-host.js?v=mxdtgqy4","./pics.js":"./pics.js?v=mxdtgqy4","./present.js":"./present.js?v=mxdtgqy4","./quiz-host.js":"./quiz-host.js?v=mxdtgqy4","./quiz-link.js":"./quiz-link.js?v=mxdtgqy4","./quiz-tv.js":"./quiz-tv.js?v=mxdtgqy4","./rail.js":"./rail.js?v=mxdtgqy4","./setup.js":"./setup.js?v=mxdtgqy4","./sounds.js":"./sounds.js?v=mxdtgqy4","./tv-extras.js":"./tv-extras.js?v=mxdtgqy4"}}</script>
 </head>
 <body>
 <div class="top">
@@ -246,6 +248,7 @@ function draw() {
   if (!teams || !teams.length) return waiting("waiting for the teams to be drawn", "this page updates by itself. keep it open.");
   if (team == null) return pickScreen();
   const p = prompt;
+  if (needsName(p)) return nameScreen();
   if (p.kind === "buzzer") return buzzScreen(p);
   if (p.kind === "choice") return choiceScreen(p);
   if (p.kind === "number") return numberScreen(p);
@@ -292,6 +295,30 @@ function pickScreen() {
   teams.forEach((t, k) => { const b = el("button", "team"); b.style.setProperty("--c", t.color); b.append(el("i"), document.createTextNode(t.name)); b.onclick = () => { vibe(20); chooseTeam(k); }; list.append(b); });
   wrap.append(h, el("p", "lead", "only the team captain needs to join."), list);
   main.replaceChildren(wrap);
+}
+// first time a team's phone joins: the team can pick its own name (once; the host can still change it)
+const namedKey = () => "cq_named_" + code + "_" + team;
+function needsName(p) { return teams[team] && !teams[team].named && !store.get(namedKey()) && !p.open && p.kind !== "buzzer"; }
+function nameDone() { store.set(namedKey(), "1"); render(true); }
+function nameScreen() {
+  if ($("tnamein") && main.contains($("tnamein"))) return; // keep what they're typing
+  const f = el("form", "fade"); f.style.cssText = "display:flex;flex-direction:column;gap:14px";
+  const h = el("h1"); h.innerHTML = "name your <em>team</em>";
+  const inp = el("input", "tname"); inp.id = "tnamein"; inp.maxLength = 30; inp.autocomplete = "off"; inp.value = teams[team].name; inp.setAttribute("aria-label", "team name");
+  const go = el("button", "big", "use this name"); go.type = "submit";
+  const keep = el("button", "ghost", "keep “" + teams[team].name + "”"); keep.type = "button"; keep.onclick = () => nameDone();
+  const msg = el("p", "err");
+  f.append(h, el("p", "lead", "pick a name for your team. it goes up on the TV. keep it friendly!"), inp, go, keep, msg);
+  f.onsubmit = e => {
+    e.preventDefault();
+    const n = inp.value.replace(/\s+/g, " ").trim().slice(0, 30);
+    if (!n) { inp.focus(); return; }
+    if (n === teams[team].name) return nameDone();
+    if (teams.some((t, k) => k !== team && t && String(t.name).toLowerCase() === n.toLowerCase())) { msg.textContent = "another team already has that name."; return; }
+    go.disabled = true;
+    set(R(code, "rename/" + team), { name: n, uid }).then(() => { vibe(20); nameDone(); }).catch(() => { go.disabled = false; msg.textContent = "couldn't send. check your signal and try again."; });
+  };
+  main.replaceChildren(f); setTimeout(() => { inp.focus(); inp.select(); }, 50);
 }
 $("tchip").onclick = () => { if (confirmSwitch()) chooseTeam(null); };
 function confirmSwitch() { const c = $("tchip"); if (c.dataset.arm) { delete c.dataset.arm; c.querySelector("span").textContent = teams[team].name; return true; } c.dataset.arm = "1"; c.querySelector("span").textContent = "tap again to switch team"; setTimeout(() => { if (c.dataset.arm) { delete c.dataset.arm; if (team != null && teams && teams[team]) c.querySelector("span").textContent = teams[team].name; } }, 2500); return false; }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdsuk8h","./extras.js":"./extras.js?v=mxdsuk8h","./firebase-config.js":"./firebase-config.js?v=mxdsuk8h","./library.js":"./library.js?v=mxdsuk8h","./phones-host.js":"./phones-host.js?v=mxdsuk8h","./pics.js":"./pics.js?v=mxdsuk8h","./present.js":"./present.js?v=mxdsuk8h","./quiz-host.js":"./quiz-host.js?v=mxdsuk8h","./quiz-link.js":"./quiz-link.js?v=mxdsuk8h","./quiz-tv.js":"./quiz-tv.js?v=mxdsuk8h","./rail.js":"./rail.js?v=mxdsuk8h","./setup.js":"./setup.js?v=mxdsuk8h","./sounds.js":"./sounds.js?v=mxdsuk8h","./tv-extras.js":"./tv-extras.js?v=mxdsuk8h"}}</script>
+<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdtgqy4","./extras.js":"./extras.js?v=mxdtgqy4","./firebase-config.js":"./firebase-config.js?v=mxdtgqy4","./library.js":"./library.js?v=mxdtgqy4","./phones-host.js":"./phones-host.js?v=mxdtgqy4","./pics.js":"./pics.js?v=mxdtgqy4","./present.js":"./present.js?v=mxdtgqy4","./quiz-host.js":"./quiz-host.js?v=mxdtgqy4","./quiz-link.js":"./quiz-link.js?v=mxdtgqy4","./quiz-tv.js":"./quiz-tv.js?v=mxdtgqy4","./rail.js":"./rail.js?v=mxdtgqy4","./setup.js":"./setup.js?v=mxdtgqy4","./sounds.js":"./sounds.js?v=mxdtgqy4","./tv-extras.js":"./tv-extras.js?v=mxdtgqy4"}}</script>
 </head>
 <body>
 <link rel="icon" href="./img/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./img/icon-180.png">
@@ -752,7 +752,7 @@ kbd{font-family:var(--mono,monospace);font-size:12px;background:var(--ink);borde
 .inframe .tvhelp{display:none}
 .demonote{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;max-width:min(640px,calc(100vw - 24px));background:#D4FF52;color:#2B2F2B;border-radius:14px;padding:12px 44px 12px 16px;font-size:14.5px;line-height:1.45;box-shadow:0 8px 30px rgba(0,0,0,.4)}.demonote b.tag{text-transform:uppercase;font-size:11px;letter-spacing:.08em;margin-right:6px}.demonote button{position:absolute;right:8px;top:8px;background:none;border:0;font-size:16px;cursor:pointer;color:inherit;padding:4px 8px}
 </style>
-<link rel="stylesheet" href="./tv-rounds.css?v=mxdsuk8h">
+<link rel="stylesheet" href="./tv-rounds.css?v=mxdtgqy4">
 
 <div id="sky" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <canvas id="snow" aria-hidden="true" hidden></canvas>
@@ -1183,7 +1183,7 @@ function homeHTML(){
   // 2 teams
   let tb;
   if(S.guestMode)tb='<p class="sub">You are using a guest list with a random team draw.'+(nt?' '+nt+' teams are drawn.':'')+'</p><div class="row"><button class="btn" data-home="tab" data-t="arrivals">open the guest list</button><button class="btn" data-home="noguests">just type team names instead</button></div>';
-  else if(nt&&!teamEdit)tb='<div class="hteams">'+S.teams.map((t,k)=>'<span style="--c:'+TEAM_COLS[k%TEAM_COLS.length]+'"><i></i>'+esc(t.name)+'</span>').join("")+'</div>'+(running?'':'<div class="row"><button class="btn" data-home="editteams">change the teams</button></div>');
+  else if(nt&&!teamEdit)tb='<div class="hteams">'+S.teams.map((t,k)=>'<span style="--c:'+TEAM_COLS[k%TEAM_COLS.length]+'"><i></i>'+esc(t.name)+'</span>').join("")+'</div>'+'<p class="sub small">Each team can pick its own name when its phone first joins. You can still change any name here.</p>'+(running?'':'<div class="row"><button class="btn" data-home="editteams">change the teams</button></div>');
   else{if(!Array.isArray(S.qtDraft)||!S.qtDraft.length)S.qtDraft=nt?S.teams.map(t=>t.name):teamNames().slice(0,4);const want=S.qtDraft.length;
     tb='<p class="sub">How many teams? Give each a name, or keep the ones we suggest. Each team needs one phone.</p><div class="hcount"><button class="btn" data-home="n-" aria-label="fewer teams">−</button><b>'+want+'</b><span>teams</span><button class="btn" data-home="n+" aria-label="more teams">+</button></div><div class="hnames">'+
       S.qtDraft.map((n,k)=>'<input data-tname="'+k+'" value="'+esc(n)+'" maxlength="30" aria-label="team '+(k+1)+' name">').join("")+'</div><div class="row"><button class="btn main" data-home="saveteams">use these teams</button>'+(nt?'<button class="btn" data-home="cancelteams">cancel</button>':'')+'</div><p class="sub small">Big party? <button class="linkbtn" data-home="guests">Use a guest list and draw random teams on the TV instead.</button></p>';}
@@ -1903,17 +1903,17 @@ const _renderTv=renderTv;renderTv=function(){_renderTv();tvLive()};
 setView();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script type="module" src="./phones-host.js?v=mxdsuk8h"></script>
-<script type="module" src="./quiz-host.js?v=mxdsuk8h"></script>
-<script type="module" src="./quiz-tv.js?v=mxdsuk8h"></script>
-<script type="module" src="./library.js?v=mxdsuk8h"></script>
-<script type="module" src="./builder.js?v=mxdsuk8h"></script>
-<script type="module" src="./setup.js?v=mxdsuk8h"></script>
-<script type="module" src="./tv-extras.js?v=mxdsuk8h"></script>
-<script type="module" src="./pics.js?v=mxdsuk8h"></script>
-<script type="module" src="./extras.js?v=mxdsuk8h"></script>
-<script type="module" src="./present.js?v=mxdsuk8h"></script>
-<script type="module" src="./rail.js?v=mxdsuk8h"></script>
+<script type="module" src="./phones-host.js?v=mxdtgqy4"></script>
+<script type="module" src="./quiz-host.js?v=mxdtgqy4"></script>
+<script type="module" src="./quiz-tv.js?v=mxdtgqy4"></script>
+<script type="module" src="./library.js?v=mxdtgqy4"></script>
+<script type="module" src="./builder.js?v=mxdtgqy4"></script>
+<script type="module" src="./setup.js?v=mxdtgqy4"></script>
+<script type="module" src="./tv-extras.js?v=mxdtgqy4"></script>
+<script type="module" src="./pics.js?v=mxdtgqy4"></script>
+<script type="module" src="./extras.js?v=mxdtgqy4"></script>
+<script type="module" src="./present.js?v=mxdtgqy4"></script>
+<script type="module" src="./rail.js?v=mxdtgqy4"></script>
 
 </body>
 </html>
