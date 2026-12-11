@@ -341,8 +341,8 @@ function back() {
 function unjudge() {
   const q = Q(), r = round(), R = res(); if (!R || q.stage !== "reveal") return;
   if (R.scored) dropLog(R.logId); R.scored = false; R.logId = null; R.over = null;
-  if (R.jok) { const J = q.jokers || {}; Object.keys(R.pts || {}).forEach(k => { if (J[k] === q.r) R.pts[k] = R.pts[k] / 2; }); R.jok = 0; }
-  const clear = { pts: null, answer: null, detail: null, reveal: null };
+  if (R.base) { R.pts = Object.assign({}, R.base); R.base = null; } R.jok = 0;
+  const clear = { pts: null, answer: null, detail: null, reveal: null, last: null };
   if (BUZZ(r.type)) { q.manualBuzz = R.winner != null ? R.winner : null; R.winner = null; R.pts = {}; q.stage = "ask"; q.pause = Date.now(); P2().patchPrompt(Object.assign(clear, { open: true })); }
   else if (r.type === "bluff") { q.stage = "vote"; q.pause = Date.now(); P2().patchPrompt(Object.assign(clear, { open: true })); }
   else { q.stage = "closed"; P2().patchPrompt(clear); }
@@ -362,7 +362,7 @@ export const REASONS = [["near", "near miss", .5], ["name", "best team name", 1]
 // any team, any moment: +1, -1, a half point, or a named bonus or penalty. goes in the log like everything else
 function adjust(k, d, why) {
   d = Math.round((+d || 0) * 2) / 2; if (!d || !(S.teams || [])[k]) return;
-  addPts(why || "changed by hand", { [k]: d });
+  addPts("\u270e " + (why || "changed by hand"), { [k]: d });
   flash(tname(k) + " " + fmtP(d) + (why ? " \u00b7 " + why : ""), d > 0);
   save(); renderHost();
 }
@@ -382,7 +382,8 @@ function amend(k, d) {
 }
 // jokers: each team doubles its points on one round of its choice, picked before the round's real questions
 const jokersOn = () => !Q().noJokers;
-function jokerOK(k, ri) { const q = Q(), r = round(); return jokersOn() && r && !r.tb && (ri == null || ri === q.r) && (q.stage === "intro" || (q.ex && q.i < 0)) && (q.jokers || {})[k] == null && !!(S.teams || [])[k]; }
+const roundPlayed = () => { const q = Q(); return Object.keys(q.results || {}).some(k => k.split(":")[0] === String(q.r) && k !== q.r + ":ex" && q.results[k] && q.results[k].scored); };
+function jokerOK(k, ri) { const q = Q(), r = round(); return jokersOn() && r && !r.tb && !roundPlayed() && (ri == null || ri === q.r) && (q.stage === "intro" || (q.ex && q.i < 0)) && (q.jokers || {})[k] == null && !!(S.teams || [])[k]; }
 function playJoker(k, off, ri) {
   const q = Q(); q.jokers = q.jokers || {};
   if (off) { if (q.jokers[k] !== q.r || !(q.stage === "intro" || q.ex)) return false; delete q.jokers[k]; }
@@ -414,7 +415,7 @@ function detail(r, it, R) {
 }
 function startRound(k) {
   const q = Q(); q.r = k; q.i = -1; q.ex = false; q.stage = "intro"; q.mi = -1; q.review = false; ensureTv();
-  const r = round(); P2().setPrompt("idle", { round: "round " + (k + 1) + " · " + r.title, rules: rulesText(r), type: r.type, how: PAPER(r.type) ? "pen" : "phone", jok: jokersOn() && !r.tb, ri: k });
+  const r = round(); P2().setPrompt("idle", { round: "round " + (k + 1) + " · " + r.title, rules: rulesText(r), type: r.type, how: PAPER(r.type) ? "pen" : "phone", jok: jokersOn() && !r.tb && !roundPlayed(), ri: k });
   save(); renderHost();
 }
 function ask(exStart) {
@@ -513,7 +514,7 @@ function reveal() {
   }
   if (BUZZ(r.type)) P2().closePrompt();
   q.stage = "reveal";
-  if (!R.scored) { if (!q.ex && !R.jok) { jokerize(R.pts || (R.pts = {})); R.jok = 1; } R.logId = q.ex ? null : addPts(r.title + " " + (q.i + 1), R.pts); R.scored = true; }
+  if (!R.scored) { if (!q.ex && !R.jok) { R.base = Object.assign({}, R.pts || {}); jokerize(R.pts || (R.pts = {})); R.jok = 1; } R.logId = q.ex ? null : addPts(r.title + " " + (q.i + 1), R.pts); R.scored = true; }
   const answer = r.type === "map" ? it.q : r.type === "unique" ? null : r.type === "price" ? "£" + it.price.toFixed(2) : r.type === "elf" ? q.elf.shown + " elves" : r.type === "closest" ? fmtN(r, it, it.a) : r.type === "first" ? [it.a, it.b][firstIdx(it)] + " (" + yr([it.ya, it.yb][firstIdx(it)]) + ")" : it.a;
   P2().patchPrompt(Object.assign({ pts: R.pts || {}, answer, open: false, detail: detail(r, it, R) }, r.type === "map" ? { reveal: { lat: it.lat, lon: it.lon, name: it.q } } : {}));
   save(); renderHost();
@@ -535,11 +536,11 @@ function saveGrid(vals) {
   const mult = PAPER(r.type) ? (+sc(r).each || 1) : 1;
   (S.teams || []).forEach((t, k) => { const el = document.getElementById("qg-" + k); const v = vals ? num(vals[k]) : el ? num(el.value) : null; if (v) pts[k] = v * mult; });
   const label = r.title + (q.stage === "score" && !PAPER(r.type) ? " " + (q.i + 1) + " (paper)" : "");
-  jokerize(pts);
+  const base = Object.assign({}, pts); jokerize(pts);
   const gk = q.r + ":grid"; if (PAPER(r.type) && q.results[gk]) dropLog(q.results[gk].logId);
   const lid = addPts(label, pts);
   if (PAPER(r.type)) { q.results[gk] = { scored: true, grid: true, pts, logId: lid }; finish(); }
-  else { const R = res(); if (R) { R.pts = pts; R.scored = true; R.logId = lid; } q.stage = "reveal"; P2().patchPrompt({ pts, open: false }); save(); renderHost(); }
+  else { const R = res(); if (R) { R.pts = pts; R.base = base; R.jok = 1; R.over = null; R.scored = true; R.logId = lid; } q.stage = "reveal"; P2().patchPrompt({ pts, open: false }); save(); renderHost(); }
 }
 function primary() {
   const q = Q(), r = round(); if (!r) return;
@@ -727,13 +728,13 @@ function amendHTML(r, R) {
     (S.teams || []).map((t, k) => '<div class="pitem"><b>' + esc3(t.name) + '</b><span class="chip">' + sh(+(R.pts || {})[k] || 0) + '</span><span class="grow"></span>' + steps("amend", k) + '</div>').join("") + '</details>';
 }
 const MSGS = ["food\u2019s here!", "5-minute break", "last orders at the bar", "phones down, please", "next round in 2 minutes", "quiet please: question coming"];
-let extrasOpen = false, amendOpen = false;
+let extrasOpen = false, amendOpen = false, xTeam = 0, xMsg = "";
 function extrasHTML(q, r) {
   const T = S.teams || [], pr = (S.live && S.live.prompt) || {}, m = S.msg && S.msg.until > Date.now() ? S.msg.text : "";
   return '<details class="qextra"' + (extrasOpen ? ' open' : '') + '><summary>score fixes, bonuses and messages</summary>' +
     '<h4>add or take points</h4>' + T.map((t, k) => '<div class="pitem"><b>' + esc3(t.name) + '</b><span class="chip">' + sh(q.scores[k] || 0) + '</span><span class="grow"></span>' + steps("adj", k) + '</div>').join("") +
-    '<h4>bonus or penalty</h4><div class="row"><select id="qxteam" aria-label="which team">' + T.map((t, k) => '<option value="' + k + '">' + esc3(t.name) + '</option>').join("") + '</select>' + REASONS.map(([id, l, d], i) => '<button class="btn sm' + (d < 0 ? ' warn' : '') + '" data-q="adjr" data-i="' + i + '">' + fmtP(d) + ' ' + l + '</button>').join("") + '</div>' +
-    '<h4>tell everyone</h4><p class="sub">shows on the TV and every phone for a minute.' + (m ? ' now showing: <b>' + esc3(m) + '</b> <button class="linkbtn" data-q="msgx">clear it</button>' : '') + '</p><div class="row">' + MSGS.map(t => '<button class="btn sm" data-q="msg" data-t="' + esc3(t) + '">' + esc3(t) + '</button>').join("") + '</div><div class="row"><input id="qmsg" maxlength="120" placeholder="or type your own message"><button class="btn sm main" data-q="msgc">send</button></div>' +
+    '<h4>bonus or penalty</h4><div class="row"><select id="qxteam" aria-label="which team">' + T.map((t, k) => '<option value="' + k + '"' + (k === xTeam ? ' selected' : '') + '>' + esc3(t.name) + '</option>').join("") + '</select>' + REASONS.map(([id, l, d], i) => '<button class="btn sm' + (d < 0 ? ' warn' : '') + '" data-q="adjr" data-i="' + i + '">' + fmtP(d) + ' ' + l + '</button>').join("") + '</div>' +
+    '<h4>tell everyone</h4><p class="sub">shows on the TV and every phone for a minute.' + (m ? ' now showing: <b>' + esc3(m) + '</b> <button class="linkbtn" data-q="msgx">clear it</button>' : '') + '</p><div class="row">' + MSGS.map(t => '<button class="btn sm" data-q="msg" data-t="' + esc3(t) + '">' + esc3(t) + '</button>').join("") + '</div><div class="row"><input id="qmsg" maxlength="120" placeholder="or type your own message" value="' + esc3(xMsg) + '"><button class="btn sm main" data-q="msgc">send</button></div>' +
     (pr.open && q.stage === "ask" ? '<div class="row"><button class="btn sm" data-q="lastcall">last call: tell phones 10 seconds left</button></div>' : '') +
     '<h4>jokers</h4><label class="switch"><input type="checkbox" id="qjoks"' + (jokersOn() ? ' checked' : '') + '><i></i>each team can play one joker for double points on a round</label>' +
     '</details>';
@@ -771,7 +772,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-q]"); if (!b || view !== "host") return;
   const a = b.dataset.q, q = Q(), R = res();
   if (a === "primary") primary();
-  else if (a === "more") { q.t0 += 10000; save(); }
+  else if (a === "more") { q.t0 += 10000; P2().patchPrompt({ last: null }); save(); }
   else if (a === "hold") { if (q.pause) { q.t0 += Date.now() - q.pause; q.pause = 0; } else q.pause = Date.now(); save(); renderHost(); }
   else if (a === "unjudge") unjudge();
   else if (a === "go") { leave(); startRound(+b.dataset.r); }
@@ -794,7 +795,7 @@ document.addEventListener("click", e => {
   else if (a === "half") judge(true, true);
   else if (a === "jok") { const k = +b.dataset.k; if (!playJoker(k, true)) playJoker(k); }
   else if (a === "msg") { P2().msg && P2().msg(b.dataset.t); renderHost(); }
-  else if (a === "msgc") { const i = document.getElementById("qmsg"); if (i && i.value.trim()) { P2().msg && P2().msg(i.value); renderHost(); } }
+  else if (a === "msgc") { const i = document.getElementById("qmsg"); if (i && i.value.trim()) { P2().msg && P2().msg(i.value); xMsg = ""; renderHost(); } }
   else if (a === "msgx") { P2().msg && P2().msg(""); renderHost(); }
   else if (a === "lastcall") act("lastcall");
   else if (a === "winpic") import("./winners.js").then(m => m.saveWinners(window.quizTitle ? quizTitle() : "quiz night", (S.teams || []).map((t, k) => ({ name: t.name, score: q.scores[k] || 0, color: TEAM_COLS[k % TEAM_COLS.length] })))).catch(() => {});
@@ -813,6 +814,7 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("change", e => {
   if (e.target.id === "qdown") { Q().phonesDown = e.target.checked; save(); renderHost(); }
+  if (e.target.id === "qxteam") xTeam = +e.target.value;
   if (e.target.id === "qjoks") { Q().noJokers = !e.target.checked; save(); renderHost(); }
   if (e.target.dataset.tie && view === "host") { const q = Q(); q.tieq = Object.assign({}, tieQ()); q.tieq[e.target.dataset.tie] = e.target.value; save(); document.querySelectorAll('[data-tie="' + e.target.dataset.tie + '"]').forEach(i => { if (i !== e.target) i.value = e.target.value; }); }
 });
@@ -902,6 +904,7 @@ function remoteView() {
   if (q.stage === "score") { v.grid = (S.teams || []).map((t, k) => ({ k, name: t.name })); v.gridHint = PAPER(r.type) ? "type how many " + (r.type === "tune" ? "ticks (songs and singers)" : "right answers") + " each team got" : "type each team's points"; }
   return v;
 }
+document.addEventListener("input", e => { if (e.target && e.target.id === "qmsg") xMsg = e.target.value; });
 document.addEventListener("toggle", e => { const d = e.target; if (!d.classList) return; if (d.classList.contains("qextra")) extrasOpen = d.open; if (d.classList.contains("amend")) amendOpen = d.open; }, true);
 // the same actions as the run show buttons, for the phone remote and the presenting keyboard
 function act(a, v) {
@@ -910,7 +913,7 @@ function act(a, v) {
   else if (a === "back") back();
   else if (a === "right") judge(true);
   else if (a === "wrong") judge(false);
-  else if (a === "more") { q.t0 += 10000; save(); renderHost(); }
+  else if (a === "more") { q.t0 += 10000; P2().patchPrompt({ last: null }); save(); renderHost(); }
   else if (a === "hold") { if (q.pause) { q.t0 += Date.now() - q.pause; q.pause = 0; } else q.pause = Date.now(); save(); renderHost(); }
   else if (a === "grid" && q.stage === "score") saveGrid(v || {});
   else if (a === "break") setBreak(true, +v || 10);

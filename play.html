@@ -147,7 +147,7 @@ h1 em{font-style:normal;color:var(--lime)}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxdua1z7","./extras.js":"./extras.js?v=mxdua1z7","./firebase-config.js":"./firebase-config.js?v=mxdua1z7","./library.js":"./library.js?v=mxdua1z7","./phones-host.js":"./phones-host.js?v=mxdua1z7","./pics.js":"./pics.js?v=mxdua1z7","./present.js":"./present.js?v=mxdua1z7","./quiz-host.js":"./quiz-host.js?v=mxdua1z7","./quiz-link.js":"./quiz-link.js?v=mxdua1z7","./quiz-tv.js":"./quiz-tv.js?v=mxdua1z7","./rail.js":"./rail.js?v=mxdua1z7","./setup.js":"./setup.js?v=mxdua1z7","./sounds.js":"./sounds.js?v=mxdua1z7","./tv-extras.js":"./tv-extras.js?v=mxdua1z7","./tv-night.js":"./tv-night.js?v=mxdua1z7","./winners.js":"./winners.js?v=mxdua1z7"}}</script>
+<script type="importmap" id="vmap">{"imports":{"./builder.js":"./builder.js?v=mxj5brsv","./extras.js":"./extras.js?v=mxj5brsv","./firebase-config.js":"./firebase-config.js?v=mxj5brsv","./library.js":"./library.js?v=mxj5brsv","./phones-host.js":"./phones-host.js?v=mxj5brsv","./pics.js":"./pics.js?v=mxj5brsv","./present.js":"./present.js?v=mxj5brsv","./quiz-host.js":"./quiz-host.js?v=mxj5brsv","./quiz-link.js":"./quiz-link.js?v=mxj5brsv","./quiz-tv.js":"./quiz-tv.js?v=mxj5brsv","./rail.js":"./rail.js?v=mxj5brsv","./setup.js":"./setup.js?v=mxj5brsv","./sounds.js":"./sounds.js?v=mxj5brsv","./tv-extras.js":"./tv-extras.js?v=mxj5brsv","./tv-night.js":"./tv-night.js?v=mxj5brsv","./winners.js":"./winners.js?v=mxj5brsv"}}</script>
 </head>
 <body>
 <div class="top">
@@ -291,7 +291,7 @@ function idleScreen(p) {
     if (j === p.ri) wrap.append(el("div", "pill jok", "\ud83c\udccf joker played: double points this round"));
     else if (j == null || j < 0) {
       const b = el("button", "jokbtn", "\ud83c\udccf play our joker on this round (double points, once a night)"); b.type = "button";
-      b.onclick = () => { if (!b.dataset.arm) { b.dataset.arm = "1"; b.textContent = "tap again to play it. you can\u2019t take it back"; return; } vibe(30); b.disabled = true; b.textContent = "sending\u2026"; set(R(code, "joker/" + team), p.ri).catch(() => { b.disabled = false; b.textContent = "didn\u2019t send. tap to try again"; delete b.dataset.arm; }); };
+      b.onclick = () => { if (!b.dataset.arm) { b.dataset.arm = "1"; b.textContent = "tap again to play it. you can\u2019t take it back"; return; } vibe(30); b.disabled = true; b.textContent = "sending\u2026"; setTimeout(() => { if (b.isConnected && b.disabled) { b.disabled = false; delete b.dataset.arm; b.textContent = "that didn\u2019t work: jokers can only be played at the start of a round"; } }, 5000); set(R(code, "joker/" + team), p.ri).catch(() => { b.disabled = false; b.textContent = "didn\u2019t send. tap to try again"; delete b.dataset.arm; }); };
       wrap.append(b);
     }
   }
@@ -329,7 +329,7 @@ function pickScreen() {
 }
 // first time a team's phone joins: the team can pick its own name (once; the host can still change it)
 const namedKey = () => "cq_named_" + code + "_" + team;
-function needsName(p) { return teams[team] && !teams[team].named && !store.get(namedKey()) && !p.open && p.kind !== "buzzer"; }
+function needsName(p) { return teams[team] && !teams[team].named && !store.get(namedKey()) && !p.open && p.kind === "idle" && !p.q && !p.mark && !p.answer; }
 function nameDone() { store.set(namedKey(), "1"); render(true); }
 function nameScreen() {
   if ($("tnamein") && main.contains($("tnamein"))) return; // keep what they're typing
